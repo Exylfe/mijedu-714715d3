@@ -55,6 +55,7 @@ import AIAssistant from "./pages/AIAssistant";
 import ShopOffice from "./pages/ShopOffice";
 import TribePending from "./pages/TribePending";
 import PostManagement from "./pages/PostManagement";
+import SupportChat from "./pages/SupportChat";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -287,6 +288,7 @@ const AppRoutes = () => {
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/ai-assistant" element={<ProtectedRoute><AIAssistant /></ProtectedRoute>} />
       <Route path="/post-management" element={<AdminRoute><PostManagement /></AdminRoute>} />
+      <Route path="/support" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

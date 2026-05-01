@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, User, Lock, Building2, LogOut, Store } from 'lucide-react';
+import { ArrowLeft, User, Lock, Building2, LogOut, Store, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
@@ -179,6 +179,16 @@ const Settings = () => {
           )}
         </Tabs>
 
+        {/* Contact Support */}
+        <Button
+          variant="outline"
+          onClick={() => navigate('/support')}
+          className="w-full mt-6 border-primary/30 hover:bg-primary/10"
+        >
+          <MessageCircle className="w-4 h-4 mr-2 text-primary" />
+          Contact Mijedu Support
+        </Button>
+
         {/* Sign Out */}
         <Button
           variant="outline"
@@ -186,7 +196,7 @@ const Settings = () => {
             await signOut();
             navigate('/auth');
           }}
-          className="w-full mt-6 text-destructive border-destructive/30 hover:bg-destructive/10"
+          className="w-full mt-3 text-destructive border-destructive/30 hover:bg-destructive/10"
         >
           <LogOut className="w-4 h-4 mr-2" />
           Sign Out
