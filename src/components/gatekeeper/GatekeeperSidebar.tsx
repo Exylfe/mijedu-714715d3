@@ -82,6 +82,12 @@ const GatekeeperSidebar = ({
       icon: AlertTriangle,
       badge: pendingCount > 0 ? pendingCount : undefined
     },
+    // Support inbox available to all admins
+    {
+      id: 'support-inbox',
+      label: 'Support Inbox',
+      icon: MessageCircle,
+    },
     // === SUPER ADMIN ONLY sections below ===
     ...(isSuperAdmin ? [
       { id: 'tribes', label: 'Tribe Management', icon: Building2 },
