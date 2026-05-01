@@ -56,7 +56,8 @@ const GatekeeperSidebar = ({
   onClose,
   pendingCount = 0,
   onCreateAccount,
-  adminTribe
+  adminTribe,
+  variant = 'overlay'
 }: GatekeeperSidebarProps) => {
   const navigate = useNavigate();
 
