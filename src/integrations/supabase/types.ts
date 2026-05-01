@@ -1,4 +1,4 @@
-export type Json =
+ export type Json =
   | string
   | number
   | boolean
@@ -1111,37 +1111,41 @@ export type Database = {
       }
       tribes: {
         Row: {
-          created_at: string
+          created_at: string | null
           description: string | null
           id: string
           is_visible: boolean
           logo_url: string | null
-          member_count: number
+          member_count: number | null
           name: string
           type: string
-          updated_at: string
+          updated_at: string | null
         }
         Insert: {
-          created_at?: string
+          brand_user_id?: string | null
+          status?: string | null
+          created_at?: string | null
           description?: string | null
           id?: string
           is_visible?: boolean
           logo_url?: string | null
-          member_count?: number
+          member_count?: number | null
           name: string
-          type?: string
-          updated_at?: string
+          type: string
+          updated_at?: string | null
         }
         Update: {
-          created_at?: string
+          brand_user_id?: string | null
+          status?: string | null
+          created_at?: string | null
           description?: string | null
           id?: string
           is_visible?: boolean
           logo_url?: string | null
-          member_count?: number
+          member_count?: number | null
           name?: string
           type?: string
-          updated_at?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
