@@ -22,6 +22,7 @@ import StudentShopsAdmin from '@/components/gatekeeper/StudentShopsAdmin';
 import ModerationQueue from '@/components/gatekeeper/ModerationQueue';
 import ErrorLogsSection from '@/components/gatekeeper/ErrorLogsSection';
 import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
+import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
 
 interface Member {
   id: string;
@@ -295,6 +296,8 @@ const Gatekeeper = () => {
         return isSuperAdmin ? <StudentShopsAdmin /> : null;
       case 'moderation':
         return <ModerationQueue />;
+      case 'support-inbox':
+        return <SupportInboxSection />;
       case 'error-logs':
         return isSuperAdmin ? <ErrorLogsSection /> : null;
       case 'feedback':
