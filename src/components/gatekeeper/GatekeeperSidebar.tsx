@@ -17,7 +17,8 @@ import {
   Store,
   AlertTriangle,
   Bug,
-  MessageSquareText
+  MessageSquareText,
+  MessageCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -44,6 +45,7 @@ interface GatekeeperSidebarProps {
   pendingCount?: number;
   onCreateAccount?: () => void;
   adminTribe?: string | null;
+  variant?: 'overlay' | 'permanent';
 }
 
 const GatekeeperSidebar = ({
