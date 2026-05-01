@@ -1,0 +1,32 @@
+name: Android Build
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+      - name: Install dependencies
+        run: npm install
+      - name: Set up environment variables
+        run: |
+          echo "VITE_SUPABASE_URL=${{ secrets.SUPABASE_URL }}" > .env
+          echo "VITE_SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}" >> .env
+      - name: Build Android app
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleRelease
+      - name: (Optional) Run tests
+        run: # Add your test command here, e.g., ./gradlew test
+      - name: (Optional) Deploy the app
+        run: # Add your deployment steps here
