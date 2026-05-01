@@ -22,6 +22,7 @@ import StudentShopsAdmin from '@/components/gatekeeper/StudentShopsAdmin';
 import ModerationQueue from '@/components/gatekeeper/ModerationQueue';
 import ErrorLogsSection from '@/components/gatekeeper/ErrorLogsSection';
 import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
+import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
 
 interface Member {
   id: string;
@@ -295,6 +296,8 @@ const Gatekeeper = () => {
         return isSuperAdmin ? <StudentShopsAdmin /> : null;
       case 'moderation':
         return <ModerationQueue />;
+      case 'support-inbox':
+        return <SupportInboxSection />;
       case 'error-logs':
         return isSuperAdmin ? <ErrorLogsSection /> : null;
       case 'feedback':
@@ -307,8 +310,8 @@ const Gatekeeper = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-32">
-
+    <div className="min-h-screen bg-background lg:flex">
+      {/* Mobile slide-over sidebar */}
       <GatekeeperSidebar
         activeSection={activeSection}
         onSectionChange={setActiveSection}
@@ -318,38 +321,63 @@ const Gatekeeper = () => {
         pendingCount={pendingMembers.length}
         onCreateAccount={() => setShowCreateAccount(true)}
         adminTribe={adminTribe}
+        variant="overlay"
       />
 
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/30" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
-        <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setSidebarOpen(true)} className="p-2 rounded-xl hover:bg-muted/50 transition-colors">
-              <Menu className="w-5 h-5 text-foreground" />
-            </button>
-            <button onClick={() => navigate('/feed')} className="p-2 rounded-xl hover:bg-muted/50 transition-colors">
-              <ArrowLeft className="w-5 h-5 text-foreground" />
-            </button>
-            <AdaptiveLogo size="w-9 h-9" />
-            <div>
-              <h1 className="text-base font-bold text-foreground">Gatekeeper</h1>
-              <p className="text-[10px] text-muted-foreground">
-                {isSuperAdmin ? 'Super Admin • All Tribes' : `${adminTribe} Admin`}
-              </p>
+      {/* Desktop permanent sidebar */}
+      <GatekeeperSidebar
+        activeSection={activeSection}
+        onSectionChange={setActiveSection}
+        isSuperAdmin={isSuperAdmin || false}
+        isOpen={true}
+        onClose={() => {}}
+        pendingCount={pendingMembers.length}
+        onCreateAccount={() => setShowCreateAccount(true)}
+        adminTribe={adminTribe}
+        variant="permanent"
+      />
+
+      <div className="flex-1 min-w-0 pb-32 lg:pb-8" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8rem)' }}>
+        <header
+          className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/30"
+          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        >
+          <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
+          <div className="flex items-center justify-between px-4 lg:px-8 py-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="p-2 rounded-xl hover:bg-muted/50 transition-colors lg:hidden min-h-[44px] min-w-[44px]"
+              >
+                <Menu className="w-5 h-5 text-foreground" />
+              </button>
+              <button
+                onClick={() => navigate('/feed')}
+                className="p-2 rounded-xl hover:bg-muted/50 transition-colors min-h-[44px] min-w-[44px]"
+              >
+                <ArrowLeft className="w-5 h-5 text-foreground" />
+              </button>
+              <AdaptiveLogo size="w-9 h-9" />
+              <div>
+                <h1 className="text-base lg:text-xl font-bold text-foreground">Gatekeeper</h1>
+                <p className="text-[10px] lg:text-xs text-muted-foreground">
+                  {isSuperAdmin ? 'Super Admin • All Tribes' : `${adminTribe} Admin`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/20">
+              {isSuperAdmin ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Shield className="w-3.5 h-3.5 text-primary" />}
+              <span className="text-[10px] lg:text-xs font-medium text-foreground">{isSuperAdmin ? 'Super Admin' : 'Admin'}</span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/20">
-            {isSuperAdmin ? <Crown className="w-3.5 h-3.5 text-amber-500" /> : <Shield className="w-3.5 h-3.5 text-primary" />}
-            <span className="text-[10px] font-medium text-foreground">{isSuperAdmin ? 'Super' : 'Admin'}</span>
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="px-4 py-4 overflow-x-hidden">
-        <motion.div key={activeSection} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-          {renderSection()}
-        </motion.div>
-      </main>
+        <main className="px-4 py-4 lg:px-8 lg:py-6 lg:max-w-[1400px] lg:mx-auto overflow-x-hidden">
+          <motion.div key={activeSection} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+            {renderSection()}
+          </motion.div>
+        </main>
+      </div>
 
       <CreateAccountModal
         isOpen={showCreateAccount}

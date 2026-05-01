@@ -1,4 +1,4 @@
- export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -1109,43 +1109,104 @@ export type Database = {
         }
         Relationships: []
       }
+      support_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_read: boolean
+          sender_id: string
+          sender_role: string
+          thread_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          sender_id: string
+          sender_role?: string
+          thread_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          sender_id?: string
+          sender_role?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "support_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_threads: {
+        Row: {
+          created_at: string
+          id: string
+          last_message_at: string
+          status: string
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: string
+          subject?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       tribes: {
         Row: {
-          created_at: string | null
+          created_at: string
           description: string | null
           id: string
           is_visible: boolean
           logo_url: string | null
-          member_count: number | null
+          member_count: number
           name: string
           type: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
-          brand_user_id?: string | null
-          status?: string | null
-          created_at?: string | null
+          created_at?: string
           description?: string | null
           id?: string
           is_visible?: boolean
           logo_url?: string | null
-          member_count?: number | null
+          member_count?: number
           name: string
-          type: string
-          updated_at?: string | null
+          type?: string
+          updated_at?: string
         }
         Update: {
-          brand_user_id?: string | null
-          status?: string | null
-          created_at?: string | null
+          created_at?: string
           description?: string | null
           id?: string
           is_visible?: boolean
           logo_url?: string | null
-          member_count?: number | null
+          member_count?: number
           name?: string
           type?: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
