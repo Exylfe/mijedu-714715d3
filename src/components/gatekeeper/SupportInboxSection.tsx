@@ -10,12 +10,21 @@ import { cn } from '@/lib/utils';
 interface Thread {
   id: string;
   user_id: string;
+  admin_id?: string | null;
   subject: string | null;
   status: string;
   last_message_at: string;
   created_at: string;
+  unread_for_admin?: boolean;
   nickname?: string;
   tribe?: string | null;
+}
+
+interface Attachment {
+  name: string;
+  path: string;
+  size: number;
+  mime: string;
 }
 
 interface Message {
@@ -25,6 +34,7 @@ interface Message {
   sender_role: string;
   content: string;
   created_at: string;
+  attachments?: Attachment[] | null;
 }
 
 const SupportInboxSection = () => {
