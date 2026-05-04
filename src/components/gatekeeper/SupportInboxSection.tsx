@@ -185,8 +185,14 @@ const SupportInboxSection = () => {
                 )}
               >
                 <div className="flex items-center gap-2 mb-0.5">
+                  {t.unread_for_admin && (
+                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                  )}
                   <UserIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                  <p className="text-sm font-medium text-foreground truncate flex-1">{t.nickname}</p>
+                  <p className={cn(
+                    'text-sm truncate flex-1',
+                    t.unread_for_admin ? 'font-bold text-foreground' : 'font-medium text-foreground'
+                  )}>{t.nickname}</p>
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(t.last_message_at).toLocaleDateString()}
                   </span>
