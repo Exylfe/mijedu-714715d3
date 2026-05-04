@@ -720,6 +720,7 @@
 {
   "compilerOptions": {
     "allowImportingTsExtensions": true,
+    "ignoreDeprecations": "6.0",
     "isolatedModules": true,
     "jsx": "react-jsx",
     "lib": [
@@ -737,9 +738,6 @@
     "noUnusedParameters": false,
     "baseUrl": ".",
     "paths": {
-      "*": [
-        "src/*"
-      ],
       "@/*": [
         "src/*"
       ]
