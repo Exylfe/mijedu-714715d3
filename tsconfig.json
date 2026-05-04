@@ -4,9 +4,13 @@
     "noImplicitAny": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
+    "baseUrl": ".",
     "paths": {
+      "*": [
+        "src/*"
+      ],
       "@/*": [
-        "./src/*"
+        "src/*"
       ]
     },
     "skipLibCheck": true,
