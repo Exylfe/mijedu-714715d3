@@ -234,6 +234,7 @@ const SupportInboxSection = () => {
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[300px] lg:min-h-0">
               {messages.map((m) => {
                 const isAdmin = m.sender_role === 'admin';
+                const atts = (m.attachments || []) as Attachment[];
                 return (
                   <div key={m.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                     <div
@@ -250,6 +251,23 @@ const SupportInboxSection = () => {
                         </p>
                       )}
                       {m.content}
+                      {atts.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {atts.map((a, i) => (
+                            <button
+                              key={i}
+                              onClick={() => openAttachment(a.path)}
+                              className={cn(
+                                'flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg w-full text-left',
+                                isAdmin ? 'bg-white/15 hover:bg-white/25' : 'bg-background/60 hover:bg-background'
+                              )}
+                            >
+                              <span className="truncate flex-1">📎 {a.name}</span>
+                              <span className="opacity-70">{(a.size / 1024).toFixed(0)}KB</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <p className={`text-[10px] mt-1 opacity-70`}>
                         {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
