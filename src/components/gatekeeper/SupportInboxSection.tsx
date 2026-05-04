@@ -97,7 +97,7 @@ const SupportInboxSection = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
-  // Load messages for active thread
+  // Load messages for active thread + mark read
   useEffect(() => {
     if (!activeId) return;
     (async () => {
@@ -107,8 +107,23 @@ const SupportInboxSection = () => {
         .eq('thread_id', activeId)
         .order('created_at', { ascending: true });
       if (data) setMessages(data as unknown as Message[]);
+      await (supabase as any)
+        .from('support_threads')
+        .update({ unread_for_admin: false })
+        .eq('id', activeId);
     })();
   }, [activeId]);
+
+  const openAttachment = async (path: string) => {
+    const { data, error } = await supabase.storage
+      .from('support-attachments')
+      .createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) {
+      toast.error('Could not open file');
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
