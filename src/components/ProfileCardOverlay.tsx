@@ -156,17 +156,33 @@ const ProfileCardOverlay = () => {
                   />
 
                   {/* Action buttons */}
-                  <div className="flex gap-2">
-                    <Button onClick={handleViewFullProfile} variant="default" size="sm" className="flex-1 gap-1.5">
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Full Profile
-                    </Button>
-                    {profile.whatsapp_number && (
-                      <Button onClick={handleWhatsApp} variant="outline" size="sm" className="gap-1.5">
+                  <div className="flex flex-col gap-2">
+                    {(role === 'super_admin' || role === 'tribe_admin') && state.userId && (
+                      <Button
+                        onClick={() => {
+                          const id = state.userId;
+                          closeProfileCard();
+                          navigate(`/support/${id}`);
+                        }}
+                        size="sm"
+                        className="w-full gap-1.5 bg-gradient-to-br from-primary to-secondary"
+                      >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        Message
+                        Message Admin
                       </Button>
                     )}
+                    <div className="flex gap-2">
+                      <Button onClick={handleViewFullProfile} variant="default" size="sm" className="flex-1 gap-1.5">
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Full Profile
+                      </Button>
+                      {profile.whatsapp_number && (
+                        <Button onClick={handleWhatsApp} variant="outline" size="sm" className="gap-1.5">
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          WhatsApp
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ) : (
