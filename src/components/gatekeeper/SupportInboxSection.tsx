@@ -106,7 +106,7 @@ const SupportInboxSection = () => {
         .select('*')
         .eq('thread_id', activeId)
         .order('created_at', { ascending: true });
-      if (data) setMessages(data as Message[]);
+      if (data) setMessages(data as unknown as Message[]);
     })();
   }, [activeId]);
 
