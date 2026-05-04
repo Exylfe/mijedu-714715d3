@@ -62,6 +62,7 @@ const TribeFeed = () => {
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
+  const [tribeMemberCount, setTribeMemberCount] = useState<number | null>(null);
   const PAGE_SIZE = 20;
 
   const userTribe = profile?.tribe || '';
@@ -192,6 +193,24 @@ const TribeFeed = () => {
     setIsLoadingMore(false);
   }, [effectiveTribe, cursor]);
 
+  const fetchTribeMemberCount = useCallback(async () => {
+    if (!effectiveTribe) {
+      setTribeMemberCount(0);
+      return;
+    }
+    const { count, error } = await supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('tribe', effectiveTribe);
+
+    if (error) {
+      console.error('Error fetching tribe member count:', error);
+      setTribeMemberCount(0);
+    } else {
+      setTribeMemberCount(count);
+    }
+  }, [effectiveTribe]);
+
   const fetchUserReactions = async () => {
     if (!user) return;
     const { data } = await supabase
@@ -206,6 +225,7 @@ const TribeFeed = () => {
   useEffect(() => {
     fetchPosts();
     fetchUserReactions();
+    fetchTribeMemberCount();
 
     const channel = supabase
       .channel('tribe-feed')
@@ -217,7 +237,7 @@ const TribeFeed = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, effectiveTribe]);
+  }, [user, effectiveTribe, fetchTribeMemberCount]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);
@@ -304,7 +324,9 @@ const TribeFeed = () => {
           </div>
           <div className="flex-1">
             <h2 className="text-foreground font-semibold">{effectiveTribe} Private Bwalo</h2>
-            <p className="text-muted-foreground text-sm">Posts visible only to {effectiveTribe} members</p>
+            <p className="text-muted-foreground text-sm">
+              {tribeMemberCount !== null ? `${tribeMemberCount} members` : 'Loading...'} • Posts visible only to {effectiveTribe} members
+            </p>
           </div>
         </div>
       </motion.div>
