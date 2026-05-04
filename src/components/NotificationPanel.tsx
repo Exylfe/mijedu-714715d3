@@ -17,6 +17,7 @@ const typeIcons: Record<string, typeof Flame> = {
   mention: User,
   follower: User,
   system: Megaphone,
+  support_message: MessageSquare,
 };
 
 const typeColors: Record<string, string> = {
@@ -25,6 +26,7 @@ const typeColors: Record<string, string> = {
   mention: 'text-blue-500',
   follower: 'text-green-500',
   system: 'text-amber-500',
+  support_message: 'text-primary',
 };
 
 function NotificationItem({ notification, onRead }: { notification: Notification; onRead: (id: string) => void }) {
@@ -34,6 +36,10 @@ function NotificationItem({ notification, onRead }: { notification: Notification
 
   const handleClick = () => {
     if (!notification.is_read) onRead(notification.id);
+    if (notification.type === 'support_message' && notification.actor_id) {
+      navigate(`/support/${notification.actor_id}`);
+      return;
+    }
     if (notification.entity_id && notification.entity_type === 'post') {
       navigate('/feed');
     }
