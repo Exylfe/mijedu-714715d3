@@ -10,12 +10,21 @@ import { cn } from '@/lib/utils';
 interface Thread {
   id: string;
   user_id: string;
+  admin_id?: string | null;
   subject: string | null;
   status: string;
   last_message_at: string;
   created_at: string;
+  unread_for_admin?: boolean;
   nickname?: string;
   tribe?: string | null;
+}
+
+interface Attachment {
+  name: string;
+  path: string;
+  size: number;
+  mime: string;
 }
 
 interface Message {
@@ -25,6 +34,7 @@ interface Message {
   sender_role: string;
   content: string;
   created_at: string;
+  attachments?: Attachment[] | null;
 }
 
 const SupportInboxSection = () => {
@@ -87,7 +97,7 @@ const SupportInboxSection = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
-  // Load messages for active thread
+  // Load messages for active thread + mark read
   useEffect(() => {
     if (!activeId) return;
     (async () => {
@@ -96,9 +106,24 @@ const SupportInboxSection = () => {
         .select('*')
         .eq('thread_id', activeId)
         .order('created_at', { ascending: true });
-      if (data) setMessages(data as Message[]);
+      if (data) setMessages(data as unknown as Message[]);
+      await (supabase as any)
+        .from('support_threads')
+        .update({ unread_for_admin: false })
+        .eq('id', activeId);
     })();
   }, [activeId]);
+
+  const openAttachment = async (path: string) => {
+    const { data, error } = await supabase.storage
+      .from('support-attachments')
+      .createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) {
+      toast.error('Could not open file');
+      return;
+    }
+    window.open(data.signedUrl, '_blank');
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -160,8 +185,14 @@ const SupportInboxSection = () => {
                 )}
               >
                 <div className="flex items-center gap-2 mb-0.5">
+                  {t.unread_for_admin && (
+                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                  )}
                   <UserIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                  <p className="text-sm font-medium text-foreground truncate flex-1">{t.nickname}</p>
+                  <p className={cn(
+                    'text-sm truncate flex-1',
+                    t.unread_for_admin ? 'font-bold text-foreground' : 'font-medium text-foreground'
+                  )}>{t.nickname}</p>
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(t.last_message_at).toLocaleDateString()}
                   </span>
@@ -203,6 +234,7 @@ const SupportInboxSection = () => {
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[300px] lg:min-h-0">
               {messages.map((m) => {
                 const isAdmin = m.sender_role === 'admin';
+                const atts = (m.attachments || []) as Attachment[];
                 return (
                   <div key={m.id} className={`flex ${isAdmin ? 'justify-end' : 'justify-start'}`}>
                     <div
@@ -219,6 +251,23 @@ const SupportInboxSection = () => {
                         </p>
                       )}
                       {m.content}
+                      {atts.length > 0 && (
+                        <div className="mt-2 space-y-1">
+                          {atts.map((a, i) => (
+                            <button
+                              key={i}
+                              onClick={() => openAttachment(a.path)}
+                              className={cn(
+                                'flex items-center gap-2 text-xs px-2 py-1.5 rounded-lg w-full text-left',
+                                isAdmin ? 'bg-white/15 hover:bg-white/25' : 'bg-background/60 hover:bg-background'
+                              )}
+                            >
+                              <span className="truncate flex-1">📎 {a.name}</span>
+                              <span className="opacity-70">{(a.size / 1024).toFixed(0)}KB</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <p className={`text-[10px] mt-1 opacity-70`}>
                         {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>

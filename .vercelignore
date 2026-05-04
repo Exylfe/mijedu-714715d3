@@ -1,0 +1,8 @@
+android/
+ios/
+.github/
+supabase/
+docs/
+*.apk
+playwright-fixture.ts
+playwright.config.ts

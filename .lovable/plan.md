@@ -1,117 +1,72 @@
-## Goals
+# Plan: Direct Admin Messaging + CI/Deploy Fixes
 
-1. One-way **Support Chat** so any student can message the admin team (and only the admin team).
-2. Redesign **Gatekeeper** for desktop (>1024px) into an elegant, full-width admin console while keeping the existing mobile layout intact with proper safe-area padding.
-3. Replace any leftover default Capacitor logo/branding with the Mijedu logo (`src/assets/mijedu-logo.png`).
-4. Preserve every existing Supabase connection, realtime feed, and RLS-secured query.
+## 1. User → Specific Admin Chat (from Profile Card)
 
----
+**Flow**: User taps any admin's avatar → Profile Card opens → new "Message Admin" button (only shown when that profile has an admin role) → opens `/support/:adminId` → existing-or-new thread scoped to that admin → user can type and attach documents → admin sees thread in Gatekeeper Inbox → admin reply triggers a notification on the user's bell.
 
-## 1. Support Chat (User ↔ Admin only)
+### Schema changes (additive migration)
+- `support_threads`: add `admin_id uuid` (nullable for legacy threads), `unread_for_user boolean default false`, `unread_for_admin boolean default false`.
+- `support_messages`: add `attachments jsonb default '[]'` (array of `{name, url, size, mime}`).
+- New storage bucket `support-attachments` (private). RLS policies: only the thread's user and admins can read/write objects under `<thread_id>/...`.
+- Update `bump_support_thread_activity` trigger to also set `unread_for_admin=true` when `sender_role='user'` and `unread_for_user=true` when `sender_role='admin'`.
+- Insert a notification row for the recipient on each new message (uses existing `notifications` table pattern).
+- RLS: tighten `support_threads_select` so a user sees only threads where `user_id = auth.uid()` and admins see all; admin-targeted threads still work via existing `is_admin()` check.
 
-### Database (new migration in `supabase/migrations/`)
+### Frontend changes
+- `ProfileCardOverlay.tsx`: when fetched `role` is `super_admin` or `tribe_admin`, show a primary "Message Admin" button → `navigate('/support/' + userId)`.
+- `SupportChat.tsx` (rework):
+  - Route: `/support` (general Mijedu Support) and `/support/:adminId` (targeted).
+  - On mount, find or create a thread with matching `admin_id`.
+  - Add a paperclip button → file input (pdf/images/docs, ≤10MB, client-side type+size validation with toast errors) → upload to `support-attachments/<thread_id>/<uuid>-<filename>` → insert message with `attachments` array.
+  - Render attachments as download chips inside message bubble; signed URLs fetched on demand.
+  - Mark `unread_for_user=false` on thread open.
+- `SupportInboxSection.tsx`: show unread dot per thread (using `unread_for_admin`), display attachments in message bubbles, mark `unread_for_admin=false` when admin opens a thread.
+- `NotificationBell` / notifications query: include `support_message` notification type linking to `/support/:adminId`.
 
-New table `support_threads`:
-- `id uuid pk`, `user_id uuid not null` (the student), `subject text`, `status text default 'open'` (open/closed), `last_message_at timestamptz`, `created_at timestamptz`.
+## 2. Fix Android APK Build (GitHub Actions)
 
-New table `support_messages`:
-- `id uuid pk`, `thread_id uuid not null`, `sender_id uuid not null`, `sender_role text` ('user' | 'admin'), `content text`, `created_at timestamptz`, `is_read boolean default false`.
+**Root cause** (from screenshot): `.github/workflows/android_build.yml` runs `npx cap sync android` without first running `npx cap add android`, so it fails with *"android platform has not been added yet"*. There are two workflows running; the working one (`android.yml`) handles `cap add android` correctly.
 
-Both tables added to `supabase_realtime` publication with `REPLICA IDENTITY FULL`.
+### Fix
+- Delete `.github/workflows/android_build.yml` (the broken duplicate).
+- Keep `.github/workflows/android.yml` as the single source of truth.
+- Add a `.gitignore` safeguard so `android/` builds remain reproducible (no committed native folder needed because workflow runs `cap add` each time).
+- Confirm `capacitor.config.ts` no longer has a remote `server.url` (already clean) so the APK loads bundled `dist/`.
 
-RLS policies:
-- `support_threads` SELECT: `user_id = auth.uid() OR is_admin(auth.uid())`.
-- `support_threads` INSERT: `user_id = auth.uid()`.
-- `support_threads` UPDATE: owner or admin (for closing).
-- `support_messages` SELECT: thread owner or admin (subquery on `support_threads`).
-- `support_messages` INSERT: sender = `auth.uid()`, AND (sender is the thread owner) OR `is_admin(auth.uid())`. This enforces the one-way discovery rule — students can only post into their own thread, never into another user's thread.
-- No DELETE.
+## 3. Fix Vercel Deployment
 
-Result: students can never query or message anyone except admins; admins see all incoming threads.
+Likely causes to inspect and fix:
+- `vercel.json` is correct for SPA routing — keep.
+- Vercel build will fail if `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` env vars aren't set in the Vercel project (the `.env` file is gitignored). **Action**: hardcoded values already exist in `src/integrations/supabase/client.ts`, so the build itself does not need them. The real failure is usually one of:
+  1. TypeScript build errors from recent migrations (e.g. new `attachments` / `admin_id` not yet in generated `types.ts`) — we will use safe `as any` casts on inserts until types regenerate.
+  2. `bun.lock` vs `package-lock.json` mismatch — ensure `package.json` `engines` aren't blocking and Vercel uses default Node 20.
+- Add a `.vercelignore` to skip `android/`, `.github/`, `supabase/` to speed up & avoid extraneous file errors.
+- Add a top-level `vercel-build` script alias in `package.json` if missing.
 
-### Frontend
+The user should also set `VITE_APP_URL=https://mijedu.vercel.app` in Vercel project env (already in memory).
 
-- `src/pages/SupportChat.tsx` — student view.
-  - Single conversation with "Mijedu Support" (auto-creates a thread on first send).
-  - No user search, no recipient picker — recipient is hardcoded as "Admin/Support".
-  - Realtime subscription on `support_messages` filtered by `thread_id`.
-  - Mobile-first layout, safe-area padding top/bottom.
-- `src/components/gatekeeper/SupportInboxSection.tsx` — admin inbox.
-  - Two-pane view (thread list + message panel) on desktop, single-pane stack on mobile.
-  - Realtime: subscribe to all new `support_messages` (admin can see all threads).
-  - Unread badge surfaced in `GatekeeperSidebar`.
-- New section id `support-inbox` added to `GatekeeperSidebar` (visible to all admins, not just super_admin) with `MessageCircle` icon.
-- Entry point for students: add a "Contact Support" item in `Settings` page, plus an optional floating button in `MobileAppShell` profile menu, both routing to `/support`.
-- New route `/support` in `src/App.tsx` (wrapped in `ProtectedRoute`).
+## 4. Logo / Branding Polish
+- Verify `public/manifest.json`, `index.html` favicon, and Capacitor `resources/` reference the Mijedu logo (no Capacitor default left).
+- Add a note in README that user must re-run `npx cap sync` locally if they want updated icons in their local APK build (CI does this automatically).
 
----
+## Files
 
-## 2. Gatekeeper Desktop Redesign
-
-Goal: at `lg:` (≥1024px) the dashboard becomes a true desktop console; below that the current mobile UI is unchanged.
-
-### Changes in `src/pages/Gatekeeper.tsx`
-
-- Wrap content in a responsive shell:
-  - `lg:flex lg:min-h-screen` with a permanent left sidebar (`lg:w-64 lg:sticky lg:top-0 lg:h-screen`) and a main content area (`lg:flex-1 lg:max-w-none`).
-  - Mobile keeps the existing `Menu` button + slide-over sidebar (no behavior change <1024px).
-- Header:
-  - Mobile: keeps current sticky bar with `padding-top: env(safe-area-inset-top, 0px)` (already present — verified, will reinforce).
-  - Desktop: replace the top burger header with a slimmer top bar inside the main pane showing breadcrumbs + admin badge + quick actions ("Create User", notifications).
-- Main content: switch from `px-4 py-4` to `lg:px-8 lg:py-6 lg:max-w-[1400px] lg:mx-auto` so widescreen layouts breathe.
-- Sections themselves get desktop variants via Tailwind responsive classes only (no separate components):
-  - `OverviewSection`: stat cards become `lg:grid-cols-4`, charts span 2 columns.
-  - `MembersSection`: table-style rows on `lg:`, card stack on mobile.
-  - `SupportInboxSection`: split pane on `lg:grid-cols-[320px_1fr]`.
-
-### `GatekeeperSidebar.tsx`
-
-- Add a `variant="permanent"` mode (rendered always-on for `lg:` via parent). Existing slide-over animation remains for mobile.
-- No backdrop or close button in permanent mode; sticks to the left, full-height, glass background.
-
-### Mobile safe-area reinforcement
-
-- Confirm `paddingTop: env(safe-area-inset-top, 0px)` on the sticky header (already present).
-- Add `pb-[env(safe-area-inset-bottom)]` to the main scroll container so the bottom nav doesn't clip content on notched devices.
-- Verify `body { overscroll-behavior: none }` (already set in `src/index.css` per memory).
-
----
-
-## 3. Branding cleanup
-
-- `AdaptiveLogo` already serves `mijedu-logo.png` and is used in Gatekeeper. Audit `index.html`, `public/manifest.json`, `public/`, and any `<img>` referencing `vite.svg`, `capacitor`, or default favicons; replace with the Mijedu logo asset.
-- Replace `public/placeholder.svg` references in splash/loading components with `mijedu-logo.png` where the default Capacitor splash might still leak through.
-- Capacitor `capacitor.config.ts` already uses `appName: 'Mijedu'`; no native icon files exist in repo (`android/` not committed) so nothing to rename there — leave a note in the response telling the user to replace `android/app/src/main/res/mipmap-*` icons with the Mijedu logo when they next run `npx cap sync` locally.
-
----
-
-## 4. Stability & data preservation
-
-- No existing tables, columns, RLS policies, realtime channels, or queries are modified. Only additive migrations.
-- Existing realtime subscriptions (posts, comments, reactions, notifications, messages) are untouched.
-- All new realtime subscriptions use unique timestamped channel names per the project memory rule.
-- Single codebase: every layout change is responsive Tailwind only — no platform-specific forks. Capacitor build remains identical.
-
----
-
-## Files to be created / edited
-
-**Created**
-- `supabase/migrations/<ts>_support_chat.sql`
-- `src/pages/SupportChat.tsx`
-- `src/components/gatekeeper/SupportInboxSection.tsx`
-- `src/hooks/useSupportThreads.ts` (shared data hook)
+**New**
+- `supabase/migrations/<ts>_support_chat_targeted_attachments.sql`
+- `.vercelignore`
 
 **Edited**
-- `src/App.tsx` — add `/support` route.
-- `src/pages/Gatekeeper.tsx` — desktop layout, register `support-inbox` section.
-- `src/components/gatekeeper/GatekeeperSidebar.tsx` — permanent desktop variant + Support entry + unread badge.
-- `src/components/settings/ProfileSection.tsx` or `src/pages/Settings.tsx` — add "Contact Support" link.
-- `index.html`, `public/manifest.json` — confirm Mijedu logo/icons; remove any Capacitor/Vite defaults.
-- `src/index.css` — add `pb-safe` utility if missing.
+- `src/components/ProfileCardOverlay.tsx` — add Message Admin button
+- `src/pages/SupportChat.tsx` — admin targeting + attachments + read receipts
+- `src/components/gatekeeper/SupportInboxSection.tsx` — unread dots + attachments
+- `src/App.tsx` — add `/support/:adminId` route
+- `src/components/NotificationBell.tsx` (or notifications hook) — handle support notification type
+- Delete `.github/workflows/android_build.yml`
+- `public/manifest.json`, `index.html` — branding sweep
+- `package.json` — ensure clean Vercel build script
 
----
+## Out of scope
+- iOS Capacitor build
+- Migrating existing legacy threads (they continue working via nullable `admin_id`)
 
-## Out of scope (called out for awareness, not done in this task)
-
-The security panel currently shows several pre-existing findings (tribe_admin role escalation via `user_roles` RLS, points self-edit, public `course-documents` bucket, realtime room subscription, profiles sensitive columns, etc.). These are unrelated to the requested chat/desktop work and would each require their own focused migration. Happy to tackle them in a follow-up — say the word.
+Approve to implement.
