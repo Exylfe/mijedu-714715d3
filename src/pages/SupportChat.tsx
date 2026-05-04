@@ -70,26 +70,18 @@ const SupportChat = () => {
 
     (async () => {
       try {
-        let q = supabase
+        let q: any = supabase
           .from('support_threads')
           .select('id')
-          .eq('user_id', user.id)
-          .order('last_message_at', { ascending: false })
-          .limit(1);
-
+          .eq('user_id', user.id);
         if (adminId) {
-          q = supabase
-            .from('support_threads')
-            .select('id')
-            .eq('user_id', user.id)
-            .eq('admin_id' as any, adminId)
-            .order('last_message_at', { ascending: false })
-            .limit(1);
+          q = q.eq('admin_id', adminId);
         } else {
-          q = q.is('admin_id' as any, null);
+          q = q.is('admin_id', null);
         }
+        q = q.order('last_message_at', { ascending: false }).limit(1).maybeSingle();
 
-        const { data: existing, error } = await q.maybeSingle();
+        const { data: existing, error } = await q;
         if (cancelled) return;
         if (error) throw error;
         if (existing?.id) setThreadId(existing.id);
