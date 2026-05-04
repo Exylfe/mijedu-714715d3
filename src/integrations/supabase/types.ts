@@ -1111,6 +1111,7 @@ export type Database = {
       }
       support_messages: {
         Row: {
+          attachments: Json
           content: string
           created_at: string
           id: string
@@ -1120,6 +1121,7 @@ export type Database = {
           thread_id: string
         }
         Insert: {
+          attachments?: Json
           content: string
           created_at?: string
           id?: string
@@ -1129,6 +1131,7 @@ export type Database = {
           thread_id: string
         }
         Update: {
+          attachments?: Json
           content?: string
           created_at?: string
           id?: string
@@ -1149,27 +1152,36 @@ export type Database = {
       }
       support_threads: {
         Row: {
+          admin_id: string | null
           created_at: string
           id: string
           last_message_at: string
           status: string
           subject: string | null
+          unread_for_admin: boolean
+          unread_for_user: boolean
           user_id: string
         }
         Insert: {
+          admin_id?: string | null
           created_at?: string
           id?: string
           last_message_at?: string
           status?: string
           subject?: string | null
+          unread_for_admin?: boolean
+          unread_for_user?: boolean
           user_id: string
         }
         Update: {
+          admin_id?: string | null
           created_at?: string
           id?: string
           last_message_at?: string
           status?: string
           subject?: string | null
+          unread_for_admin?: boolean
+          unread_for_user?: boolean
           user_id?: string
         }
         Relationships: []
