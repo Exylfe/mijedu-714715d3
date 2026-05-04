@@ -289,6 +289,7 @@ const AppRoutes = () => {
       <Route path="/ai-assistant" element={<ProtectedRoute><AIAssistant /></ProtectedRoute>} />
       <Route path="/post-management" element={<AdminRoute><PostManagement /></AdminRoute>} />
       <Route path="/support" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
+      <Route path="/support/:adminId" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
