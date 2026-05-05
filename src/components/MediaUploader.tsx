@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Image, Video, Music, FileText, X, Loader2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 import { toast } from 'sonner';
 import imageCompression from 'browser-image-compression';
 import { useAuth } from '@/contexts/AuthContext';
