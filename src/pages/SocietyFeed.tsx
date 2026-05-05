@@ -18,7 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 import { useNavigate } from 'react-router-dom';
 import { notify, trendingWatermark } from '@/lib/notifications';
 
