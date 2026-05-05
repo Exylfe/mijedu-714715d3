@@ -1,43 +1,53 @@
-## Problems
+Restore the Vercel build to the last known-good Supabase import setup and harden path resolution so the deployment no longer depends on a brittle exact-file alias.
 
-**1. "Profile not found" everywhere (handshake broken)**
-The security hardening migration `20260502043401_…sql` ran:
-```
-REVOKE SELECT ON public.profiles FROM authenticated, anon;
-GRANT SELECT (id, user_id, nickname, avatar_url, ...) ON public.profiles TO authenticated, anon;
-```
-This is a **column-level grant** that omits `whatsapp_number`, `verification_code`, `student_id_url`, `push_token`. The app (`AuthContext.fetchProfile`, `ProfileCardOverlay`, settings, etc.) calls `.select('*')`, which PostgREST rejects with `permission denied for table profiles` → every profile read returns null → "Profile not found", missing avatar, etc. RLS itself is fine; only the GRANT is wrong.
+What I found
+- The missing `baseUrl` is not the differentiator. Your last successful Vercel build also worked without `baseUrl` in `tsconfig.json`.
+- I compared the current code with the uploaded “last successful build” docx. The key regression is in `SocietyFeed.tsx`:
+  - Last successful build: `import { supabase } from '@/integrations/supabase/client'`
+  - Current failing build: `import { supabase } from '@/integrations/supabase/client.ts'`
+- `Gatekeeper.tsx` currently imports `@/integrations/supabase/client` with correct casing, and its page/component import names match the filesystem casing I inspected. I did not find a Gatekeeper case-mismatch.
+- `vite.config.ts` now contains an extra exact alias:
+  - `"@/integrations/supabase/client": path.resolve(__dirname, "./src/integrations/supabase/client.ts")`
+  This was not present in the last successful build and adds unnecessary fragility.
+- The deployed ENOENT still suggests one more risk: Vercel may be building a GitHub commit that does not actually contain the current `client.ts`. So the safest fix is both code normalization and verification that the file is present in the synced repo.
 
-**2. Vercel build fails: cannot load `src/integrations/supabase/client.ts`**
-The file exists in this Lovable workspace and is not in `.gitignore` / `.vercelignore`. The Vercel build clones from GitHub, so this means the file wasn't pushed in the last commit (it pre-dates the export, or a sync step was skipped). Vite/Rollup can't resolve the import from `SocietyFeed.tsx`.
+Implementation plan
+1. Normalize Supabase imports to the stable working pattern
+- Change `src/pages/SocietyFeed.tsx` from `@/integrations/supabase/client.ts` to `@/integrations/supabase/client`.
+- Audit for any other explicit `.ts` imports in app source and normalize them.
 
-## Plan
+2. Remove the fragile exact-file Vite alias regression
+- Edit `vite.config.ts` so `resolve.alias` only keeps the normal `@ -> ./src` mapping.
+- Remove the special-case alias for `@/integrations/supabase/client` because the project already resolves correctly through `@`.
 
-### A. Fix profile handshake (new migration)
-Restore full table read while keeping anon locked down and sensitive columns hidden from other users via a secured pattern:
-- `GRANT SELECT ON public.profiles TO authenticated;` (re-enable `select('*')` for the owner and admins)
-- Keep `REVOKE SELECT ... FROM anon;` so unauthenticated clients see nothing.
-- Keep existing RLS policies (`profiles_select_own`, `profiles_select_public`).
-- Add a `nullify_sensitive_profile_fields` rewrite via an `instead-of-trigger`-free approach: replace the public `profiles_public` view (used by other-user lookups) and update `ProfileCardOverlay` / member listings to query `profiles_public` (no PII) instead of `profiles`. Owner-only flows (`AuthContext`, `Settings`) keep using `profiles` directly.
-- Add a regression note to `mem://security/profile-access` so this doesn't repeat.
+3. Add conservative TypeScript resolver hardening
+- Add `baseUrl: "."` to `tsconfig.json` and `tsconfig.app.json`.
+- Keep the existing `paths` mapping intact.
+- This is not the root cause, but it makes editor/build resolution more explicit and reduces environment differences.
 
-### B. Fix Vercel build
-- Verify `src/integrations/supabase/client.ts` is committed (it currently exists in the workspace).
-- Add a guard import test: a tiny `src/integrations/supabase/index.ts` re-export (`export * from './client'`) so any path resolution issue surfaces clearly.
-- Add `vercel.json` `installCommand` to `npm install --legacy-peer-deps` (already set via `NPM_FLAGS`) — confirm.
-- Document the required Vercel env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID`, `VITE_APP_URL=https://mijedu.vercel.app`) in `README.md`.
-- Instruct user to **re-export to GitHub** (or pull latest) so the client file lands in the Vercel-built commit; this is the actual root cause, the rest is hardening.
+4. Re-verify the pages mentioned in the error logs
+- Recheck `src/pages/Gatekeeper.tsx` and `src/pages/SocietyFeed.tsx` for exact-case import paths against actual filenames.
+- Confirm no remaining mixed import styles for the Supabase client.
 
-### C. Verify
-- After migration runs, log in and confirm `AuthContext` populates `profile` (avatar, nickname show in Settings/Profile).
-- Open another user's profile card → no longer "Profile not found".
-- Confirm previously implemented features (admin chat, attachments, Mijedu branding, support inbox) remain untouched — no files from the last week are removed; only additive changes.
+5. Preserve the working backend handshake and recent features
+- Do not touch the profile/Supabase read fixes.
+- Do not remove support chat, attachments, branding, Capacitor, or Gatekeeper work.
+- Keep changes isolated to path resolution and import stability.
 
-### Files
-- **New**: `supabase/migrations/<ts>_restore_profile_select_grants.sql`
-- **Edit**: `src/components/ProfileCardOverlay.tsx`, `src/components/gatekeeper/MemberCard.tsx` (and similar listing components) → use `profiles_public` view for non-owner reads
-- **Edit**: `README.md` (Vercel env var section)
-- **New**: `src/integrations/supabase/index.ts` (re-export shim)
-- **Memory**: update `mem://security/profile-access`
+Technical details
+- Files to edit:
+  - `src/pages/SocietyFeed.tsx`
+  - `vite.config.ts`
+  - `tsconfig.json`
+  - `tsconfig.app.json`
+- Files to verify but likely not change:
+  - `src/pages/Gatekeeper.tsx`
+  - `src/integrations/supabase/client.ts`
+  - `src/integrations/supabase/index.ts`
 
-No files from prior days will be deleted; the support chat, attachments bucket, branding, and Capacitor config all remain intact.
+Expected outcome
+- Local and Vercel builds resolve the Supabase client consistently.
+- `Gatekeeper.tsx` and `SocietyFeed.tsx` stop tripping the ENOENT path resolution failure.
+- The project returns to the same import strategy used by the last successful Vercel build, with a small amount of extra resolver hardening.
+
+After implementation I will also verify that the synced repository version includes `src/integrations/supabase/client.ts`, because if GitHub/Vercel is building an older or incomplete commit, that would explain the ENOENT even when workspace code is correct.
