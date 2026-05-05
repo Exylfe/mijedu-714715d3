@@ -6,7 +6,7 @@ import {
   Store, ShoppingBag, ExternalLink, Eye, MousePointer, Crown, 
   ShieldCheck, Building2, TrendingUp, Users
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';

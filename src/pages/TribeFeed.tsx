@@ -10,7 +10,7 @@ import CreatePostModal from '@/components/CreatePostModal';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import BillboardCard from '@/components/BillboardCard';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 

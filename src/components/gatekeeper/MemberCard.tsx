@@ -32,7 +32,7 @@ import {
 import GlassCard from './GlassCard';
 import MakeAdminModal from './MakeAdminModal';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { toast } from 'sonner';
 
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Globe, Building2, Store, ChevronRight, Users, Flame, TrendingUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { ExploreSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';

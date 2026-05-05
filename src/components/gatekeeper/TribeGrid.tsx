@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import GlassCard from './GlassCard';
 import TribeModerationModal from './TribeModerationModal';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { toast } from 'sonner';
 
 interface Tribe {

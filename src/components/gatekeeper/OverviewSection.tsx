@@ -5,7 +5,7 @@ import GlassCard from './GlassCard';
 import BrandPerformanceSection from './BrandPerformanceSection';
 import RoomLifecycleCard from './RoomLifecycleCard';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 
 interface OverviewSectionProps {
   pendingCount: number;

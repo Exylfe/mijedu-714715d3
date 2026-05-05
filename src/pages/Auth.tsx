@@ -14,7 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { z } from 'zod';
 
 const loginSchema = z.object({
