@@ -9,7 +9,7 @@
    DialogTitle,
  } from '@/components/ui/dialog';
  import GlassCard from './GlassCard';
- import { supabase } from '@/integrations/supabase/client';
+ import { supabase } from '@/integrations/supabase/client.ts';
  import { toast } from 'sonner';
  
  interface PendingMember {

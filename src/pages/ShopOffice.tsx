@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Store, Plus, Package, Eye, BarChart3, Pencil, Trash2, EyeOff, LayoutDashboard, List, ShoppingBag, ClipboardList } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';

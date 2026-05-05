@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FileText, UserPlus, MessageCircle, RefreshCw } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import GlassCard from './GlassCard';

@@ -9,7 +9,7 @@ import BrandProfileSection from '@/components/settings/BrandProfileSection';
 import SecuritySection from '@/components/settings/SecuritySection';
 import ShopRequestForm from '@/components/settings/ShopRequestForm';
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client.ts';
 
 const Settings = () => {
   const navigate = useNavigate();
