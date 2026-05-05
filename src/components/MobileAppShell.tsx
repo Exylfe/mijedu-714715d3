@@ -3,7 +3,7 @@ import { Home, Compass, MessageCircle, Store, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 
 type NavItem = 'home' | 'discover' | 'chat' | 'market' | 'profile';
 

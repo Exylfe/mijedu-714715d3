@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { useViewAs, SimulatedRole } from '@/contexts/ViewAsContext';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { useNavigate } from 'react-router-dom';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 

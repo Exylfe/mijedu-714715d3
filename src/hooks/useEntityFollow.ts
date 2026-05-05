@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 
 export type EntityType = 'tribe' | 'hub' | 'brand' | 'vendor';

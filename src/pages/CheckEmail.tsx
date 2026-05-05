@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, RefreshCw, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client.ts';
+import { supabase } from '@/integrations/supabase';
 import { useNavigate } from 'react-router-dom';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 
