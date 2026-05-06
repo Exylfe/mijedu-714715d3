@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 
 type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand';
 

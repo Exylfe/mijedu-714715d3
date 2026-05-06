@@ -4,7 +4,7 @@ import { X, Send, Loader2, Globe, Lock, Users, Image, Video, Music, FileText, Sp
 import imageCompression from 'browser-image-compression';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';

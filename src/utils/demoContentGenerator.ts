@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 
 // Abstract geometric pattern URLs for demo profiles
 const DEMO_AVATARS = [
