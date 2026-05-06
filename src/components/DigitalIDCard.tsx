@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ShieldCheck, GraduationCap, BadgeCheck, Calendar, Download, QrCode, Crown, Building2, Store, Flame } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
 import AcademicLevelBadge from './AcademicLevelBadge';
 
 interface DigitalIDCardProps {
@@ -76,7 +77,6 @@ const DigitalIDCard = ({ nickname, tribe, isVerified, avatarUrl, joinedAt, acade
     }
     // Fetch points from DB if not provided
     const fetchPoints = async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
       const { data } = await supabase.from('profiles').select('points').eq('user_id', userId).single();
       if (data) setPoints((data as any).points ?? 0);
     };
