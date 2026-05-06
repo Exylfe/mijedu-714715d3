@@ -1,53 +1,40 @@
-Restore the Vercel build to the last known-good Supabase import setup and harden path resolution so the deployment no longer depends on a brittle exact-file alias.
+## Root cause
 
-What I found
-- The missing `baseUrl` is not the differentiator. Your last successful Vercel build also worked without `baseUrl` in `tsconfig.json`.
-- I compared the current code with the uploaded “last successful build” docx. The key regression is in `SocietyFeed.tsx`:
-  - Last successful build: `import { supabase } from '@/integrations/supabase/client'`
-  - Current failing build: `import { supabase } from '@/integrations/supabase/client.ts'`
-- `Gatekeeper.tsx` currently imports `@/integrations/supabase/client` with correct casing, and its page/component import names match the filesystem casing I inspected. I did not find a Gatekeeper case-mismatch.
-- `vite.config.ts` now contains an extra exact alias:
-  - `"@/integrations/supabase/client": path.resolve(__dirname, "./src/integrations/supabase/client.ts")`
-  This was not present in the last successful build and adds unnecessary fragility.
-- The deployed ENOENT still suggests one more risk: Vercel may be building a GitHub commit that does not actually contain the current `client.ts`. So the safest fix is both code normalization and verification that the file is present in the synced repo.
+I checked the two files you named against commit `8d734a4`:
 
-Implementation plan
-1. Normalize Supabase imports to the stable working pattern
-- Change `src/pages/SocietyFeed.tsx` from `@/integrations/supabase/client.ts` to `@/integrations/supabase/client`.
-- Audit for any other explicit `.ts` imports in app source and normalize them.
+- `src/integrations/supabase/client.ts` — already identical to that commit. No revert needed.
+- `src/pages/Settings.tsx` — already identical to that commit (it already imports from `@/integrations/supabase/client`).
 
-2. Remove the fragile exact-file Vite alias regression
-- Edit `vite.config.ts` so `resolve.alias` only keeps the normal `@ -> ./src` mapping.
-- Remove the special-case alias for `@/integrations/supabase/client` because the project already resolves correctly through `@`.
+So reverting just those two files will not fix the Vercel build. The real problem is the mass edit done in the last two turns across ~80 other files. Today the project has **three different import styles** for the Supabase client:
 
-3. Add conservative TypeScript resolver hardening
-- Add `baseUrl: "."` to `tsconfig.json` and `tsconfig.app.json`.
-- Keep the existing `paths` mapping intact.
-- This is not the root cause, but it makes editor/build resolution more explicit and reduces environment differences.
+1. `@/integrations/supabase/client`  ← the working style in commit `8d734a4`
+2. `@/integrations/supabase/client.ts` ← still present in `src/integrations/supabase/client.ts`'s own header comment (and imports were sweep-edited to this earlier, then partially reverted)
+3. `@/integrations/supabase` (bare folder) ← introduced in the last attempt, but `src/integrations/supabase/index.ts` does **not exist** in the repo. Any file using this import will fail with exactly the `ENOENT … client.ts` style error Vercel is reporting.
 
-4. Re-verify the pages mentioned in the error logs
-- Recheck `src/pages/Gatekeeper.tsx` and `src/pages/SocietyFeed.tsx` for exact-case import paths against actual filenames.
-- Confirm no remaining mixed import styles for the Supabase client.
+That third style is what's breaking the Vercel build.
 
-5. Preserve the working backend handshake and recent features
-- Do not touch the profile/Supabase read fixes.
-- Do not remove support chat, attachments, branding, Capacitor, or Gatekeeper work.
-- Keep changes isolated to path resolution and import stability.
+## Fix
 
-Technical details
-- Files to edit:
-  - `src/pages/SocietyFeed.tsx`
-  - `vite.config.ts`
-  - `tsconfig.json`
-  - `tsconfig.app.json`
-- Files to verify but likely not change:
-  - `src/pages/Gatekeeper.tsx`
-  - `src/integrations/supabase/client.ts`
-  - `src/integrations/supabase/index.ts`
+Restore the convention used in commit `8d734a4` — the last green build — across the entire `src/` tree.
 
-Expected outcome
-- Local and Vercel builds resolve the Supabase client consistently.
-- `Gatekeeper.tsx` and `SocietyFeed.tsx` stop tripping the ENOENT path resolution failure.
-- The project returns to the same import strategy used by the last successful Vercel build, with a small amount of extra resolver hardening.
+1. **Sweep all `src/**/*.{ts,tsx}**` and rewrite any of these forms:
+  - `from '@/integrations/supabase'`
+  - `from '@/integrations/supabase/client.ts'`
+   to the single canonical form:
+  - `from '@/integrations/supabase/client'`
+2. **Update the comment** at the top of `src/integrations/supabase/client.ts` to match (`// import { supabase } from "@/integrations/supabase/client";`).
+3. **Leave `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json**` as-is — they already match the working commit (simple `@ → ./src` alias, `baseUrl: "."`).
+4. **Verify** with `rg` that exactly one import style remains, then trust the standard build.
 
-After implementation I will also verify that the synced repository version includes `src/integrations/supabase/client.ts`, because if GitHub/Vercel is building an older or incomplete commit, that would explain the ENOENT even when workspace code is correct.
+No feature code, auth logic, AuthContext, or backend behavior is touched — purely an import-path normalization. Profiles/handshake are unaffected (they were already working per your last message: "The database handshake is successful").
+
+## Files affected
+
+~80 files under `src/components`, `src/pages`, `src/hooks`, `src/contexts`, `src/utils` — all `.ts`/`.tsx` files that currently import the Supabase client. The change in each file is a one-line import path edit.
+
+## Expected outcome
+
+- Vercel `npm run build` succeeds — no more `ENOENT … client.ts`.
+- Local dev preview unchanged.
+- All earlier feature work from the last several days preserved.
+- And review anything else which is used in the vercel build 

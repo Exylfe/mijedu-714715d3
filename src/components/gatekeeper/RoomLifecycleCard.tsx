@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { MessageSquare, Activity, Clock, BarChart3, Wifi, WifiOff } from 'lucide-react';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import GlassCard from './GlassCard';
 import { Skeleton } from '@/components/ui/skeleton';
 

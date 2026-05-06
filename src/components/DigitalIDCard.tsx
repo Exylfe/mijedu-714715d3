@@ -76,7 +76,7 @@ const DigitalIDCard = ({ nickname, tribe, isVerified, avatarUrl, joinedAt, acade
     }
     // Fetch points from DB if not provided
     const fetchPoints = async () => {
-      const { supabase } = await import('@/integrations/supabase');
+      const { supabase } = await import('@/integrations/supabase/client');
       const { data } = await supabase.from('profiles').select('points').eq('user_id', userId).single();
       if (data) setPoints((data as any).points ?? 0);
     };

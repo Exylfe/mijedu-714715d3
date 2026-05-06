@@ -5,7 +5,7 @@ import {
   ArrowLeft, ShieldCheck, Clock, CheckCircle2,
   Image, User, Loader2
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';

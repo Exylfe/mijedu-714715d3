@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand';

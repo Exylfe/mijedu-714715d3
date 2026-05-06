@@ -6,7 +6,7 @@ import {
   BarChart3, TrendingUp, Clock, Pin, AlertTriangle,
   CheckCircle, XCircle, Crown, GraduationCap, Menu
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
