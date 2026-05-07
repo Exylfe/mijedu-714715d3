@@ -7,8 +7,8 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig({
   plugins: [
     react(),
-    process.env.NODE_ENV === "development" && componentTagger(),
-  ].filter(Boolean),
+    componentTagger(),
+  ],
   server: {
     host: "::",
     port: 8080,
