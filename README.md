@@ -1,46 +1,45 @@
-Mijedu - Student Community Platform
-🚀 Overview
-Mijedu is a mobile-first student community platform built with React, Vite, Supabase, and Capacitor. It features real-time chat, community management, and a dedicated Super Admin "Gatekeeper" dashboard.
+# MIJEDU: Digital Trust Infrastructure for Malawi’s Tertiary Ecosystem
 
-🛠 Tech Stack
-Frontend: React (Vite)
+Mijedu is a digital infrastructure platform designed to formalize the campus economy and create structured, compliant alternative financial profiles for Malawian students. By integrating verified student identity, a moderated peer-to-peer marketplace, and data-driven behavioral scoring, Mijedu bridges the gap between tertiary institutions and regulated financial service providers.
 
-Mobile Bridge: Capacitor (Android)
+## 🌟 Vision
 
-Backend/Database: Supabase
+To ensure that every Malawian tertiary student graduates with a verifiable digital financial footprint.
 
-AI Tools: Lovable (UI/Logic), Cline (Builds/DevOps)
+## 🏗️ The Framework
 
-📦 Build Requirements
-To ensure the Android APK builds correctly via GitHub Actions, the following environment settings are required:
+The platform is built on three core pillars:
 
-Node.js: ^22.0.0
+- **The Gatekeeper:** Secure verification of National ID and active enrollment to create verified student profiles.
+- **The Bwalo:** A moderated peer-to-peer marketplace for textbooks, electronics, and academic services, generating structured behavioral metadata.
+- **Intelligent Insights Layer:** An engine that evaluates transaction consistency, fulfillment reliability, and engagement patterns to develop an **Alternative Trust Score**.
 
-Package Manager: npm
+## 🛠️ Technical Architecture
 
-Install Flag: --legacy-peer-deps (Required to resolve Vite 8 peer dependency conflicts).
+- **Deployment:** Cloud-native serverless deployment.
+- **Database:** PostgreSQL with Row-Level Security (RLS) for robust data isolation.
+- **API Strategy:** API-first design to facilitate seamless institutional integrations.
+- **Behavioral Ledger:** Tracks transaction completion rates, dispute frequency, and peer ratings to feed the analytics framework.
 
-📱 Mobile Build Instructions
-To generate a local build for Android:
+## 📊 Scoring & Analytics
 
-Sync Web Assets: npm run build
+The **Alternative Trust Score** evaluates students based on:
 
-Initialize Android (if missing): npx cap add android
+- **Velocity:** Frequency of transactions.
+- **Reliability:** Consistency in fulfilling marketplace commitments.
+- **Engagement:** Continuous and responsible usage of the platform.
 
-Sync Native Files: npx cap sync android
+## 🔒 Security & Compliance
 
-Open in Android Studio: npx cap open android
+- **Encryption:** AES-256 encryption and tokenization of sensitive identity data.
+- **Access Control:** Role-based access control (RBAC).
+- **Regulatory Alignment:** Designed to comply with Malawi Data Protection legislation and ready for Fintech Regulatory Sandbox engagement.
 
-🔑 Admin Roles & Permissions
-Support Chat: Accessible by all users with admin or super_admin roles.
+## 🚀 Roadmap
 
-Gatekeeper Dashboard: Strictly reserved for the super_admin role.
+- **January 2026:** System hardening and final security audits.
+- **March 2026:** Pilot launch with a target of 3,000 students.
+- **August 2026:** Scoring validation and model refinement.
+- **December 2026:** Expansion to multiple institutions across Malawi.
 
-Note: Desktop view (1024px+) is optimized for high-level community management.
-
-📁 Project Structure
-/src - React components and application logic.
-
-/android - Native Android project files.
-
-/.github/workflows - Automated APK build instructions.
+**Founder & Technical Lead:** Kenneth M. Saukila
