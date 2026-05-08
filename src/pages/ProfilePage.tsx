@@ -368,6 +368,18 @@ const ProfilePage = () => {
 
         {/* Conditional Action Buttons */}
         <div className="flex flex-wrap gap-2 mb-4">
+          {/* Owner: Invite Students */}
+          {isOwner && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={() => shareInvite(profile.nickname)}
+              className="gap-1.5 bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground"
+            >
+              <UserPlus className="w-4 h-4" />
+              Invite Students
+            </Button>
+          )}
           {/* For Students: Message button */}
           {isStudent && !isOwner && profile.whatsapp_number && (
             <Button 
