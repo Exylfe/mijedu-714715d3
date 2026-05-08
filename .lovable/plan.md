@@ -1,40 +1,108 @@
-## Root cause
+# Growth Features Plan
 
-I checked the two files you named against commit `8d734a4`:
+Constants used across features:
 
-- `src/integrations/supabase/client.ts` — already identical to that commit. No revert needed.
-- `src/pages/Settings.tsx` — already identical to that commit (it already imports from `@/integrations/supabase/client`).
+- `SIGNUP_URL = "https://mijedumw.pages.dev/signup"`
+- Add to `src/lib/constants.ts` (new file) so all four features share it.
 
-So reverting just those two files will not fix the Vercel build. The real problem is the mass edit done in the last two turns across ~80 other files. Today the project has **three different import styles** for the Supabase client:
+---
 
-1. `@/integrations/supabase/client`  ← the working style in commit `8d734a4`
-2. `@/integrations/supabase/client.ts` ← still present in `src/integrations/supabase/client.ts`'s own header comment (and imports were sweep-edited to this earlier, then partially reverted)
-3. `@/integrations/supabase` (bare folder) ← introduced in the last attempt, but `src/integrations/supabase/index.ts` does **not exist** in the repo. Any file using this import will fail with exactly the `ENOENT … client.ts` style error Vercel is reporting.
+## 1. Smart Share (PostCard)
 
-That third style is what's breaking the Vercel build.
+File: `src/components/PostCard.tsx` — replace `handleShare` (lines 269–286).
 
-## Fix
+Build a single payload combining the post body, the post URL, and a recruitment line + signup link:
 
-Restore the convention used in commit `8d734a4` — the last green build — across the entire `src/` tree.
+```
+{post.content}
 
-1. **Sweep all `src/**/*.{ts,tsx}**` and rewrite any of these forms:
-  - `from '@/integrations/supabase'`
-  - `from '@/integrations/supabase/client.ts'`
-   to the single canonical form:
-  - `from '@/integrations/supabase/client'`
-2. **Update the comment** at the top of `src/integrations/supabase/client.ts` to match (`// import { supabase } from "@/integrations/supabase/client";`).
-3. **Leave `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json**` as-is — they already match the working commit (simple `@ → ./src` alias, `baseUrl: "."`).
-4. **Verify** with `rg` that exactly one import style remains, then trust the standard build.
+— Shared from Mijedu by @{nickname}
+Read more: {window.location.origin}/post/{post.id}
 
-No feature code, auth logic, AuthContext, or backend behavior is touched — purely an import-path normalization. Profiles/handshake are unaffected (they were already working per your last message: "The database handshake is successful").
+Join Mijedu (Malawi's student super-app):
+https://mijedumw.pages.dev/signup
+```
 
-## Files affected
+Behavior:
 
-~80 files under `src/components`, `src/pages`, `src/hooks`, `src/contexts`, `src/utils` — all `.ts`/`.tsx` files that currently import the Supabase client. The change in each file is a one-line import path edit.
+- If `navigator.share` exists → share `{ title, text: payload, url: SIGNUP_URL }`.
+- Else → `navigator.clipboard.writeText(payload)` and toast "Post + signup link copied!".
+- Wrap in try/catch; ignore `AbortError`.
 
-## Expected outcome
+No other PostCard logic changes.
 
-- Vercel `npm run build` succeeds — no more `ENOENT … client.ts`.
-- Local dev preview unchanged.
-- All earlier feature work from the last several days preserved.
-- And review anything else which is used in the vercel build 
+---
+
+## 2. Bwalo Market — WhatsApp Pre-filled Message
+
+File: `src/components/ProductDetailModal.tsx` — update `handleWhatsAppContact` (lines 68–82).
+
+Logic:
+
+1. Build message: `I am a MIJEDU customer interested in {product.title}.`
+2. Determine target number:
+  - If `product.buy_link` already contains `wa.me/` or `api.whatsapp.com`, extract the phone digits from the URL and rebuild as `https://wa.me/{digits}?text={encoded message}`.
+  - Else if seller's profile has `whatsapp_number` (already on `profiles`), use that.
+  - Else fall back to existing behavior (open `buy_link` or toast).
+3. `window.open(url, '_blank')` and keep existing `trackClick('whatsapp')`.
+
+No DB changes; `whatsapp_number` already exists on profiles.
+
+---
+
+## 3. Post-Approval Terms & Conditions Modal
+
+### Database (one migration)
+
+Add nullable column `terms_accepted_at TIMESTAMPTZ` to `public.profiles`. No RLS change needed (existing self-update policy covers it).
+
+### Component
+
+New file: `src/components/TermsModal.tsx`
+
+- Non-dismissible `Dialog` (no close button, no outside-click close).
+- Scrollable terms body (concise Mijedu T&Cs copy — community conduct, data use per Malawi DPA, account suspension rules).
+- Single primary button "I Agree" → updates `profiles.terms_accepted_at = now()` for current user, then calls `refreshProfile()` and closes.
+
+### Mounting
+
+In `src/App.tsx` (or `MobileAppShell.tsx` — whichever wraps authenticated routes), render `<TermsModal />` once. It self-decides via `useAuth()`:
+
+- Show only when `user && profile && profile.is_verified === true && !profile.terms_accepted_at`.
+- That guarantees it appears the first time after admin approval (because `is_verified` flips true at approval) and never again.
+
+---
+
+## 4. Invite Students Button
+
+Shared helper `src/lib/invite.ts`:
+
+```
+export async function shareInvite(nickname?: string) {
+  const msg = `Hey! I'm using Mijedu — Malawi's student super-app for tribes, the Bwalo Market, and AI study help. Join me:\nhttps://mijedumw.pages.dev/signup`;
+  if (navigator.share) { try { await navigator.share({ title: 'Join me on Mijedu', text: msg, url: SIGNUP_URL }); return; } catch {} }
+  await navigator.clipboard.writeText(msg);
+  toast.success('Invite message copied!');
+}
+```
+
+Placements:
+
+- `src/components/AppSidebar.tsx`: new `<Button>` "Invite Students" with `UserPlus` icon, placed above the "About Mijedu" entry. onClick → `shareInvite(profile?.nickname)` then `setOpen(false)`.
+- `src/pages/ProfilePage.tsx`: only on the current user's own profile, render a secondary `Button` "Invite Students" near the existing action buttons.
+
+&nbsp;
+
+&nbsp;
+
+5. I am getting a crash in my webapp on mobile with the error message: 'cannot add postgres_changes callbacks for realtime...'This seems to be a connection handling issue with Supabase Realtime. Please perform the following fixes:Resilient Connections: Update the Supabase client logic to properly handle mobile lifecycle events. Ensure that when the app is resumed or the tab becomes active, it checks if the Realtime channel is still connected and re-subscribes if necessary.Auth Guard: Ensure that postgres_changes subscriptions only attempt to initialize after the user session is confirmed as active to avoid RLS permission errors during page load.Cleanup: Make sure all Realtime channels are properly unsubscribed when components unmount to prevent duplicate 'callback' errors.Error Handling: Improve the 'Something went wrong' UI to automatically attempt a silent reconnection before showing the full-screen error to the user."
+
+---
+
+## Technical Notes
+
+- All copy text uses plain strings (no i18n in project).
+- No new dependencies.
+- `lucide-react` already provides `Share2`, `UserPlus`, `MessageCircle`.
+- Supabase types regenerate after the migration adds `terms_accepted_at`; `refreshProfile()` already re-reads the row so the modal disappears immediately after agreement.
+- Files touched: `src/lib/constants.ts` (new), `src/lib/invite.ts` (new), `src/components/TermsModal.tsx` (new), `src/components/PostCard.tsx`, `src/components/ProductDetailModal.tsx`, `src/components/AppSidebar.tsx`, `src/pages/ProfilePage.tsx`, `src/App.tsx`, plus one Supabase migration.

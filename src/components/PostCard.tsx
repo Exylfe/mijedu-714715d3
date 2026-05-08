@@ -4,6 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
  import { Flag, AlertTriangle, MessageSquarePlus, Lock, MessageCircle, Radio, Share2, MoreHorizontal, EyeOff, Eye, Pin, PinOff, LockKeyhole, Unlock, Minimize2, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { sharePostWithSignup } from '@/lib/invite';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
 import { formatDistanceToNow } from 'date-fns';
@@ -267,24 +268,13 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
   };
 
    const handleShare = async () => {
-     const shareUrl = `${window.location.origin}/post/${post.id}`;
-     
-     if (navigator.share) {
-       try {
-         await navigator.share({
-           title: 'Check out this post on Mijedu',
-           text: post.content.slice(0, 100) + '...',
-           url: shareUrl
-         });
-       } catch (err) {
-         // User cancelled or error
-       }
-     } else {
-       navigator.clipboard.writeText(shareUrl);
-       toast.success('Link copied to clipboard!');
-     }
+     await sharePostWithSignup({
+       postId: post.id,
+       content: post.content,
+       nickname: post.profiles?.nickname,
+     });
    };
- 
+
   const handleCreateRoom = async () => {
     if (!user || !roomTitle.trim()) return;
     setIsCreatingRoom(true);

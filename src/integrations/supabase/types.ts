@@ -833,6 +833,7 @@ export type Database = {
           role: string | null
           social_links: Json | null
           student_id_url: string | null
+          terms_accepted_at: string | null
           tribe: string | null
           tribe_id: string | null
           tribe_type: string | null
@@ -858,6 +859,7 @@ export type Database = {
           role?: string | null
           social_links?: Json | null
           student_id_url?: string | null
+          terms_accepted_at?: string | null
           tribe?: string | null
           tribe_id?: string | null
           tribe_type?: string | null
@@ -883,6 +885,7 @@ export type Database = {
           role?: string | null
           social_links?: Json | null
           student_id_url?: string | null
+          terms_accepted_at?: string | null
           tribe?: string | null
           tribe_id?: string | null
           tribe_type?: string | null
