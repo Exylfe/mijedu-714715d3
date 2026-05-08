@@ -267,24 +267,13 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
   };
 
    const handleShare = async () => {
-     const shareUrl = `${window.location.origin}/post/${post.id}`;
-     
-     if (navigator.share) {
-       try {
-         await navigator.share({
-           title: 'Check out this post on Mijedu',
-           text: post.content.slice(0, 100) + '...',
-           url: shareUrl
-         });
-       } catch (err) {
-         // User cancelled or error
-       }
-     } else {
-       navigator.clipboard.writeText(shareUrl);
-       toast.success('Link copied to clipboard!');
-     }
+     await sharePostWithSignup({
+       postId: post.id,
+       content: post.content,
+       nickname: post.profiles?.nickname,
+     });
    };
- 
+
   const handleCreateRoom = async () => {
     if (!user || !roomTitle.trim()) return;
     setIsCreatingRoom(true);
