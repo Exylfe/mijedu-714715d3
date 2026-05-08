@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 import { 
   ArrowLeft, Settings, MapPin, Link as LinkIcon, MessageCircle, Calendar, 
   Store, ShoppingBag, ExternalLink, Eye, MousePointer, Crown, 
-  ShieldCheck, Building2, TrendingUp, Users
+  ShieldCheck, Building2, TrendingUp, Users, UserPlus
 } from 'lucide-react';
+import { shareInvite } from '@/lib/invite';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
