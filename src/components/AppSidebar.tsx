@@ -1,7 +1,8 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Menu, Shield, RefreshCw, Info, Settings, User, LogOut, Crown, Store, Sparkles, EyeOff, Bot, ShoppingBag } from 'lucide-react';
+import { Menu, Shield, RefreshCw, Info, Settings, User, LogOut, Crown, Store, Sparkles, EyeOff, Bot, ShoppingBag, UserPlus } from 'lucide-react';
+import { shareInvite } from '@/lib/invite';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
 import { useViewAs } from '@/contexts/ViewAsContext';
@@ -98,6 +99,10 @@ const AppSidebar = ({ onRefresh }: AppSidebarProps) => {
           )}
 
           <Separator className="my-3" />
+
+          <Button variant="ghost" className="w-full justify-start gap-3 text-primary hover:text-primary hover:bg-primary/10" onClick={() => { setOpen(false); shareInvite(profile?.nickname); }}>
+            <UserPlus className="w-4 h-4" /> Invite Students
+          </Button>
 
           <Button variant="ghost" className="w-full justify-start gap-3" onClick={() => handleNavigation('/about')}>
             <Info className="w-4 h-4" /> About Mijedu

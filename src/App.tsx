@@ -44,6 +44,7 @@ import TribeAdminHub from "./pages/TribeAdminHub";
 import VerificationStation from "./pages/VerificationStation";
 import Leaderboard from "./pages/Leaderboard";
 import OnboardingNotification from "./components/OnboardingNotification";
+import TermsModal from "./components/TermsModal";
 import AzureFinancePage from "./pages/market/AzureFinancePage";
 import VerdeNetworkPage from "./pages/market/VerdeNetworkPage";
 import BeaconBankPage from "./pages/market/BeaconBankPage";
@@ -308,6 +309,7 @@ const App = () => (
                 <InteractionFeedbackProvider>
                   <ViewAsSimulator />
                   <OnboardingNotification />
+                  <TermsModal />
                   <ProfileCardOverlay />
                   <NetworkStatus />
                   <AppRoutes />
