@@ -13,6 +13,7 @@ interface Product {
   price: number;
   image_url: string | null;
   buy_link: string | null;
+  user_id?: string;
   brand_name?: string;
   brand_logo_url?: string;
   discount_code?: string;
