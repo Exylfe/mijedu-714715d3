@@ -36,11 +36,10 @@ const TermsModal = () => {
   return (
     <Dialog open={open}>
       <DialogContent
-        className="max-w-lg p-0 overflow-hidden border-primary/20"
+        className="max-w-lg p-0 overflow-hidden border-primary/20 [&>button]:hidden"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        hideClose
       >
         <DialogHeader className="px-6 pt-6">
           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center mb-3">
