@@ -71,10 +71,40 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
       return;
     }
 
-    const isWhatsApp = product.buy_link?.includes('wa.me') || product.buy_link?.includes('whatsapp');
-    await trackClick(isWhatsApp ? 'whatsapp' : 'website');
-    
+    const message = `I am a MIJEDU customer interested in ${product.title}.`;
+    const encoded = encodeURIComponent(message);
+
+    // 1. Try to extract a phone number from an existing wa.me / whatsapp link.
+    let phone: string | null = null;
     if (product.buy_link) {
+      const m = product.buy_link.match(/(?:wa\.me\/|api\.whatsapp\.com\/send\?[^#]*phone=)\+?(\d{6,15})/i);
+      if (m) phone = m[1];
+    }
+
+    if (phone) {
+      await trackClick('whatsapp');
+      window.open(`https://wa.me/${phone}?text=${encoded}`, '_blank');
+      return;
+    }
+
+    // 2. Fall back to the seller's profile WhatsApp number.
+    if ((product as any).user_id) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('whatsapp_number')
+        .eq('user_id', (product as any).user_id)
+        .maybeSingle();
+      const raw = data?.whatsapp_number?.replace(/\D/g, '');
+      if (raw) {
+        await trackClick('whatsapp');
+        window.open(`https://wa.me/${raw}?text=${encoded}`, '_blank');
+        return;
+      }
+    }
+
+    // 3. Original fallback: open the buy_link or show info toast.
+    if (product.buy_link) {
+      await trackClick('website');
       window.open(product.buy_link, '_blank');
     } else {
       toast.info('Contact the seller through their shop page');
