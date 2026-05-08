@@ -228,7 +228,7 @@ const TribeFeed = () => {
     fetchTribeMemberCount();
 
     const channel = supabase
-      .channel('tribe-feed')
+      .channel(`tribe-feed-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
         fetchPosts();
       })

@@ -18,7 +18,7 @@ const FeaturedAdBanner = () => {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel('featured-ad-changes')
+      .channel(`featured-ad-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

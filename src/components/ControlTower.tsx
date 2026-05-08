@@ -111,14 +111,14 @@ const ControlTower = () => {
 
   const subscribeToChanges = () => {
     const tribesChannel = supabase
-      .channel('tribes-changes')
+      .channel(`tribes-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tribes' }, () => {
         fetchTribes();
       })
       .subscribe();
 
     const settingsChannel = supabase
-      .channel('settings-changes')
+      .channel(`settings-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => {
         fetchSettings();
       })
