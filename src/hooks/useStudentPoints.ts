@@ -26,7 +26,7 @@ export function useStudentPoints(userId?: string) {
 
     // Real-time subscription on profiles table for this user
     const channel = supabase
-      .channel(`points-${targetId}`)
+      .channel(`points-${targetId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',

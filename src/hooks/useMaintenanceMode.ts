@@ -16,7 +16,7 @@ export function useMaintenanceMode() {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel('maintenance-mode-changes')
+      .channel(`maintenance-mode-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

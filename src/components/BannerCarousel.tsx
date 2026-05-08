@@ -34,7 +34,7 @@ const BannerCarousel = () => {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel('banners-changes')
+      .channel(`banners-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

@@ -35,7 +35,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
 
     // Subscribe to new comments
     const channel = supabase
-      .channel(`comments-${postId}`)
+      .channel(`comments-${postId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

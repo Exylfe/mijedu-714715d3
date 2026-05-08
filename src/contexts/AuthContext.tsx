@@ -182,11 +182,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Realtime subscription for profile changes (auto-redirect on verification)
+  // Gated on confirmed session to avoid RLS errors during initial load.
   useEffect(() => {
-    if (!user) return;
+    if (!user || isLoading) return;
 
+    const channelName = `profile-changes-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const channel = supabase
-      .channel('profile-changes')
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
@@ -196,15 +198,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           filter: `user_id=eq.${user.id}`
         },
         (payload) => {
-          setProfile(payload.new as Profile);
+          try {
+            setProfile(payload.new as Profile);
+          } catch (err) {
+            console.warn('[AuthContext] profile update payload error', err);
+          }
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('[AuthContext] profile channel status:', status);
+        }
+      });
 
     return () => {
-      supabase.removeChannel(channel);
+      try {
+        supabase.removeChannel(channel);
+      } catch (err) {
+        console.warn('[AuthContext] removeChannel failed', err);
+      }
     };
-  }, [user]);
+  }, [user?.id, isLoading]);
+
+  // Resilient Realtime: reconnect on tab/app resume
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const rt: any = (supabase as any).realtime;
+        if (rt && typeof rt.isConnected === 'function' && !rt.isConnected()) {
+          rt.connect?.();
+        }
+      } catch (err) {
+        console.warn('[AuthContext] realtime reconnect failed', err);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('focus', handleVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('focus', handleVisibility);
+    };
+  }, []);
 
   const signUp = async (email: string, password: string) => {
     const cap = await import('@capacitor/core').catch(() => ({ Capacitor: null as any }));

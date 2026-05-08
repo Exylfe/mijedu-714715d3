@@ -39,7 +39,7 @@ export function useIndividualLeaderboard(limit = 50) {
 
     // Refresh leaderboard on profile points changes
     const channel = supabase
-      .channel('leaderboard-updates')
+      .channel(`leaderboard-updates-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',

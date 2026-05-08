@@ -182,7 +182,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
 
     // Subscribe to comment changes
     const channel = supabase
-      .channel(`comment-count-${post.id}`)
+      .channel(`comment-count-${post.id}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

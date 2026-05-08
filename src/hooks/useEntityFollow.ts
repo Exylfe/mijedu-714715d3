@@ -50,7 +50,7 @@ export function useEntityFollow({ entityId, entityType }: UseEntityFollowOptions
     if (!entityId) return;
 
     const channel = supabase
-      .channel(`follows-${entityId}`)
+      .channel(`follows-${entityId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {

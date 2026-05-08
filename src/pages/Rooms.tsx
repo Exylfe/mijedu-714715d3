@@ -39,7 +39,7 @@ const Rooms = () => {
     fetchRooms(false);
 
     const channel = supabase
-      .channel('rooms-list')
+      .channel(`rooms-list-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rooms' }, (payload) => {
         const r: any = payload.new;
         // Don't notify the creator about their own room

@@ -380,7 +380,7 @@ const SocietyFeed = () => {
 
   useEffect(() => {
     const postsChannel = supabase
-      .channel('society-feed-posts')
+      .channel(`society-feed-posts-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, () => {
         setCursor(null);
         fetchPosts();
@@ -388,7 +388,7 @@ const SocietyFeed = () => {
       .subscribe();
 
     const followsChannel = supabase
-      .channel('society-feed-follows')
+      .channel(`society-feed-follows-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'entity_follows' }, () => {
         if (activeTab === 'following') {
           setCursor(null);

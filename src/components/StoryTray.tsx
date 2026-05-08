@@ -80,7 +80,7 @@ const StoryTray = () => {
 
     // Subscribe to realtime updates
     const channel = supabase
-      .channel('stories-feed')
+      .channel(`stories-feed-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
       .on(
         'postgres_changes',
         {
