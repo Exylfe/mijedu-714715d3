@@ -147,7 +147,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
 
     observer.observe(cardRef.current);
     return () => observer.disconnect();
-  }, [post.id, viewTracked, profile?.tribe]);
+  }, [post.id, viewTracked, profile?.tribe, user?.id]);
 
   // Check for active room on this post
   useEffect(() => {
@@ -169,13 +169,15 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
 
   // Get comment count
   useEffect(() => {
+    let cancelled = false;
+    
     const getCommentCount = async () => {
       const { count } = await supabase
         .from('post_comments')
         .select('*', { count: 'exact', head: true })
         .eq('post_id', post.id);
       
-      setCommentCount(count || 0);
+      if (!cancelled) setCommentCount(count || 0);
     };
 
     getCommentCount();
@@ -192,12 +194,14 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
           filter: `post_id=eq.${post.id}`
         },
         () => {
+          if (cancelled) return;
           getCommentCount();
         }
       )
       .subscribe();
 
     return () => {
+      cancelled = true;
       supabase.removeChannel(channel);
     };
   }, [post.id]);

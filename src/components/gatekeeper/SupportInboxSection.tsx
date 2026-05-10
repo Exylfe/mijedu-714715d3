@@ -78,11 +78,19 @@ const SupportInboxSection = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
+    
     loadThreads();
+    
     const channel = supabase
-      .channel(`gatekeeper-support-${Date.now()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_threads' }, loadThreads)
+      .channel(`gatekeeper-support-${activeId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_threads' }, () => {
+        if (cancelled) return;
+        loadThreads();
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (payload) => {
+        if (cancelled) return;
+        
         const msg = payload.new as Message;
         if (msg.thread_id === activeId) {
           setMessages((prev) =>
@@ -93,7 +101,10 @@ const SupportInboxSection = () => {
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
