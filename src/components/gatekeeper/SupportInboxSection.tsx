@@ -108,7 +108,9 @@ const SupportInboxSection = () => {
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(channel);
+      if (channel) {
+        try { supabase.removeChannel(channel); } catch (e) { console.warn(e); }
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
