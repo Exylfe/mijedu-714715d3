@@ -299,28 +299,30 @@ const AppRoutes = () => {
 
 const App = () => (
   <ErrorBoundary>
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <Router>
-          <AuthProvider>
-            <ViewAsProvider>
-              <ProfileCardProvider>
-                <InteractionFeedbackProvider>
-                  <ViewAsSimulator />
-                  <OnboardingNotification />
-                  <TermsModal />
-                  <ProfileCardOverlay />
-                  <NetworkStatus />
-                  <AppRoutes />
-                </InteractionFeedbackProvider>
-              </ProfileCardProvider>
-            </ViewAsProvider>
-          </AuthProvider>
-        </Router>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="mijedu-theme">
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <Router>
+            <AuthProvider>
+              <ViewAsProvider>
+                <ProfileCardProvider>
+                  <InteractionFeedbackProvider>
+                    <ViewAsSimulator />
+                    <OnboardingNotification />
+                    <TermsModal />
+                    <ProfileCardOverlay />
+                    <NetworkStatus />
+                    <AppRoutes />
+                  </InteractionFeedbackProvider>
+                </ProfileCardProvider>
+              </ViewAsProvider>
+            </AuthProvider>
+          </Router>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   </ErrorBoundary>
 );
 
