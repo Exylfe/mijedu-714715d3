@@ -66,73 +66,84 @@ export function useNotifications() {
     }
   }, [user]);
 
-  // Real-time subscription
+  // Real-time subscription — only after a confirmed user session.
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
 
     fetchNotifications();
 
-    const channelName = `user-notifications-${user.id}-${Date.now()}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        async (payload) => {
-          const newNotif = payload.new as Notification;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      const channelName = `user-notifications-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      channel = supabase
+        .channel(channelName)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${user.id}`,
+          },
+          async (payload) => {
+            const newNotif = payload.new as Notification;
 
-          // Enrich with actor profile
-          if (newNotif.actor_id) {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('nickname, avatar_url')
-              .eq('user_id', newNotif.actor_id)
-              .maybeSingle();
+            // Enrich with actor profile
+            if (newNotif.actor_id) {
+              const { data: profile } = await supabase
+                .from('profiles')
+                .select('nickname, avatar_url')
+                .eq('user_id', newNotif.actor_id)
+                .maybeSingle();
 
-            if (profile) {
-              newNotif.actor_nickname = profile.nickname || 'Someone';
-              newNotif.actor_avatar = profile.avatar_url || undefined;
+              if (profile) {
+                newNotif.actor_nickname = profile.nickname || 'Someone';
+                newNotif.actor_avatar = profile.avatar_url || undefined;
+              }
+            } else {
+              newNotif.actor_nickname = 'System';
             }
-          } else {
-            newNotif.actor_nickname = 'System';
-          }
 
-          // Mirror to a native local notification (no-op on web / missing plugin)
-          try {
-            const actor = newNotif.actor_nickname || 'Someone';
-            switch (newNotif.type) {
-              case 'comment':
-              case 'reply':
-                notify.newComment(actor);
-                break;
-              case 'follow':
-              case 'follower':
-                notify.newFollower(actor);
-                break;
-              case 'verification_approved':
-              case 'verified':
-                notify.verified();
-                break;
+            // Mirror to a native local notification (no-op on web / missing plugin)
+            try {
+              const actor = newNotif.actor_nickname || 'Someone';
+              switch (newNotif.type) {
+                case 'comment':
+                case 'reply':
+                  notify.newComment(actor);
+                  break;
+                case 'follow':
+                case 'follower':
+                  notify.newFollower(actor);
+                  break;
+                case 'verification_approved':
+                case 'verified':
+                  notify.verified();
+                  break;
+              }
+            } catch (e) {
+              console.warn('[notify] mirror failed:', e);
             }
-          } catch (e) {
-            console.warn('[notify] mirror failed:', e);
-          }
 
-          setNotifications(prev => [newNotif, ...prev]);
-          setUnreadCount(prev => prev + 1);
-        }
-      )
-      .subscribe();
+            setNotifications(prev => [newNotif, ...prev]);
+            setUnreadCount(prev => prev + 1);
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            console.warn('[useNotifications] channel status:', status);
+          }
+        });
+    } catch (err) {
+      console.warn('[useNotifications] subscribe failed', err);
+    }
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        try { supabase.removeChannel(channel); } catch (e) { console.warn(e); }
+      }
     };
-  }, [user, fetchNotifications]);
+  }, [user?.id, fetchNotifications]);
 
   const markAsRead = useCallback(async (notificationId: string) => {
     await supabase
