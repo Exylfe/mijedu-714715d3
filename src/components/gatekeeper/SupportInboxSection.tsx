@@ -82,24 +82,29 @@ const SupportInboxSection = () => {
     
     loadThreads();
     
-    const channel = supabase
-      .channel(`gatekeeper-support-${activeId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_threads' }, () => {
-        if (cancelled) return;
-        loadThreads();
-      })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (payload) => {
-        if (cancelled) return;
-        
-        const msg = payload.new as Message;
-        if (msg.thread_id === activeId) {
-          setMessages((prev) =>
-            prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
-          );
-        }
-        loadThreads();
-      })
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel(`gatekeeper-support-${activeId || 'all'}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'support_threads' }, () => {
+          if (cancelled) return;
+          loadThreads();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (payload) => {
+          if (cancelled) return;
+
+          const msg = payload.new as Message;
+          if (msg.thread_id === activeId) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+            );
+          }
+          loadThreads();
+        })
+        .subscribe();
+    } catch (err) {
+      console.warn('[gatekeeper-support] subscribe failed', err);
+    }
 
     return () => {
       cancelled = true;
