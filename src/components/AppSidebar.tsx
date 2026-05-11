@@ -9,6 +9,7 @@ import { useViewAs } from '@/contexts/ViewAsContext';
 import { useApprovedShop } from '@/hooks/useApprovedShop';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface AppSidebarProps {
   onRefresh?: () => void;
