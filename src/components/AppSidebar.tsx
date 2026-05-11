@@ -113,6 +113,8 @@ const AppSidebar = ({ onRefresh }: AppSidebarProps) => {
             <Settings className="w-4 h-4" /> Settings & Profile
           </Button>
 
+          <ThemeToggle variant="inline" className="w-full" />
+
           <Separator className="my-3" />
 
           {user && (
