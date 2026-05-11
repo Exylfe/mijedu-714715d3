@@ -179,24 +179,24 @@
   }
 
   .glass {
-    background: hsl(0, 0%, 100%, 0.9);
+    background: hsl(var(--background) / 0.85);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border-top: 1px solid hsl(220, 10%, 90%);
+    border-top: 1px solid hsl(var(--border));
   }
 
   .glass-dark {
-    background: rgba(255, 255, 255, 0.15);
+    background: hsl(var(--card) / 0.6);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    border: 1px solid hsl(var(--border));
   }
 
   .glass-card {
-    background: rgba(255, 255, 255, 0.95);
+    background: hsl(var(--card) / 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    border: 1px solid hsl(220, 10%, 90%);
+    border: 1px solid hsl(var(--border));
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
   }
 
