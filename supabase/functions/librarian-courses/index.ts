@@ -1,0 +1,59 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    const body = await req.json();
+    const tribe = String(body.tribe || '').trim();
+    const program = String(body.program || '').trim();
+    const year = Number(body.year);
+    const semester = Number(body.semester);
+    const course_name = String(body.course_name || '').trim();
+
+    if (!tribe || !program || !course_name || !Number.isFinite(year) || !Number.isFinite(semester)) {
+      return json({ error: 'tribe, program, year, semester, course_name are required' }, 400);
+    }
+
+    const { data: existing } = await supabase
+      .from('library_courses')
+      .select('*')
+      .eq('tribe', tribe).eq('program', program).eq('year', year)
+      .eq('semester', semester).eq('course_name', course_name)
+      .maybeSingle();
+
+    if (existing) return json({ course: existing });
+
+    const { data: created, error } = await supabase
+      .from('library_courses')
+      .insert({ tribe, program, year, semester, course_name, created_by: user.id })
+      .select().single();
+
+    if (error) return json({ error: error.message }, 500);
+    return json({ course: created });
+  } catch (e: any) {
+    return json({ error: e?.message || 'Server error' }, 500);
+  }
+});
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}

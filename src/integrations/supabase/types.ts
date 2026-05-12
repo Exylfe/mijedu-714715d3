@@ -14,38 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      academic_legacy_docs: {
-        Row: {
-          content_vector: string | null
-          course_id: string | null
-          file_url: string
-          id: string
-          uploaded_by: string | null
-        }
-        Insert: {
-          content_vector?: string | null
-          course_id?: string | null
-          file_url: string
-          id?: string
-          uploaded_by?: string | null
-        }
-        Update: {
-          content_vector?: string | null
-          course_id?: string | null
-          file_url?: string
-          id?: string
-          uploaded_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "academic_legacy_docs_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "library_courses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       admin_action_logs: {
         Row: {
           action: string
@@ -345,11 +313,92 @@ export type Database = {
         }
         Relationships: []
       }
+      library_chats: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_chats_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          course_id: string
+          created_at: string
+          document_id: string
+          embedding: string | null
+          id: string
+        }
+        Insert: {
+          chunk_index: number
+          content: string
+          course_id: string
+          created_at?: string
+          document_id: string
+          embedding?: string | null
+          id?: string
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          course_id?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_chunks_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "library_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_courses: {
         Row: {
           academic_brain_summary: string | null
           course_name: string
-          created_at: string | null
+          created_at: string
+          created_by: string | null
           id: string
           program: string
           semester: number
@@ -359,7 +408,8 @@ export type Database = {
         Insert: {
           academic_brain_summary?: string | null
           course_name: string
-          created_at?: string | null
+          created_at?: string
+          created_by?: string | null
           id?: string
           program: string
           semester: number
@@ -369,7 +419,8 @@ export type Database = {
         Update: {
           academic_brain_summary?: string | null
           course_name?: string
-          created_at?: string | null
+          created_at?: string
+          created_by?: string | null
           id?: string
           program?: string
           semester?: number
@@ -377,6 +428,94 @@ export type Database = {
           year?: number
         }
         Relationships: []
+      }
+      library_documents: {
+        Row: {
+          course_id: string
+          created_at: string
+          error_message: string | null
+          file_hash: string
+          file_url: string
+          id: string
+          status: string
+          summary: string | null
+          title: string
+          token_count: number | null
+          uploaded_by: string
+        }
+        Insert: {
+          course_id: string
+          created_at?: string
+          error_message?: string | null
+          file_hash: string
+          file_url: string
+          id?: string
+          status?: string
+          summary?: string | null
+          title: string
+          token_count?: number | null
+          uploaded_by: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          error_message?: string | null
+          file_hash?: string
+          file_url?: string
+          id?: string
+          status?: string
+          summary?: string | null
+          title?: string
+          token_count?: number | null
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_documents_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_messages: {
+        Row: {
+          chat_id: string
+          citations: Json | null
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          chat_id: string
+          citations?: Json | null
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: string
+          citations?: Json | null
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "library_chats"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
@@ -1531,6 +1670,19 @@ export type Database = {
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       is_verified: { Args: { _user_id: string }; Returns: boolean }
+      match_library_chunks: {
+        Args: {
+          p_course_id: string
+          p_match_count?: number
+          p_query_embedding: string
+        }
+        Returns: {
+          content: string
+          document_id: string
+          id: string
+          similarity: number
+        }[]
+      }
     }
     Enums: {
       app_role: "user" | "tribe_admin" | "super_admin" | "vip_brand"

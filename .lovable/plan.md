@@ -1,61 +1,82 @@
-## Plan
+# Plan: Theme Toggle Relocation + MIJEDU Librarian AI
 
-### 1. Fix the Realtime crash across the app
-- Audit every `.subscribe()` call in the app and standardize them behind a safe pattern.
-- Ensure each subscription:
-  - runs only inside `useEffect`
-  - waits for a confirmed session/user before subscribing
-  - uses a unique channel name
-  - wraps subscribe/init in `try/catch`
-  - always calls `supabase.removeChannel(channel)` on cleanup
-- Add a small shared helper for Realtime lifecycle handling so the same guard/cleanup/toast logic is reused everywhere.
-- Keep the existing mobile resume/tab-focus reconnect behavior, but make it reusable for chat and notification pages too.
+## Part 1 — Theme Toggle in Settings Profile
 
-### 2. Upgrade Room Chat to a WhatsApp-style experience
-- Redesign `RoomChat` bubbles for a cleaner messaging layout with:
-  - right/left aligned bubbles
-  - inline timestamps
-  - sent/delivered indicators for the sender
-  - grouped consecutive messages for a more polished feel
-- Add optimistic sending so a new message appears instantly before Supabase confirms it.
-- Deduplicate optimistic messages against the Realtime echo so users do not see duplicates.
-- Add failed-message state with retry support.
-- Add a typing indicator using Supabase Realtime broadcast/presence-style events for the active room.
-- Use public-safe identity in chat: nickname + deterministic random avatar/icon only, never email or real name.
+Move the existing `ThemeToggle` (currently in `AppSidebar`) into the Profile section of the Settings page, right alongside name/avatar/password controls.
 
-### 3. Add theme support properly
-- Wire a real theme provider using the existing `next-themes` dependency.
-- Add a Light / Dark / System toggle, defaulting to System.
-- Place the toggle where users can actually find it quickly: Settings and Sidebar.
-- Update chat colors to use semantic tokens so the UI looks polished in both themes.
-- Correct the current dark theme token setup in `index.css`, since it is effectively still using light colors right now.
+- Edit `src/components/settings/ProfileSection.tsx`: add an "Appearance" row showing the inline `ThemeToggle` (Light / Dark / System) inside the same card as profile fields.
+- Remove the toggle from `AppSidebar.tsx` (single source of truth = Settings).
+- No new dependencies; `next-themes` already wired in `App.tsx`.
 
-### 4. Improve visible error handling
-- Show toast notifications when:
-  - a message fails to send
-  - the Realtime connection drops
-  - the connection recovers
-- Throttle connection toasts so users do not get spammed during reconnect loops.
-- Keep the full-screen error boundary as a fallback, but reduce the chance users ever reach it by catching Realtime failures earlier.
+## Part 2 — MIJEDU Librarian AI
 
-## Technical details
-- Main files likely to change:
-  - `src/pages/RoomChat.tsx`
-  - `src/contexts/AuthContext.tsx`
-  - `src/App.tsx`
-  - `src/index.css`
-  - `src/pages/Settings.tsx`
-  - `src/components/AppSidebar.tsx`
-  - all Realtime subscription files found in the audit (`Rooms`, `SupportChat`, `useNotifications`, feed/comment/story/banner hooks, etc.)
-- New shared utilities/components likely to be added:
-  - Realtime helper for safe subscribe/remove/reconnect/toasts
-  - Theme context/provider wrapper
-  - Theme toggle component
-  - small chat identity helper for deterministic avatar generation if needed
-- No database migration is required for this scope unless we decide to persist typing or delivery metadata server-side. The planned version keeps those client-driven.
+Replace the current "Projects/Courses" tab in `AIAssistant` with a **Librarian** experience: students upload PDFs that are read by Gemini, embedded with pgvector, and shared across everyone enrolled in the same Tribe → Program → Year → Semester → Course. Chat then answers using shared knowledge + Gemini Google Search grounding.
 
-## Expected result
-- The `cannot add 'postgres_changes' callbacks` crash is removed.
-- Chat feels instant and safer for students.
-- Users can switch theme cleanly, with system preference respected by default.
-- Users get clear feedback when messaging or connection problems happen.
+### A. Database (single migration)
+
+Enable extensions and reshape the existing stub tables:
+
+- `CREATE EXTENSION pgvector` (if not present).
+- Reshape **`library_courses`**: keep `(tribe, program, year, semester, course_name)` with a UNIQUE index — this is the "shared brain" key.
+- Reshape **`academic_legacy_docs`** → rename concept to documents:
+  - `course_id uuid → library_courses(id)`, `uploaded_by`, `file_url`, `file_hash text`, `title text`, `summary text`, `token_count int`, `status text` (`pending|ready|duplicate|failed`), `created_at`.
+  - UNIQUE on `(course_id, file_hash)` to block exact duplicates.
+- New **`library_chunks`**: `(id, document_id, course_id, chunk_index, content text, embedding vector(768))` with an IVFFlat cosine index for fast similarity search.
+- New **`library_chats`** + **`library_messages`** for per-user chat history scoped to a course.
+- RPC **`match_library_chunks(course_id, query_embedding, match_count)`** returning top-k chunks by cosine distance.
+- RLS: any verified student can `SELECT/INSERT` courses, documents, and chunks; only the uploader or admin can delete a document. Chat rows are private to the user.
+
+### B. Edge Functions (3 new)
+
+1. **`librarian-ingest`** — receives `{ courseRef, fileUrl, title }`.
+   - Computes SHA-256 hash → if exact duplicate, mark `duplicate` and exit.
+   - Downloads the PDF, sends it inline to **Gemini 2.0 Flash** (`google/gemini-2.5-flash` via Lovable AI Gateway) to extract clean text + a 200-word summary + suggested canonical title.
+   - Title-similarity check: embed the new title and run `match_library_chunks` against existing document summaries in the same course; if cosine similarity > 0.9, mark as `duplicate` (keeps the older one) OR `replaced` (newer wins) based on token_count.
+   - Otherwise: chunks the text (~1000 tokens), embeds each chunk via Gemini embeddings (`text-embedding-004`, 768-dim), bulk-inserts into `library_chunks`, sets document `status='ready'`.
+2. **`librarian-chat`** — receives `{ courseId, query, history }`.
+   - Embeds the query, calls `match_library_chunks` (top 6).
+   - Streams a Gemini answer using retrieved chunks as context, with the **`google_search`** tool enabled so the model can pull live academic references when context is thin. Citations returned alongside text deltas.
+3. **`librarian-courses`** — small helper to upsert a `library_courses` row from the form and return its id.
+
+All functions: CORS, JWT-validated session, Zod input validation, surface 402/429 errors as toasts.
+
+### C. Frontend
+
+Replace `src/pages/AIAssistant.tsx` Projects tab with a **Librarian** tab containing:
+
+- **`LibrarianForm`** (`src/components/librarian/LibrarianForm.tsx`): selects for Tribe (from `tribes`), Program, Year (1–6), Semester (1–2), Course Name → "Open Course Brain" button calls `librarian-courses`.
+- **`LibrarianCourseView`**: 
+  - **Documents panel** — list of shared course docs (title, uploader nickname, status pill: ready / pending / duplicate). Drag-and-drop / file picker uploads PDF to `course-documents` bucket then calls `librarian-ingest`. Toast on duplicate detection ("Already in the brain — kept the existing copy").
+  - **Chat panel** — reuses the existing streaming pattern from `useAIChat` but pointed at `librarian-chat`. Renders markdown answers + an inline "Sources" section listing chunk excerpts and any web citations.
+- Tab label changes from "Projects" → "Librarian" with a Book icon.
+- Hook `useLibrarian` wraps course resolution, document list (with realtime subscription on `library_documents` filtered by `course_id`), and upload progress.
+
+### D. Storage
+
+Reuse existing `course-documents` bucket. Path convention: `library/{course_id}/{user_id}/{timestamp}-{filename}.pdf`. Keep bucket private; ingest function uses signed URL to fetch.
+
+### E. Out of Scope (this plan)
+
+- OCR for scanned PDFs (Gemini handles text PDFs natively; scanned docs deferred).
+- Per-document admin moderation queue (any verified student can contribute as agreed).
+- Migrating existing `course_documents` rows — that table stays as-is for the older AI feature; Librarian is a parallel system on `library_*`.
+
+## Files
+
+**New**
+- `supabase/migrations/<ts>_librarian.sql`
+- `supabase/functions/librarian-ingest/index.ts`
+- `supabase/functions/librarian-chat/index.ts`
+- `supabase/functions/librarian-courses/index.ts`
+- `src/components/librarian/LibrarianForm.tsx`
+- `src/components/librarian/LibrarianCourseView.tsx`
+- `src/components/librarian/DocumentList.tsx`
+- `src/components/librarian/LibrarianChat.tsx`
+- `src/hooks/useLibrarian.ts`
+
+**Edited**
+- `src/components/settings/ProfileSection.tsx` (add ThemeToggle row)
+- `src/components/AppSidebar.tsx` (remove ThemeToggle)
+- `src/pages/AIAssistant.tsx` (swap Projects tab → Librarian)
+
+No new npm packages required (uses Lovable AI Gateway + existing Supabase client).
