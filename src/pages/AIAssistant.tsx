@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import ChatInterface from '@/components/ai/ChatInterface';
 import CourseManager from '@/components/ai/CourseManager';
+import Librarian from '@/components/librarian/Librarian';
 import { useCourses } from '@/hooks/useCourses';
 import BottomNav from '@/components/BottomNav';
 
@@ -44,10 +45,14 @@ const AIAssistant = () => {
       {/* Main content */}
       <div className="flex-1 max-w-lg mx-auto w-full flex flex-col">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="mx-4 mt-2 grid grid-cols-2 h-10 rounded-xl bg-muted/50">
+          <TabsList className="mx-4 mt-2 grid grid-cols-3 h-10 rounded-xl bg-muted/50">
             <TabsTrigger value="chat" className="flex items-center gap-1.5 rounded-lg text-xs font-semibold data-[state=active]:shadow-sm">
               <MessageCircle className="w-3.5 h-3.5" />
               Chat
+            </TabsTrigger>
+            <TabsTrigger value="librarian" className="flex items-center gap-1.5 rounded-lg text-xs font-semibold data-[state=active]:shadow-sm">
+              <BookOpen className="w-3.5 h-3.5" />
+              Librarian
             </TabsTrigger>
             <TabsTrigger value="courses" className="flex items-center gap-1.5 rounded-lg text-xs font-semibold data-[state=active]:shadow-sm">
               <BookOpen className="w-3.5 h-3.5" />
@@ -57,6 +62,10 @@ const AIAssistant = () => {
 
           <TabsContent value="chat" className="flex-1 flex flex-col mt-0 data-[state=inactive]:hidden">
             <ChatInterface courses={courses} />
+          </TabsContent>
+
+          <TabsContent value="librarian" className="flex-1 flex flex-col mt-0 pb-20 data-[state=inactive]:hidden">
+            <Librarian />
           </TabsContent>
 
           <TabsContent value="courses" className="flex-1 overflow-auto mt-0 pb-20">
