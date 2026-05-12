@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      academic_legacy_docs: {
+        Row: {
+          content_vector: string | null
+          course_id: string | null
+          file_url: string
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          content_vector?: string | null
+          course_id?: string | null
+          file_url: string
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          content_vector?: string | null
+          course_id?: string | null
+          file_url?: string
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academic_legacy_docs_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_action_logs: {
         Row: {
           action: string
@@ -310,6 +342,39 @@ export type Database = {
           message?: string | null
           rating?: number | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      library_courses: {
+        Row: {
+          academic_brain_summary: string | null
+          course_name: string
+          created_at: string | null
+          id: string
+          program: string
+          semester: number
+          tribe: string
+          year: number
+        }
+        Insert: {
+          academic_brain_summary?: string | null
+          course_name: string
+          created_at?: string | null
+          id?: string
+          program: string
+          semester: number
+          tribe: string
+          year: number
+        }
+        Update: {
+          academic_brain_summary?: string | null
+          course_name?: string
+          created_at?: string | null
+          id?: string
+          program?: string
+          semester?: number
+          tribe?: string
+          year?: number
         }
         Relationships: []
       }
