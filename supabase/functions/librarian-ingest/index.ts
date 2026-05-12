@@ -1,0 +1,183 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
+const EMBED_MODEL = 'google/text-embedding-004';
+const READ_MODEL = 'google/gemini-2.5-flash';
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) return json({ error: 'AI not configured' }, 500);
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    const { courseId, fileUrl, title } = await req.json();
+    if (!courseId || !fileUrl || !title) return json({ error: 'courseId, fileUrl, title required' }, 400);
+
+    // Download PDF
+    const fileResp = await fetch(fileUrl);
+    if (!fileResp.ok) return json({ error: 'Could not fetch file' }, 400);
+    const pdfBuffer = new Uint8Array(await fileResp.arrayBuffer());
+
+    // Hash
+    const hashBuf = await crypto.subtle.digest('SHA-256', pdfBuffer);
+    const fileHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+    // Exact-duplicate check
+    const { data: dupe } = await supabase
+      .from('library_documents')
+      .select('id, title, status')
+      .eq('course_id', courseId).eq('file_hash', fileHash).maybeSingle();
+    if (dupe) return json({ status: 'duplicate', existing: dupe });
+
+    // Title-similarity check
+    const { data: existingDocs } = await supabase
+      .from('library_documents')
+      .select('id, title')
+      .eq('course_id', courseId)
+      .eq('status', 'ready');
+
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const newTitleNorm = norm(title);
+    const similar = (existingDocs || []).find((d: any) => {
+      const t = norm(d.title);
+      if (!t || !newTitleNorm) return false;
+      // Jaccard-ish on word sets
+      const a = new Set(t.split(' '));
+      const b = new Set(newTitleNorm.split(' '));
+      const inter = [...a].filter(x => b.has(x)).length;
+      const union = new Set([...a, ...b]).size;
+      return union > 0 && inter / union > 0.85;
+    });
+    if (similar) return json({ status: 'duplicate', existing: similar });
+
+    // Insert pending document row
+    const { data: docRow, error: insErr } = await supabase
+      .from('library_documents')
+      .insert({
+        course_id: courseId, uploaded_by: user.id, file_url: fileUrl,
+        file_hash: fileHash, title, status: 'pending',
+      }).select().single();
+    if (insErr) return json({ error: insErr.message }, 500);
+
+    // Send PDF to Gemini for full text extraction + summary (inline base64)
+    const b64 = base64Encode(pdfBuffer);
+    const extractResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+      body: JSON.stringify({
+        model: READ_MODEL,
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a librarian. Extract clean readable text from the document, preserving headings and paragraphs. Then on a final line write "===SUMMARY===" and a 200-word summary.',
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: `Extract text from this document titled "${title}".` },
+              { type: 'file', file: { filename: 'doc.pdf', file_data: `data:application/pdf;base64,${b64}` } },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!extractResp.ok) {
+      const errTxt = await extractResp.text();
+      await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
+      if (extractResp.status === 429) return json({ error: 'Rate limited, please retry' }, 429);
+      if (extractResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+      return json({ error: 'Extraction failed' }, 500);
+    }
+    const extractJson = await extractResp.json();
+    const fullText: string = extractJson.choices?.[0]?.message?.content || '';
+    const [body, summary] = fullText.split('===SUMMARY===').map((s) => s.trim());
+
+    // Chunk ~1000 chars with 100 overlap
+    const chunks = chunkText(body || fullText, 1200, 150);
+
+    // Embed in batches of 16
+    const rows: any[] = [];
+    for (let i = 0; i < chunks.length; i += 16) {
+      const batch = chunks.slice(i, i + 16);
+      const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+        body: JSON.stringify({ model: EMBED_MODEL, input: batch }),
+      });
+      if (!embResp.ok) {
+        const errTxt = await embResp.text();
+        await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
+        return json({ error: 'Embedding failed' }, 500);
+      }
+      const embJson = await embResp.json();
+      embJson.data.forEach((d: any, idx: number) => {
+        rows.push({
+          document_id: docRow.id,
+          course_id: courseId,
+          chunk_index: i + idx,
+          content: batch[idx],
+          embedding: d.embedding,
+        });
+      });
+    }
+
+    if (rows.length) {
+      const { error: chErr } = await supabase.from('library_chunks').insert(rows);
+      if (chErr) {
+        await supabase.from('library_documents').update({ status: 'failed', error_message: chErr.message }).eq('id', docRow.id);
+        return json({ error: chErr.message }, 500);
+      }
+    }
+
+    await supabase.from('library_documents').update({
+      status: 'ready', summary: summary || null, token_count: chunks.length,
+    }).eq('id', docRow.id);
+
+    return json({ status: 'ready', document_id: docRow.id, chunks: rows.length });
+  } catch (e: any) {
+    return json({ error: e?.message || 'Server error' }, 500);
+  }
+});
+
+function chunkText(txt: string, size: number, overlap: number): string[] {
+  if (!txt) return [];
+  const out: string[] = [];
+  let i = 0;
+  while (i < txt.length) {
+    out.push(txt.slice(i, i + size));
+    i += size - overlap;
+  }
+  return out.filter((c) => c.trim().length > 50);
+}
+
+function base64Encode(bytes: Uint8Array): string {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}

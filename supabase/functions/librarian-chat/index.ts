@@ -1,0 +1,102 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
+const EMBED_MODEL = 'google/text-embedding-004';
+const CHAT_MODEL = 'google/gemini-2.5-flash';
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  try {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
+
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) return json({ error: 'AI not configured' }, 500);
+
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
+    if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    const { courseId, query, history } = await req.json();
+    if (!courseId || !query) return json({ error: 'courseId and query required' }, 400);
+
+    // Embed query
+    const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+      body: JSON.stringify({ model: EMBED_MODEL, input: [query] }),
+    });
+    if (!embResp.ok) {
+      if (embResp.status === 429) return json({ error: 'Rate limited' }, 429);
+      if (embResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+      return json({ error: 'Embedding failed' }, 500);
+    }
+    const embJson = await embResp.json();
+    const queryEmbedding = embJson.data[0].embedding;
+
+    // RAG retrieval
+    const { data: matches } = await supabase.rpc('match_library_chunks', {
+      p_course_id: courseId,
+      p_query_embedding: queryEmbedding,
+      p_match_count: 6,
+    });
+
+    const context = (matches || [])
+      .map((m: any, i: number) => `[Source ${i + 1}] ${m.content}`)
+      .join('\n\n');
+
+    const systemPrompt = `You are MIJEDU Librarian, an academic AI tutor. Use the SHARED COURSE KNOWLEDGE below to answer the student's question accurately. If the knowledge is insufficient, you may use the google_search tool to find live academic references and cite them.
+
+SHARED COURSE KNOWLEDGE:
+${context || '(no documents indexed yet for this course)'}
+
+Always cite which [Source N] you used. Be clear and student-friendly.`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...(Array.isArray(history) ? history.slice(-6) : []),
+      { role: 'user', content: query },
+    ];
+
+    const resp = await fetch(`${AI_GATEWAY}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+      body: JSON.stringify({
+        model: CHAT_MODEL,
+        messages,
+        stream: true,
+        tools: [{ type: 'function', function: { name: 'google_search', description: 'Search the web for live academic references', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } }],
+      }),
+    });
+    if (!resp.ok) {
+      if (resp.status === 429) return json({ error: 'Rate limited' }, 429);
+      if (resp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+      return json({ error: 'Chat failed' }, 500);
+    }
+
+    return new Response(resp.body, {
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'text/event-stream',
+        'X-Sources': encodeURIComponent(JSON.stringify((matches || []).map((m: any, i: number) => ({ idx: i + 1, document_id: m.document_id, snippet: m.content.slice(0, 200) })))),
+      },
+    });
+  } catch (e: any) {
+    return json({ error: e?.message || 'Server error' }, 500);
+  }
+});
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
