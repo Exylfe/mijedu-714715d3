@@ -9,7 +9,7 @@ import { useViewAs } from '@/contexts/ViewAsContext';
 import { useApprovedShop } from '@/hooks/useApprovedShop';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import ThemeToggle from '@/components/ThemeToggle';
+
 
 interface AppSidebarProps {
   onRefresh?: () => void;
@@ -112,8 +112,6 @@ const AppSidebar = ({ onRefresh }: AppSidebarProps) => {
           <Button variant="ghost" className="w-full justify-start gap-3" onClick={() => handleNavigation('/settings')}>
             <Settings className="w-4 h-4" /> Settings & Profile
           </Button>
-
-          <ThemeToggle variant="inline" className="w-full" />
 
           <Separator className="my-3" />
 

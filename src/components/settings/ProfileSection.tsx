@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Camera, Save, Facebook, Youtube, Instagram, Link as LinkIcon, Loader2 } from 'lucide-react';
+import { User, Camera, Save, Facebook, Youtube, Instagram, Link as LinkIcon, Loader2, Palette } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -249,6 +250,25 @@ const ProfileSection = () => {
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               className="bg-muted/50 border-border min-h-[100px]"
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Appearance */}
+      <Card className="border-border bg-card">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-foreground flex items-center gap-2 text-base">
+            <Palette className="w-4 h-4 text-primary" />
+            Appearance
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">Theme</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Choose Light, Dark, or follow your system.</p>
+            </div>
+            <ThemeToggle />
           </div>
         </CardContent>
       </Card>
