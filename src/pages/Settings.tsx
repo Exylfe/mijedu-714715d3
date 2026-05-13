@@ -8,6 +8,7 @@ import ProfileSection from '@/components/settings/ProfileSection';
 import BrandProfileSection from '@/components/settings/BrandProfileSection';
 import SecuritySection from '@/components/settings/SecuritySection';
 import ShopRequestForm from '@/components/settings/ShopRequestForm';
+import { Helmet } from 'react-helmet-async';
 
 import { supabase } from '@/integrations/supabase/client';
 
@@ -34,6 +35,13 @@ const Settings = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
+      <Helmet>
+        <title>Settings — Manage your Mijedu account</title>
+        <meta name="description" content="Update your Mijedu profile, security and shop preferences. Switch theme and manage your account." />
+        <link rel="canonical" href="/settings" />
+        <meta property="og:title" content="Mijedu Settings" />
+        <meta property="og:url" content="/settings" />
+      </Helmet>
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/30">
         <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
         <div className="flex items-center gap-3 px-4 py-3">
@@ -41,6 +49,7 @@ const Settings = () => {
             variant="ghost"
             size="icon"
             onClick={() => navigate(-1)}
+            aria-label="Go back"
             className="text-muted-foreground"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -122,10 +131,10 @@ const Settings = () => {
                 {/* Student Shop Section - only show if no approved shop */}
                 {!hasApprovedShop && (
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <Store className="w-4 h-4 text-primary" />
                       Student Shop
-                    </h3>
+                    </h2>
                     <p className="text-xs text-muted-foreground mb-2">
                       Request a shop to sell items on Bwalo Market. A super admin must approve your request.
                     </p>

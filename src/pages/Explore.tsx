@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ExploreSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 interface Tribe {
   id: string;
@@ -35,6 +36,11 @@ interface TrendingTribe {
 }
 
 const Explore = () => {
+  usePageMeta({
+    title: 'Explore tribes & brands — Mijedu',
+    description: 'Discover trending student tribes, official brands and creators across the Mijedu network.',
+    canonical: '/explore',
+  });
   const navigate = useNavigate();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
   const [tribes, setTribes] = useState<Tribe[]>([]);

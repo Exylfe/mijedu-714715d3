@@ -13,6 +13,7 @@ import ProductDetailModal from '@/components/ProductDetailModal';
 import FeaturedPartnerProducts from '@/components/market/FeaturedPartnerProducts';
 import PullToRefresh from '@/components/PullToRefresh';
 import { useCategories, type Category } from '@/hooks/useCategories';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 interface Product {
   id: string;
@@ -46,6 +47,11 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
 const PAGE_SIZE = 20;
 
 const Market = () => {
+  usePageMeta({
+    title: 'Bwalo Market — Student deals & verified shops on Mijedu',
+    description: 'Browse student-run shops, partner brands and exclusive offers on the Mijedu Bwalo Market.',
+    canonical: '/market',
+  });
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
@@ -232,7 +238,9 @@ const Market = () => {
       <div className="px-4 py-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <label htmlFor="market-search" className="sr-only">Search products</label>
           <Input
+            id="market-search"
             placeholder="Search products..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

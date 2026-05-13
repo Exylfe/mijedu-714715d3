@@ -10,7 +10,7 @@ const AdaptiveLogo = ({ size = 'w-10 h-10', className = '' }: AdaptiveLogoProps)
     <div className={`${size} rounded-full bg-background flex items-center justify-center overflow-hidden ${className}`}>
       <img
         src={mijeduLogo}
-        alt="Mijedu"
+        alt="Mijedu logo"
         className="w-full h-full object-cover"
       />
     </div>

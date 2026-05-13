@@ -57,7 +57,7 @@ const ImmersiveHeader = ({ title, subtitle, isVisible, onRefresh }: ImmersiveHea
               </div>
               <div className="flex items-center gap-1">
                 {user && <NotificationBell />}
-                <motion.button onClick={() => setShowMenu(!showMenu)} whileTap={{ scale: 0.95 }} className="w-10 h-10 rounded-full flex items-center justify-center transition-all" style={{ background: showMenu ? 'hsl(var(--primary) / 0.1)' : 'transparent' }}>
+                <motion.button onClick={() => setShowMenu(!showMenu)} aria-label={showMenu ? 'Close menu' : 'Open menu'} aria-expanded={showMenu} whileTap={{ scale: 0.95 }} className="w-10 h-10 rounded-full flex items-center justify-center transition-all" style={{ background: showMenu ? 'hsl(var(--primary) / 0.1)' : 'transparent' }}>
                   <MoreVertical className={`w-5 h-5 transition-colors ${showMenu ? 'text-primary' : 'text-muted-foreground'}`} />
                 </motion.button>
               </div>

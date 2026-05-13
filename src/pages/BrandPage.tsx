@@ -142,6 +142,7 @@ const BrandPage = () => {
             variant="ghost"
             size="icon"
             onClick={() => navigate('/explore')}
+            aria-label="Back to Explore"
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -193,7 +194,7 @@ const BrandPage = () => {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 mt-2 text-secondary text-sm font-medium hover:underline"
                       >
-                        Learn More <ExternalLink className="w-3 h-3" />
+                        Read full announcement <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
                   </Card>

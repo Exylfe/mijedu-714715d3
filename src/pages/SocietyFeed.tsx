@@ -21,6 +21,7 @@ import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { notify, trendingWatermark } from '@/lib/notifications';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 const TRENDING_THRESHOLD = 10;
 
@@ -59,6 +60,11 @@ const FOLLOWING_MIN = 10;
 type FeedTab = 'following' | 'tribe' | 'brand';
 
 const SocietyFeed = () => {
+  usePageMeta({
+    title: 'Your Feed — Mijedu',
+    description: 'Latest posts, stories and updates from your Mijedu tribe community.',
+    canonical: '/feed',
+  });
   const { user } = useAuth();
   const { profile, isAdmin, isSuperAdmin } = useSimulatedAuth();
   const navigate = useNavigate();
