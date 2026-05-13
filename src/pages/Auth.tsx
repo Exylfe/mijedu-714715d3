@@ -144,6 +144,14 @@ const Auth = () => {
 
   return (
     <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 overflow-y-auto">
+      <Helmet>
+        <title>{isLogin ? 'Sign in to Mijedu — Student Super-App' : 'Create your Mijedu account'}</title>
+        <meta name="description" content={isLogin ? 'Sign in to Mijedu to access your tribe, feed, marketplace and AI study tools.' : 'Create a verified student account on Mijedu and join your campus tribe.'} />
+        <link rel="canonical" href="/auth" />
+        <meta property="og:title" content={isLogin ? 'Sign in to Mijedu' : 'Join Mijedu'} />
+        <meta property="og:description" content="Mijedu is the student super-app for verified university students." />
+        <meta property="og:url" content="/auth" />
+      </Helmet>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -153,6 +161,9 @@ const Auth = () => {
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <AdaptiveLogo size="w-28 h-28" className="mb-4" />
+          <h1 className="text-2xl font-bold gradient-text mb-1">
+            {isLogin ? 'Sign in to Mijedu' : 'Join Mijedu'}
+          </h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isLogin ? 'Welcome back to your tribe' : 'Join the movement'}
           </p>
