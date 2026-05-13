@@ -8,6 +8,7 @@ import ProfileSection from '@/components/settings/ProfileSection';
 import BrandProfileSection from '@/components/settings/BrandProfileSection';
 import SecuritySection from '@/components/settings/SecuritySection';
 import ShopRequestForm from '@/components/settings/ShopRequestForm';
+import { Helmet } from 'react-helmet-async';
 
 import { supabase } from '@/integrations/supabase/client';
 
