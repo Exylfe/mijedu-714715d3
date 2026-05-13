@@ -13,6 +13,7 @@ import ProductDetailModal from '@/components/ProductDetailModal';
 import FeaturedPartnerProducts from '@/components/market/FeaturedPartnerProducts';
 import PullToRefresh from '@/components/PullToRefresh';
 import { useCategories, type Category } from '@/hooks/useCategories';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 interface Product {
   id: string;
