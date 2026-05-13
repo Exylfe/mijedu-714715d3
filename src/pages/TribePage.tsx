@@ -190,6 +190,7 @@ const TribePage = () => {
             variant="ghost"
             size="icon"
             onClick={() => navigate('/explore')}
+            aria-label="Back to Explore"
             className="shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
