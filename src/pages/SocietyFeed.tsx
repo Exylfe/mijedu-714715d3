@@ -60,6 +60,11 @@ const FOLLOWING_MIN = 10;
 type FeedTab = 'following' | 'tribe' | 'brand';
 
 const SocietyFeed = () => {
+  usePageMeta({
+    title: 'Your Feed — Mijedu',
+    description: 'Latest posts, stories and updates from your Mijedu tribe community.',
+    canonical: '/feed',
+  });
   const { user } = useAuth();
   const { profile, isAdmin, isSuperAdmin } = useSimulatedAuth();
   const navigate = useNavigate();
