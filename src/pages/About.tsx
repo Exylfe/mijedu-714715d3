@@ -9,6 +9,14 @@ const About = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>About Mijedu — Verified student communities in Malawi</title>
+        <meta name="description" content="Learn how Mijedu connects verified Malawian university students through tribes, stories and a safe campus community." />
+        <link rel="canonical" href="/about" />
+        <meta property="og:title" content="About Mijedu" />
+        <meta property="og:description" content="The student super-app for verified Malawian university communities." />
+        <meta property="og:url" content="/about" />
+      </Helmet>
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-border">
         <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
@@ -17,6 +25,7 @@ const About = () => {
             variant="ghost"
             size="icon"
             onClick={() => navigate(-1)}
+            aria-label="Go back"
             className="text-muted-foreground"
           >
             <ArrowLeft className="w-5 h-5" />
