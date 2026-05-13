@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
+import { Helmet } from 'react-helmet-async';
 
 const loginSchema = z.object({
   email: z.string().trim().email({ message: 'Invalid email address' }),
