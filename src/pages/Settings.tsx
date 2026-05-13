@@ -35,6 +35,13 @@ const Settings = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
+      <Helmet>
+        <title>Settings — Manage your Mijedu account</title>
+        <meta name="description" content="Update your Mijedu profile, security and shop preferences. Switch theme and manage your account." />
+        <link rel="canonical" href="/settings" />
+        <meta property="og:title" content="Mijedu Settings" />
+        <meta property="og:url" content="/settings" />
+      </Helmet>
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-xl border-b border-border/30">
         <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
         <div className="flex items-center gap-3 px-4 py-3">
