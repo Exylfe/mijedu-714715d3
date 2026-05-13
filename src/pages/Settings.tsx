@@ -123,10 +123,10 @@ const Settings = () => {
                 {/* Student Shop Section - only show if no approved shop */}
                 {!hasApprovedShop && (
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
                       <Store className="w-4 h-4 text-primary" />
                       Student Shop
-                    </h3>
+                    </h2>
                     <p className="text-xs text-muted-foreground mb-2">
                       Request a shop to sell items on Bwalo Market. A super admin must approve your request.
                     </p>
