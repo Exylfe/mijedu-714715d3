@@ -21,6 +21,7 @@ import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { notify, trendingWatermark } from '@/lib/notifications';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 const TRENDING_THRESHOLD = 10;
 
