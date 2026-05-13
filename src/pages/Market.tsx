@@ -47,6 +47,11 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
 const PAGE_SIZE = 20;
 
 const Market = () => {
+  usePageMeta({
+    title: 'Bwalo Market — Student deals & verified shops on Mijedu',
+    description: 'Browse student-run shops, partner brands and exclusive offers on the Mijedu Bwalo Market.',
+    canonical: '/market',
+  });
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
