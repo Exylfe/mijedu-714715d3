@@ -1,0 +1,17 @@
+# Mijedu
+
+> Mijedu is a student super-app connecting verified university students in Malawi through tribes, marketplace, AI study tools and campus life.
+
+Mijedu lets verified students join their campus "tribe", share posts and stories, chat in rooms, shop the Bwalo Market, get academic help from the Librarian AI, and access exclusive student deals from partners.
+
+## Pages
+
+- [Sign in](/auth): Sign in or create a verified student account.
+- [About](/about): What Mijedu is and who it's for.
+- [Explore](/explore): Discover tribes, brands and creators.
+- [Bwalo Market](/market): Student marketplace and partner offers.
+
+## Optional
+
+- [Feed](/feed): Tribe-based social feed (requires login).
+- [AI Assistant](/ai-assistant): Librarian AI tutor (requires login).
