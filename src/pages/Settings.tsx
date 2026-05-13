@@ -41,6 +41,7 @@ const Settings = () => {
             variant="ghost"
             size="icon"
             onClick={() => navigate(-1)}
+            aria-label="Go back"
             className="text-muted-foreground"
           >
             <ArrowLeft className="w-5 h-5" />
