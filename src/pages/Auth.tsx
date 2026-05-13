@@ -175,8 +175,10 @@ const Auth = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
               <div className="relative">
+                <label htmlFor="auth-email" className="sr-only">Email address</label>
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
+                  id="auth-email"
                   type="email"
                   placeholder="Email address"
                   value={email}
@@ -188,8 +190,10 @@ const Auth = () => {
 
               {/* Password */}
               <div className="relative">
+                <label htmlFor="auth-password" className="sr-only">Password</label>
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
+                  id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Password"
                   value={password}
@@ -200,6 +204,7 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -211,8 +216,10 @@ const Auth = () => {
                 <>
                   {/* Nickname */}
                   <div className="relative">
+                    <label htmlFor="auth-nickname" className="sr-only">Nickname</label>
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                     <Input
+                      id="auth-nickname"
                       type="text"
                       placeholder="Choose a nickname"
                       value={nickname}
