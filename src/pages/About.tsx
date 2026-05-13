@@ -1,6 +1,7 @@
 import { ArrowLeft, Heart, Shield, Users, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 
 const About = () => {
