@@ -238,7 +238,9 @@ const Market = () => {
       <div className="px-4 py-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <label htmlFor="market-search" className="sr-only">Search products</label>
           <Input
+            id="market-search"
             placeholder="Search products..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
