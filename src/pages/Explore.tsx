@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ExploreSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
+import { usePageMeta } from '@/hooks/usePageMeta';
 
 interface Tribe {
   id: string;
