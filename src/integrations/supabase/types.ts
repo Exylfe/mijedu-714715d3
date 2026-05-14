@@ -396,6 +396,7 @@ export type Database = {
       library_courses: {
         Row: {
           academic_brain_summary: string | null
+          course_code: string | null
           course_name: string
           created_at: string
           created_by: string | null
@@ -407,6 +408,7 @@ export type Database = {
         }
         Insert: {
           academic_brain_summary?: string | null
+          course_code?: string | null
           course_name: string
           created_at?: string
           created_by?: string | null
@@ -418,6 +420,7 @@ export type Database = {
         }
         Update: {
           academic_brain_summary?: string | null
+          course_code?: string | null
           course_name?: string
           created_at?: string
           created_by?: string | null
