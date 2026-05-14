@@ -1,82 +1,81 @@
-# Plan: Theme Toggle Relocation + MIJEDU Librarian AI
+## Goal
 
-## Part 1 — Theme Toggle in Settings Profile
+Make the Librarian search-by-Course-Code, save chosen courses to a per-user "My Projects" list, and replace the old Projects tab with that list (which deep-links back into the Librarian chat).
 
-Move the existing `ThemeToggle` (currently in `AppSidebar`) into the Profile section of the Settings page, right alongside name/avatar/password controls.
+## Database (migration)
 
-- Edit `src/components/settings/ProfileSection.tsx`: add an "Appearance" row showing the inline `ThemeToggle` (Light / Dark / System) inside the same card as profile fields.
-- Remove the toggle from `AppSidebar.tsx` (single source of truth = Settings).
-- No new dependencies; `next-themes` already wired in `App.tsx`.
+New table `user_library_courses` to track which library courses each student has saved:
 
-## Part 2 — MIJEDU Librarian AI
+```text
+user_library_courses
+  id uuid pk
+  user_id uuid (auth.users.id)
+  course_id uuid -> library_courses.id
+  created_at timestamptz default now()
+  unique (user_id, course_id)
+```
 
-Replace the current "Projects/Courses" tab in `AIAssistant` with a **Librarian** experience: students upload PDFs that are read by Gemini, embedded with pgvector, and shared across everyone enrolled in the same Tribe → Program → Year → Semester → Course. Chat then answers using shared knowledge + Gemini Google Search grounding.
+RLS: each user can select/insert/delete their own rows.
 
-### A. Database (single migration)
+`library_courses.course_code` already exists; add a case-insensitive uniqueness helper:
+- index `lower(course_code)` for fast lookup (not unique — codes can legitimately repeat across tribes/programs).
 
-Enable extensions and reshape the existing stub tables:
+## Librarian search form (`src/components/librarian/Librarian.tsx`)
 
-- `CREATE EXTENSION pgvector` (if not present).
-- Reshape **`library_courses`**: keep `(tribe, program, year, semester, course_name)` with a UNIQUE index — this is the "shared brain" key.
-- Reshape **`academic_legacy_docs`** → rename concept to documents:
-  - `course_id uuid → library_courses(id)`, `uploaded_by`, `file_url`, `file_hash text`, `title text`, `summary text`, `token_count int`, `status text` (`pending|ready|duplicate|failed`), `created_at`.
-  - UNIQUE on `(course_id, file_hash)` to block exact duplicates.
-- New **`library_chunks`**: `(id, document_id, course_id, chunk_index, content text, embedding vector(768))` with an IVFFlat cosine index for fast similarity search.
-- New **`library_chats`** + **`library_messages`** for per-user chat history scoped to a course.
-- RPC **`match_library_chunks(course_id, query_embedding, match_count)`** returning top-k chunks by cosine distance.
-- RLS: any verified student can `SELECT/INSERT` courses, documents, and chunks; only the uploader or admin can delete a document. Chat rows are private to the user.
+Replace the current multi-field "Open Course Brain" form with a 2-mode search panel:
 
-### B. Edge Functions (3 new)
+1. **Search by code** (default): single `Course Code` input + Search button.
+   - On submit, query `library_courses` where `lower(course_code) = lower(input)`.
+   - 0 results → show inline "No course found for `<CODE>`. Create it?" with a "Create new course" button that opens the full-detail form (Tribe, Program, Year, Semester, Course Name, Course Code).
+   - 1 result → result card: course name, tribe, program, year/semester, and primary `Add to My Projects` button.
+   - 2+ results → list of result cards, each with `Add to My Projects`.
+2. **Create flow** (revealed when none found, or via a small "Can't find it? Create" link): existing full-detail form, now also requiring `course_code`. Reuses `librarian-courses` edge function (extended to accept `course_code`).
 
-1. **`librarian-ingest`** — receives `{ courseRef, fileUrl, title }`.
-   - Computes SHA-256 hash → if exact duplicate, mark `duplicate` and exit.
-   - Downloads the PDF, sends it inline to **Gemini 2.0 Flash** (`google/gemini-2.5-flash` via Lovable AI Gateway) to extract clean text + a 200-word summary + suggested canonical title.
-   - Title-similarity check: embed the new title and run `match_library_chunks` against existing document summaries in the same course; if cosine similarity > 0.9, mark as `duplicate` (keeps the older one) OR `replaced` (newer wins) based on token_count.
-   - Otherwise: chunks the text (~1000 tokens), embeds each chunk via Gemini embeddings (`text-embedding-004`, 768-dim), bulk-inserts into `library_chunks`, sets document `status='ready'`.
-2. **`librarian-chat`** — receives `{ courseId, query, history }`.
-   - Embeds the query, calls `match_library_chunks` (top 6).
-   - Streams a Gemini answer using retrieved chunks as context, with the **`google_search`** tool enabled so the model can pull live academic references when context is thin. Citations returned alongside text deltas.
-3. **`librarian-courses`** — small helper to upsert a `library_courses` row from the form and return its id.
+After Add or Create succeeds:
+- Insert into `user_library_courses` (idempotent on unique).
+- Toast "Added to your Projects".
+- Switch the AIAssistant tab to `courses` (Projects) — implemented by lifting `setActiveTab` via a callback prop or a `window.dispatchEvent('switch-ai-tab','courses')` listener in `AIAssistant.tsx`.
 
-All functions: CORS, JWT-validated session, Zod input validation, surface 402/429 errors as toasts.
+The existing in-Librarian course chat view stays as-is — it remains reachable from Projects.
 
-### C. Frontend
+## Projects tab (`src/components/ai/CourseManager.tsx` → rewrite as `LibraryProjects.tsx`)
 
-Replace `src/pages/AIAssistant.tsx` Projects tab with a **Librarian** tab containing:
+Replace contents of the `courses` tab in `src/pages/AIAssistant.tsx` with a new `LibraryProjects` component:
 
-- **`LibrarianForm`** (`src/components/librarian/LibrarianForm.tsx`): selects for Tribe (from `tribes`), Program, Year (1–6), Semester (1–2), Course Name → "Open Course Brain" button calls `librarian-courses`.
-- **`LibrarianCourseView`**: 
-  - **Documents panel** — list of shared course docs (title, uploader nickname, status pill: ready / pending / duplicate). Drag-and-drop / file picker uploads PDF to `course-documents` bucket then calls `librarian-ingest`. Toast on duplicate detection ("Already in the brain — kept the existing copy").
-  - **Chat panel** — reuses the existing streaming pattern from `useAIChat` but pointed at `librarian-chat`. Renders markdown answers + an inline "Sources" section listing chunk excerpts and any web citations.
-- Tab label changes from "Projects" → "Librarian" with a Book icon.
-- Hook `useLibrarian` wraps course resolution, document list (with realtime subscription on `library_documents` filtered by `course_id`), and upload progress.
+- Lists rows from `user_library_courses` joined with `library_courses` for the signed-in user.
+- Each card shows: course name, code badge, tribe • program • Y{n} S{n}, document count from `library_documents`.
+- Primary action `Open Chat` → switches to the `librarian` tab and opens that course brain (via shared state lifted into `AIAssistant.tsx`, or a `select-library-course` event the Librarian listens for to skip its search form and load the course directly).
+- Secondary action `Remove` → deletes the `user_library_courses` row only (does not touch the shared brain).
+- Empty state: "No saved courses yet. Search the Librarian by course code to add one."
 
-### D. Storage
+`useCourses` and the old `course_documents`-based flow are removed from this tab. (We can leave the underlying table untouched for now — just no longer surfaced here.)
 
-Reuse existing `course-documents` bucket. Path convention: `library/{course_id}/{user_id}/{timestamp}-{filename}.pdf`. Keep bucket private; ingest function uses signed URL to fetch.
+## Edge function changes
 
-### E. Out of Scope (this plan)
+`supabase/functions/librarian-courses/index.ts`:
+- Accept optional `course_code`.
+- Add a `mode: 'search'` branch: `{ mode: 'search', course_code }` → returns `{ courses: [...] }` (case-insensitive match).
+- Existing upsert path stores `course_code` when provided.
 
-- OCR for scanned PDFs (Gemini handles text PDFs natively; scanned docs deferred).
-- Per-document admin moderation queue (any verified student can contribute as agreed).
-- Migrating existing `course_documents` rows — that table stays as-is for the older AI feature; Librarian is a parallel system on `library_*`.
+(Client can also query `library_courses` directly via supabase-js since RLS already allows authenticated select; the edge function path is only kept for symmetry with the existing create call.)
+
+## Tab wiring (`src/pages/AIAssistant.tsx`)
+
+- Lift `activeTab` and `selectedLibraryCourseId` state.
+- Pass `onCourseAdded={() => { setSelectedLibraryCourseId(id); setActiveTab('courses'); }}` to Librarian's search panel.
+- Pass `onOpenChat={(course) => { setSelectedLibraryCourseId(course.id); setActiveTab('librarian'); }}` to LibraryProjects.
+- Librarian reads `selectedLibraryCourseId` prop and, if set, skips the search form and renders the chat view directly.
 
 ## Files
 
-**New**
-- `supabase/migrations/<ts>_librarian.sql`
-- `supabase/functions/librarian-ingest/index.ts`
-- `supabase/functions/librarian-chat/index.ts`
-- `supabase/functions/librarian-courses/index.ts`
-- `src/components/librarian/LibrarianForm.tsx`
-- `src/components/librarian/LibrarianCourseView.tsx`
-- `src/components/librarian/DocumentList.tsx`
-- `src/components/librarian/LibrarianChat.tsx`
-- `src/hooks/useLibrarian.ts`
+Create:
+- `supabase/migrations/<ts>_user_library_courses.sql`
+- `src/components/librarian/LibraryProjects.tsx`
 
-**Edited**
-- `src/components/settings/ProfileSection.tsx` (add ThemeToggle row)
-- `src/components/AppSidebar.tsx` (remove ThemeToggle)
-- `src/pages/AIAssistant.tsx` (swap Projects tab → Librarian)
+Edit:
+- `src/components/librarian/Librarian.tsx` (new search-by-code UI, accepts `initialCourseId`)
+- `src/pages/AIAssistant.tsx` (lift state, swap Projects content)
+- `supabase/functions/librarian-courses/index.ts` (search mode + course_code)
 
-No new npm packages required (uses Lovable AI Gateway + existing Supabase client).
+Remove from this tab (file kept untouched on disk for now):
+- `src/components/ai/CourseManager.tsx` reference in AIAssistant.tsx
