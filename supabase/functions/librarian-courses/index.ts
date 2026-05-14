@@ -20,11 +20,27 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Unauthorized' }, 401);
 
     const body = await req.json();
+
+    // Search mode: lookup by course code
+    if (body.mode === 'search') {
+      const code = String(body.course_code || '').trim();
+      if (!code) return json({ error: 'course_code required' }, 400);
+      const { data, error } = await supabase
+        .from('library_courses')
+        .select('*')
+        .ilike('course_code', code)
+        .order('created_at', { ascending: false });
+      if (error) return json({ error: error.message }, 500);
+      return json({ courses: data || [] });
+    }
+
+    // Create / upsert mode
     const tribe = String(body.tribe || '').trim();
     const program = String(body.program || '').trim();
     const year = Number(body.year);
     const semester = Number(body.semester);
     const course_name = String(body.course_name || '').trim();
+    const course_code = body.course_code ? String(body.course_code).trim() : null;
 
     if (!tribe || !program || !course_name || !Number.isFinite(year) || !Number.isFinite(semester)) {
       return json({ error: 'tribe, program, year, semester, course_name are required' }, 400);
@@ -37,11 +53,18 @@ Deno.serve(async (req) => {
       .eq('semester', semester).eq('course_name', course_name)
       .maybeSingle();
 
-    if (existing) return json({ course: existing });
+    if (existing) {
+      // Backfill course_code if missing
+      if (course_code && !existing.course_code) {
+        await supabase.from('library_courses').update({ course_code }).eq('id', existing.id);
+        existing.course_code = course_code;
+      }
+      return json({ course: existing });
+    }
 
     const { data: created, error } = await supabase
       .from('library_courses')
-      .insert({ tribe, program, year, semester, course_name, created_by: user.id })
+      .insert({ tribe, program, year, semester, course_name, course_code, created_by: user.id })
       .select().single();
 
     if (error) return json({ error: error.message }, 500);
