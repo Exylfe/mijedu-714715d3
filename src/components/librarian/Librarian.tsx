@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Loader2, BookOpen, Upload, FileText, Send, ArrowLeft, CheckCircle2, AlertCircle, Sparkles, Search, Plus } from 'lucide-react';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 import ReactMarkdown from 'react-markdown';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface LibCourse {
   id: string;
@@ -19,6 +20,7 @@ interface LibCourse {
   semester: number;
   course_name: string;
   course_code: string | null;
+  is_verified?: boolean;
 }
 interface LibDoc {
   id: string;
