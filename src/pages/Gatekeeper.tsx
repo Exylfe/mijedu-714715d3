@@ -23,6 +23,7 @@ import ModerationQueue from '@/components/gatekeeper/ModerationQueue';
 import ErrorLogsSection from '@/components/gatekeeper/ErrorLogsSection';
 import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
 import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
+import VerifiedEntitiesSection from '@/components/gatekeeper/VerifiedEntitiesSection';
 
 interface Member {
   id: string;
