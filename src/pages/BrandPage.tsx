@@ -8,12 +8,14 @@ import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface Brand {
   id: string;
   brand_name: string;
   logo_url: string | null;
   user_id: string;
+  is_verified?: boolean;
 }
 
 interface Product {
