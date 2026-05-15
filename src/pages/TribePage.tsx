@@ -211,7 +211,10 @@ const TribePage = () => {
               </div>
             )}
             <div>
-              <h1 className="text-lg font-bold text-foreground">{tribe?.name}</h1>
+              <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-1.5">
+                <span>{tribe?.name}</span>
+                {tribe?.is_verified && <VerifiedBadge size="md" />}
+              </h1>
               <p className="text-xs text-muted-foreground">{tribe?.type}</p>
             </div>
           </div>
