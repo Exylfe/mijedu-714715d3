@@ -260,7 +260,10 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm truncate">{course.course_name}</p>
+            <p className="font-semibold text-sm truncate flex items-center gap-1">
+              <span className="truncate">{course.course_name}</span>
+              {course.is_verified && <VerifiedBadge size="sm" />}
+            </p>
             <p className="text-[10px] text-muted-foreground truncate">
               {course.course_code ? `${course.course_code} • ` : ''}{course.tribe} • {course.program} • Y{course.year} S{course.semester}
             </p>
