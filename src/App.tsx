@@ -19,6 +19,7 @@ import MaintenanceScreen from "@/components/MaintenanceScreen";
 import ViewAsSimulator from "@/components/ViewAsSimulator";
 import PendingVerificationOverlay from "@/components/PendingVerificationOverlay";
 import NetworkStatus from "@/components/NetworkStatus";
+import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import MobileAppShell from "@/components/MobileAppShell";
 import { useBackButton } from "@/hooks/useBackButton";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
