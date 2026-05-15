@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { BookOpen, MessageCircle, Trash2, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 export interface SavedCourse {
   id: string;
@@ -14,6 +15,7 @@ export interface SavedCourse {
   semester: number;
   course_name: string;
   course_code: string | null;
+  is_verified?: boolean;
 }
 
 interface Props {
