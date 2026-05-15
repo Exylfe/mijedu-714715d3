@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { GraduationCap, Mic, Users } from 'lucide-react';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 export interface Tribe {
   id: string;
@@ -7,6 +8,7 @@ export interface Tribe {
   type: 'college' | 'media';
   members?: number;
   description?: string;
+  is_verified?: boolean;
 }
 
 interface TribeCardProps {
