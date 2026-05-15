@@ -163,7 +163,10 @@ const BrandPage = () => {
               </div>
             )}
             <div>
-              <h1 className="text-lg font-bold text-foreground">{brand?.brand_name}</h1>
+              <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-1.5">
+                <span>{brand?.brand_name}</span>
+                {brand?.is_verified && <VerifiedBadge size="md" />}
+              </h1>
               <p className="text-xs text-muted-foreground">Official Brand Page</p>
             </div>
           </div>
