@@ -54,6 +54,12 @@ const LibraryProjects = ({ onOpenChat, onGoSearch }: Props) => {
       .eq('user_id', user.id)
       .eq('course_id', course_id);
     if (error) { toast.error(error.message); return; }
+    // Free up a hub seat
+    await supabase
+      .from('hub_members')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('hub_id', course_id);
     setItems((prev) => prev.filter((c) => c.id !== course_id));
     toast.success('Removed from your projects');
   };
