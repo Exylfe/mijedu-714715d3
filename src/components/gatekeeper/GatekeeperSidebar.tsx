@@ -92,6 +92,7 @@ const GatekeeperSidebar = ({
     // === SUPER ADMIN ONLY sections below ===
     ...(isSuperAdmin ? [
       { id: 'tribes', label: 'Tribe Management', icon: Building2 },
+      { id: 'verified-entities', label: 'Verified & Capacity', icon: ShieldCheck },
       { id: 'brand-centre', label: 'Brand Centre', icon: TrendingUp },
       { id: 'ads', label: 'Banners & Ads', icon: Sparkles },
       { id: 'student-shops', label: 'Student Shops', icon: Store },
