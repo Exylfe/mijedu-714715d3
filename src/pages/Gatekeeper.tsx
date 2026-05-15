@@ -287,6 +287,8 @@ const Gatekeeper = () => {
         return isSuperAdmin ? (
           <TribeGrid tribes={tribes} onRefresh={fetchTribes} memberCounts={memberCounts} onTribeClick={handleTribeClick} />
         ) : null;
+      case 'verified-entities':
+        return isSuperAdmin ? <VerifiedEntitiesSection /> : null;
       case 'brand-centre':
         return isSuperAdmin ? <BrandCentreSection /> : null;
       case 'ads':
