@@ -9,12 +9,14 @@ import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface Tribe {
   id: string;
   name: string;
   type: string;
   logo_url: string | null;
+  is_verified?: boolean;
 }
 
 interface PostWithProfile {
