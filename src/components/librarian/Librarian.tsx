@@ -362,7 +362,10 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
             {results.map((c) => (
               <div key={c.id} className="border border-border rounded-xl p-3 space-y-2">
                 <div>
-                  <p className="text-sm font-bold">{c.course_name}</p>
+                  <p className="text-sm font-bold flex items-center gap-1">
+                    <span className="truncate">{c.course_name}</span>
+                    {c.is_verified && <VerifiedBadge size="sm" />}
+                  </p>
                   <p className="text-[11px] text-muted-foreground">
                     {c.course_code} • {c.tribe} • {c.program} • Y{c.year} S{c.semester}
                   </p>
