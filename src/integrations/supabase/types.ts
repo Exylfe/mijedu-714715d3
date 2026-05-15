@@ -135,7 +135,9 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          is_verified: boolean
           logo_url: string | null
+          member_limit: number | null
           status: string | null
           updated_at: string
           user_id: string
@@ -148,7 +150,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_verified?: boolean
           logo_url?: string | null
+          member_limit?: number | null
           status?: string | null
           updated_at?: string
           user_id: string
@@ -161,7 +165,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          is_verified?: boolean
           logo_url?: string | null
+          member_limit?: number | null
           status?: string | null
           updated_at?: string
           user_id?: string
@@ -313,6 +319,35 @@ export type Database = {
         }
         Relationships: []
       }
+      hub_members: {
+        Row: {
+          hub_id: string
+          id: string
+          joined_at: string
+          user_id: string
+        }
+        Insert: {
+          hub_id: string
+          id?: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          hub_id?: string
+          id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hub_members_hub_id_fkey"
+            columns: ["hub_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_chats: {
         Row: {
           course_id: string
@@ -401,6 +436,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_verified: boolean
+          member_limit: number | null
           program: string
           semester: number
           tribe: string
@@ -413,6 +450,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_verified?: boolean
+          member_limit?: number | null
           program: string
           semester: number
           tribe: string
@@ -425,6 +464,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_verified?: boolean
+          member_limit?: number | null
           program?: string
           semester?: number
           tribe?: string
@@ -1401,9 +1442,11 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_verified: boolean
           is_visible: boolean
           logo_url: string | null
           member_count: number
+          member_limit: number | null
           name: string
           type: string
           updated_at: string
@@ -1412,9 +1455,11 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_verified?: boolean
           is_visible?: boolean
           logo_url?: string | null
           member_count?: number
+          member_limit?: number | null
           name: string
           type?: string
           updated_at?: string
@@ -1423,9 +1468,11 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_verified?: boolean
           is_visible?: boolean
           logo_url?: string | null
           member_count?: number
+          member_limit?: number | null
           name?: string
           type?: string
           updated_at?: string
