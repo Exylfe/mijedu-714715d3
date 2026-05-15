@@ -315,6 +315,7 @@ const App = () => (
                     <TermsModal />
                     <ProfileCardOverlay />
                     <NetworkStatus />
+                    <PWAInstallPrompt />
                     <AppRoutes />
                   </InteractionFeedbackProvider>
                 </ProfileCardProvider>
