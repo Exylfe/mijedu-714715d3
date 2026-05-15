@@ -111,6 +111,17 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
     if (!user) return;
     setAdding(c.id);
     try {
+      // Capacity-enforced join (DB trigger blocks if hub is full)
+      const { error: hubErr } = await supabase
+        .from('hub_members')
+        .insert({ user_id: user.id, hub_id: c.id });
+      if (hubErr && !hubErr.message.toLowerCase().includes('duplicate')) {
+        if (hubErr.message.includes('maximum capacity')) {
+          throw new Error('This Hub has reached its maximum capacity limit.');
+        }
+        throw hubErr;
+      }
+
       const { error } = await supabase
         .from('user_library_courses')
         .insert({ user_id: user.id, course_id: c.id });
