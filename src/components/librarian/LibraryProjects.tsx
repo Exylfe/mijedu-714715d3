@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { BookOpen, MessageCircle, Trash2, Loader2, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 export interface SavedCourse {
   id: string;
@@ -14,6 +15,7 @@ export interface SavedCourse {
   semester: number;
   course_name: string;
   course_code: string | null;
+  is_verified?: boolean;
 }
 
 interface Props {
@@ -52,6 +54,12 @@ const LibraryProjects = ({ onOpenChat, onGoSearch }: Props) => {
       .eq('user_id', user.id)
       .eq('course_id', course_id);
     if (error) { toast.error(error.message); return; }
+    // Free up a hub seat
+    await supabase
+      .from('hub_members')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('hub_id', course_id);
     setItems((prev) => prev.filter((c) => c.id !== course_id));
     toast.success('Removed from your projects');
   };
@@ -97,6 +105,7 @@ const LibraryProjects = ({ onOpenChat, onGoSearch }: Props) => {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-bold truncate">{c.course_name}</p>
+                {c.is_verified && <VerifiedBadge size="sm" />}
                 {c.course_code && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
                     {c.course_code}

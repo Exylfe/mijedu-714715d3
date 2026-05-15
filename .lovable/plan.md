@@ -1,81 +1,89 @@
-## Goal
+## Overview
 
-Make the Librarian search-by-Course-Code, save chosen courses to a per-user "My Projects" list, and replace the old Projects tab with that list (which deep-links back into the Librarian chat).
+Four features across Mijedu: PWA install prompt, Mijedu Verified badge system, member-capacity limits, and an internal architecture doc.
 
-## Database (migration)
+---
 
-New table `user_library_courses` to track which library courses each student has saved:
+## 1. PWA Install Prompt
 
-```text
-user_library_courses
-  id uuid pk
-  user_id uuid (auth.users.id)
-  course_id uuid -> library_courses.id
-  created_at timestamptz default now()
-  unique (user_id, course_id)
-```
+- `public/manifest.json` already exists. Confirm linked from `index.html` (add `<link rel="manifest">` if missing) plus `theme-color` meta. No service worker (per project guidance — manifest-only is enough for installability).
+- New component `src/components/PWAInstallPrompt.tsx`:
+  - Listens for `beforeinstallprompt`, stashes the event, and renders a dismissible top toast/banner: "Install Mijedu AI for fast access" with **Install** + **Dismiss**.
+  - Install → calls `prompt()` on the saved event.
+  - Dismiss → stores `mijedu-pwa-dismissed` in `localStorage` with a 14-day TTL so it doesn't nag.
+  - Hidden when running inside Capacitor (`Capacitor.isNativePlatform()`) or when `display-mode: standalone` already matches.
+- Mounted once inside `App.tsx` next to `<NetworkStatus />`.
 
-RLS: each user can select/insert/delete their own rows.
+---
 
-`library_courses.course_code` already exists; add a case-insensitive uniqueness helper:
-- index `lower(course_code)` for fast lookup (not unique — codes can legitimately repeat across tribes/programs).
+## 2. Mijedu Verified Badge System
 
-## Librarian search form (`src/components/librarian/Librarian.tsx`)
+**Schema (migration):**
+- Add `is_verified BOOLEAN NOT NULL DEFAULT false` to `tribes` and `brands`.
+- Hubs = `library_courses` (per the user's SQL). Add `is_verified BOOLEAN DEFAULT false` and `member_limit INTEGER` there too.
+- Note: existing RLS on `tribes`/`brands` already restricts UPDATE to super-admin / owner — sufficient.
 
-Replace the current multi-field "Open Course Brain" form with a 2-mode search panel:
+**Shared UI:**
+- New `src/components/VerifiedBadge.tsx` — small inline icon (BadgeCheck from lucide) wrapped in a purple→pink gradient circle, with tooltip "Mijedu Verified". Sizes: `sm` (inline next to names), `md` (profile headers).
+- Drop-in usage next to display names in:
+  - `TribeCard`, `TribePage` header, `TribeFeed` header
+  - `BrandPage` header, `BrandHub`, `BrandManagementSection`, `FeaturedAdBanner`, `BillboardCard`, `SponsoredPost`
+  - `LibraryProjects` cards + `Librarian` course header (hubs)
+  - Explore tribe/brand listings
 
-1. **Search by code** (default): single `Course Code` input + Search button.
-   - On submit, query `library_courses` where `lower(course_code) = lower(input)`.
-   - 0 results → show inline "No course found for `<CODE>`. Create it?" with a "Create new course" button that opens the full-detail form (Tribe, Program, Year, Semester, Course Name, Course Code).
-   - 1 result → result card: course name, tribe, program, year/semester, and primary `Add to My Projects` button.
-   - 2+ results → list of result cards, each with `Add to My Projects`.
-2. **Create flow** (revealed when none found, or via a small "Can't find it? Create" link): existing full-detail form, now also requiring `course_code`. Reuses `librarian-courses` edge function (extended to accept `course_code`).
+**Admin toggle:**
+- Extend `src/components/gatekeeper/BrandManagementSection.tsx` and `TribeGrid.tsx` (and add a Hubs section in `Gatekeeper`) with a Switch column "Verified" that updates `is_verified` via Supabase. Visible only to `is_super_admin` (route already gated).
 
-After Add or Create succeeds:
-- Insert into `user_library_courses` (idempotent on unique).
-- Toast "Added to your Projects".
-- Switch the AIAssistant tab to `courses` (Projects) — implemented by lifting `setActiveTab` via a callback prop or a `window.dispatchEvent('switch-ai-tab','courses')` listener in `AIAssistant.tsx`.
+---
 
-The existing in-Librarian course chat view stays as-is — it remains reachable from Projects.
+## 3. Capacity & Population Control
 
-## Projects tab (`src/components/ai/CourseManager.tsx` → rewrite as `LibraryProjects.tsx`)
+**Schema (migration):**
+- Add `member_limit INTEGER` (nullable = unlimited) to `tribes`, `brands`, `library_courses`.
+- Membership tracking — reuse what already exists where possible; add only what's missing:
+  - **Tribes:** members are users with `profiles.tribe_id = <id>`. Count via `profiles`.
+  - **Brands:** the brand owner only — capacity doesn't really apply, so we'll **skip enforcement on brands** but still expose the input (stored, no-op for now). *(Confirm in Q1.)*
+  - **Hubs (library_courses):** create `hub_members` table per the user's SQL, with RLS (self-insert/delete, select own + admin all) and the `check_hub_population_limit()` trigger.
+- Add a parallel trigger `check_tribe_population_limit()` on `profiles` (BEFORE UPDATE of `tribe_id`) that compares against `tribes.member_limit`. Surfaces the same friendly error.
 
-Replace contents of the `courses` tab in `src/pages/AIAssistant.tsx` with a new `LibraryProjects` component:
+**Admin UI:**
+- "Member limit" numeric input added to:
+  - Tribe edit modal in `TribeGrid` / `TribeModerationModal`
+  - Brand edit in `BrandManagementSection`
+  - Hub row in new Gatekeeper "Hubs" section
+- Empty input = unlimited.
 
-- Lists rows from `user_library_courses` joined with `library_courses` for the signed-in user.
-- Each card shows: course name, code badge, tribe • program • Y{n} S{n}, document count from `library_documents`.
-- Primary action `Open Chat` → switches to the `librarian` tab and opens that course brain (via shared state lifted into `AIAssistant.tsx`, or a `select-library-course` event the Librarian listens for to skip its search form and load the course directly).
-- Secondary action `Remove` → deletes the `user_library_courses` row only (does not touch the shared brain).
-- Empty state: "No saved courses yet. Search the Librarian by course code to add one."
+**Join enforcement (frontend):**
+- Wherever a user joins (tribe selection in `Auth`/`TribePending`, "Add to My Projects" in `Librarian.tsx`):
+  - Pre-check count vs limit; if full, toast: **"This Tribe has reached its maximum capacity limit."** (parameterized for Tribe/Hub/Brand).
+  - Catch the trigger's `RAISE EXCEPTION` as a fallback and show the same toast.
+- `LibraryProjects.tsx` "Add" path inserts into `hub_members` alongside `user_library_courses` (so trigger fires).
 
-`useCourses` and the old `course_documents`-based flow are removed from this tab. (We can leave the underlying table untouched for now — just no longer surfaced here.)
+---
 
-## Edge function changes
+## 4. APP_ARCHITECTURE_AND_FEATURES.md
 
-`supabase/functions/librarian-courses/index.ts`:
-- Accept optional `course_code`.
-- Add a `mode: 'search'` branch: `{ mode: 'search', course_code }` → returns `{ courses: [...] }` (case-insensitive match).
-- Existing upsert path stores `course_code` when provided.
+New root-level markdown file documenting:
+- Stack overview (React/Vite, Supabase, Capacitor, Vercel).
+- Auth & roles (user, tribe_admin, super_admin, vip_brand) + verification flow.
+- Feeds (Society, Tribe, Following), posts/reactions/comments, stories, rooms.
+- Market: brands, products, banners, billboards, sponsored posts.
+- AI Assistant: General Chat (`ai-chat` edge function streaming via Lovable AI Gateway).
+- Librarian: course-code search → `library_courses`, "Add to My Projects" → `user_library_courses`, Projects tab.
+- Brain pipeline: PDF upload → `course-documents` bucket → `librarian-ingest` (chunk + embed via Gemini) → `library_chunks` (pgvector) → `librarian-chat` RAG matching via `match_library_chunks`.
+- New features: PWA install prompt, Mijedu Verified system, capacity limits.
+- For each feature: what it does, frontend files, edge function / table interactions.
 
-(Client can also query `library_courses` directly via supabase-js since RLS already allows authenticated select; the edge function path is only kept for symmetry with the existing create call.)
-
-## Tab wiring (`src/pages/AIAssistant.tsx`)
-
-- Lift `activeTab` and `selectedLibraryCourseId` state.
-- Pass `onCourseAdded={() => { setSelectedLibraryCourseId(id); setActiveTab('courses'); }}` to Librarian's search panel.
-- Pass `onOpenChat={(course) => { setSelectedLibraryCourseId(course.id); setActiveTab('librarian'); }}` to LibraryProjects.
-- Librarian reads `selectedLibraryCourseId` prop and, if set, skips the search form and renders the chat view directly.
+---
 
 ## Files
 
-Create:
-- `supabase/migrations/<ts>_user_library_courses.sql`
-- `src/components/librarian/LibraryProjects.tsx`
+**New:** `src/components/PWAInstallPrompt.tsx`, `src/components/VerifiedBadge.tsx`, `APP_ARCHITECTURE_AND_FEATURES.md`, one Supabase migration.
 
-Edit:
-- `src/components/librarian/Librarian.tsx` (new search-by-code UI, accepts `initialCourseId`)
-- `src/pages/AIAssistant.tsx` (lift state, swap Projects content)
-- `supabase/functions/librarian-courses/index.ts` (search mode + course_code)
+**Edited:** `index.html`, `src/App.tsx`, `src/components/gatekeeper/BrandManagementSection.tsx`, `src/components/gatekeeper/TribeGrid.tsx` (+ Hubs section in `Gatekeeper.tsx` / `GatekeeperSidebar.tsx`), `src/components/librarian/Librarian.tsx`, `src/components/librarian/LibraryProjects.tsx`, plus name-render sites listed above for badge insertion.
 
-Remove from this tab (file kept untouched on disk for now):
-- `src/components/ai/CourseManager.tsx` reference in AIAssistant.tsx
+---
+
+## One quick clarification
+
+**Q1 — Brands & member_limit:** Brands today are owned by one `vip_brand` user (no follower-as-member table). Should "member_limit" on brands mean **followers** (`entity_follows` count) or just be skipped for brands? I'll default to **skip enforcement on brands, store the value only** unless you say "use followers".

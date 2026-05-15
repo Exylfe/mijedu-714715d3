@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Loader2, BookOpen, Upload, FileText, Send, ArrowLeft, CheckCircle2, AlertCircle, Sparkles, Search, Plus } from 'lucide-react';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 import ReactMarkdown from 'react-markdown';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface LibCourse {
   id: string;
@@ -19,6 +20,7 @@ interface LibCourse {
   semester: number;
   course_name: string;
   course_code: string | null;
+  is_verified?: boolean;
 }
 interface LibDoc {
   id: string;
@@ -109,6 +111,17 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
     if (!user) return;
     setAdding(c.id);
     try {
+      // Capacity-enforced join (DB trigger blocks if hub is full)
+      const { error: hubErr } = await supabase
+        .from('hub_members')
+        .insert({ user_id: user.id, hub_id: c.id });
+      if (hubErr && !hubErr.message.toLowerCase().includes('duplicate')) {
+        if (hubErr.message.includes('maximum capacity')) {
+          throw new Error('This Hub has reached its maximum capacity limit.');
+        }
+        throw hubErr;
+      }
+
       const { error } = await supabase
         .from('user_library_courses')
         .insert({ user_id: user.id, course_id: c.id });
@@ -247,7 +260,10 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm truncate">{course.course_name}</p>
+            <p className="font-semibold text-sm truncate flex items-center gap-1">
+              <span className="truncate">{course.course_name}</span>
+              {course.is_verified && <VerifiedBadge size="sm" />}
+            </p>
             <p className="text-[10px] text-muted-foreground truncate">
               {course.course_code ? `${course.course_code} • ` : ''}{course.tribe} • {course.program} • Y{course.year} S{course.semester}
             </p>
@@ -346,7 +362,10 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
             {results.map((c) => (
               <div key={c.id} className="border border-border rounded-xl p-3 space-y-2">
                 <div>
-                  <p className="text-sm font-bold">{c.course_name}</p>
+                  <p className="text-sm font-bold flex items-center gap-1">
+                    <span className="truncate">{c.course_name}</span>
+                    {c.is_verified && <VerifiedBadge size="sm" />}
+                  </p>
                   <p className="text-[11px] text-muted-foreground">
                     {c.course_code} • {c.tribe} • {c.program} • Y{c.year} S{c.semester}
                   </p>

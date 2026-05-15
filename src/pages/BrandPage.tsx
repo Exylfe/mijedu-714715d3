@@ -8,12 +8,14 @@ import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface Brand {
   id: string;
   brand_name: string;
   logo_url: string | null;
   user_id: string;
+  is_verified?: boolean;
 }
 
 interface Product {
@@ -161,7 +163,10 @@ const BrandPage = () => {
               </div>
             )}
             <div>
-              <h1 className="text-lg font-bold text-foreground">{brand?.brand_name}</h1>
+              <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-1.5">
+                <span>{brand?.brand_name}</span>
+                {brand?.is_verified && <VerifiedBadge size="md" />}
+              </h1>
               <p className="text-xs text-muted-foreground">Official Brand Page</p>
             </div>
           </div>

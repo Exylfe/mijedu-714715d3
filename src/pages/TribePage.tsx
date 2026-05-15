@@ -9,12 +9,14 @@ import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 interface Tribe {
   id: string;
   name: string;
   type: string;
   logo_url: string | null;
+  is_verified?: boolean;
 }
 
 interface PostWithProfile {
@@ -209,7 +211,10 @@ const TribePage = () => {
               </div>
             )}
             <div>
-              <h1 className="text-lg font-bold text-foreground">{tribe?.name}</h1>
+              <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-1.5">
+                <span>{tribe?.name}</span>
+                {tribe?.is_verified && <VerifiedBadge size="md" />}
+              </h1>
               <p className="text-xs text-muted-foreground">{tribe?.type}</p>
             </div>
           </div>

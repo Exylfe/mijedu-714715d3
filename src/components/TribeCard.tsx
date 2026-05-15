@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { GraduationCap, Mic, Users } from 'lucide-react';
+import VerifiedBadge from '@/components/VerifiedBadge';
 
 export interface Tribe {
   id: string;
@@ -7,6 +8,7 @@ export interface Tribe {
   type: 'college' | 'media';
   members?: number;
   description?: string;
+  is_verified?: boolean;
 }
 
 interface TribeCardProps {
@@ -47,8 +49,9 @@ const TribeCard = ({ tribe, index, onClick }: TribeCardProps) => {
 
         {/* Text content */}
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground text-base group-hover:gradient-text transition-all duration-300">
-            {tribe.name}
+          <h3 className="font-semibold text-foreground text-base group-hover:gradient-text transition-all duration-300 inline-flex items-center gap-1.5">
+            <span>{tribe.name}</span>
+            {tribe.is_verified && <VerifiedBadge size="sm" />}
           </h3>
           {tribe.description && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-1">

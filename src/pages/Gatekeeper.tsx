@@ -23,6 +23,7 @@ import ModerationQueue from '@/components/gatekeeper/ModerationQueue';
 import ErrorLogsSection from '@/components/gatekeeper/ErrorLogsSection';
 import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
 import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
+import VerifiedEntitiesSection from '@/components/gatekeeper/VerifiedEntitiesSection';
 
 interface Member {
   id: string;
@@ -286,6 +287,8 @@ const Gatekeeper = () => {
         return isSuperAdmin ? (
           <TribeGrid tribes={tribes} onRefresh={fetchTribes} memberCounts={memberCounts} onTribeClick={handleTribeClick} />
         ) : null;
+      case 'verified-entities':
+        return isSuperAdmin ? <VerifiedEntitiesSection /> : null;
       case 'brand-centre':
         return isSuperAdmin ? <BrandCentreSection /> : null;
       case 'ads':
