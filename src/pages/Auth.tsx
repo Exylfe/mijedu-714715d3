@@ -167,6 +167,9 @@ const Auth = () => {
           <p className="text-muted-foreground text-sm mt-1">
             {isLogin ? 'Welcome back to your tribe' : 'Join the movement'}
           </p>
+          <a href="/portal" className="mt-3 text-xs text-primary underline underline-offset-4">
+            Use the new MIJEDU Portal (Student · Brand · Media)
+          </a>
         </div>
 
         {/* Form card */}
