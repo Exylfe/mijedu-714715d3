@@ -199,6 +199,45 @@ export type Database = {
         }
         Relationships: []
       }
+      corporate_whitelist: {
+        Row: {
+          code: string
+          company_name: string
+          created_at: string
+          email: string
+          id: string
+          is_used: boolean
+          portal: string
+          uploaded_by: string | null
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code: string
+          company_name: string
+          created_at?: string
+          email: string
+          id?: string
+          is_used?: boolean
+          portal: string
+          uploaded_by?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          company_name?: string
+          created_at?: string
+          email?: string
+          id?: string
+          is_used?: boolean
+          portal?: string
+          uploaded_by?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
       course_documents: {
         Row: {
           course_name: string | null
@@ -1067,19 +1106,26 @@ export type Database = {
       profiles: {
         Row: {
           academic_level: string | null
+          academic_year: string | null
           avatar_url: string | null
           bio: string | null
           brand_description: string | null
           brand_logo_url: string | null
           brand_name: string | null
           created_at: string
+          faculty: string | null
+          full_name: string | null
           id: string
           is_verified: boolean
           nickname: string
           points: number
+          portal_type: string | null
+          program: string | null
           push_token: string | null
           role: string | null
           social_links: Json | null
+          student_id_card_url: string | null
+          student_id_number: string | null
           student_id_url: string | null
           terms_accepted_at: string | null
           tribe: string | null
@@ -1093,19 +1139,26 @@ export type Database = {
         }
         Insert: {
           academic_level?: string | null
+          academic_year?: string | null
           avatar_url?: string | null
           bio?: string | null
           brand_description?: string | null
           brand_logo_url?: string | null
           brand_name?: string | null
           created_at?: string
+          faculty?: string | null
+          full_name?: string | null
           id?: string
           is_verified?: boolean
           nickname: string
           points?: number
+          portal_type?: string | null
+          program?: string | null
           push_token?: string | null
           role?: string | null
           social_links?: Json | null
+          student_id_card_url?: string | null
+          student_id_number?: string | null
           student_id_url?: string | null
           terms_accepted_at?: string | null
           tribe?: string | null
@@ -1119,19 +1172,26 @@ export type Database = {
         }
         Update: {
           academic_level?: string | null
+          academic_year?: string | null
           avatar_url?: string | null
           bio?: string | null
           brand_description?: string | null
           brand_logo_url?: string | null
           brand_name?: string | null
           created_at?: string
+          faculty?: string | null
+          full_name?: string | null
           id?: string
           is_verified?: boolean
           nickname?: string
           points?: number
+          portal_type?: string | null
+          program?: string | null
           push_token?: string | null
           role?: string | null
           social_links?: Json | null
+          student_id_card_url?: string | null
+          student_id_number?: string | null
           student_id_url?: string | null
           terms_accepted_at?: string | null
           tribe?: string | null
@@ -1437,6 +1497,64 @@ export type Database = {
         }
         Relationships: []
       }
+      tribe_rosters: {
+        Row: {
+          academic_year: string
+          created_at: string
+          faculty: string
+          full_name: string
+          id: string
+          program: string
+          student_id_number: string
+          tribe_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          academic_year: string
+          created_at?: string
+          faculty: string
+          full_name: string
+          id?: string
+          program: string
+          student_id_number: string
+          tribe_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          academic_year?: string
+          created_at?: string
+          faculty?: string
+          full_name?: string
+          id?: string
+          program?: string
+          student_id_number?: string
+          tribe_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tribe_rosters_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tribe_rosters_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tribe_rosters_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tribes: {
         Row: {
           created_at: string
@@ -1718,6 +1836,10 @@ export type Database = {
         Args: { _admin_id: string; _target_user_id: string }
         Returns: boolean
       }
+      consume_corporate_code: {
+        Args: { _code: string; _email: string }
+        Returns: Json
+      }
       get_my_sensitive_profile: {
         Args: never
         Returns: {
@@ -1761,6 +1883,18 @@ export type Database = {
           id: string
           similarity: number
         }[]
+      }
+      nickname_to_email: { Args: { _nickname: string }; Returns: string }
+      verify_student_roster: {
+        Args: {
+          _faculty: string
+          _full_name: string
+          _program: string
+          _student_id: string
+          _tribe_id: string
+          _year: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

@@ -25,6 +25,7 @@ import { useBackButton } from "@/hooks/useBackButton";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useRetentionReminder } from "@/hooks/useRetentionReminder";
 import Auth from "./pages/Auth";
+import Portal from "./pages/Portal";
 import SocietyFeed from "./pages/SocietyFeed";
 import Gatekeeper from "./pages/Gatekeeper";
 import Market from "./pages/Market";
@@ -192,6 +193,14 @@ const AppRoutes = () => {
         element={
           <AuthRoute>
             <Auth />
+          </AuthRoute>
+        }
+      />
+      <Route
+        path="/portal"
+        element={
+          <AuthRoute>
+            <Portal />
           </AuthRoute>
         }
       />
