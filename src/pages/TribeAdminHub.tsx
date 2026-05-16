@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
+import RosterUploader from '@/components/tribe-admin/RosterUploader';
 
 interface TribeMember {
   id: string;
@@ -390,24 +391,32 @@ const TribeAdminHub = () => {
       {/* Tabs */}
       <div className="px-4">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full grid grid-cols-4 bg-muted/30">
-            <TabsTrigger value="members" className="gap-1 text-xs">
+          <TabsList className="w-full grid grid-cols-5 bg-muted/30">
+            <TabsTrigger value="members" className="gap-1 text-[10px]">
               <Users className="w-3.5 h-3.5" />
               Members
             </TabsTrigger>
-            <TabsTrigger value="moderation" className="gap-1 text-xs">
+            <TabsTrigger value="roster" className="gap-1 text-[10px]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Roster
+            </TabsTrigger>
+            <TabsTrigger value="moderation" className="gap-1 text-[10px]">
               <Flag className="w-3.5 h-3.5" />
-              Moderation
+              Mod
             </TabsTrigger>
-            <TabsTrigger value="broadcast" className="gap-1 text-xs">
+            <TabsTrigger value="broadcast" className="gap-1 text-[10px]">
               <Pin className="w-3.5 h-3.5" />
-              Broadcast
+              Cast
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="gap-1 text-xs">
+            <TabsTrigger value="analytics" className="gap-1 text-[10px]">
               <BarChart3 className="w-3.5 h-3.5" />
-              Analytics
+              Stats
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="roster" className="mt-4">
+            <RosterUploader tribeId={tribe?.id ?? null} tribeName={tribe?.name ?? targetTribe ?? null} />
+          </TabsContent>
 
           {/* Members Tab */}
           <TabsContent value="members" className="mt-4 space-y-3">
