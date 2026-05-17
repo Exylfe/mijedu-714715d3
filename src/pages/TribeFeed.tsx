@@ -63,7 +63,7 @@ const TribeFeed = () => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
   const [tribeMemberCount, setTribeMemberCount] = useState<number | null>(null);
-  const PAGE_SIZE = 20;
+  const PAGE_SIZE = 15;
 
   const userTribe = profile?.tribe || '';
   

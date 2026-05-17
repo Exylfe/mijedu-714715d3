@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Upload, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -23,6 +25,23 @@ interface RosterRow {
 }
 
 const CHUNK = 500;
+const PAGE_SIZE = 15;
+
+interface Cursor { created_at: string; id: string }
+
+function normalizeRow(r: any, base: { tribe_id: string; faculty: string; program: string; year: string; uploaded_by?: string }) {
+  return {
+    tribe_id: base.tribe_id,
+    faculty: base.faculty,
+    program: base.program,
+    academic_year: base.year,
+    student_id_number: String(
+      r.student_id_number ?? r.student_id ?? r['Student ID'] ?? r.id ?? ''
+    ).trim(),
+    full_name: String(r.full_name ?? r.name ?? r['Full Name'] ?? r['Name'] ?? '').trim(),
+    uploaded_by: base.uploaded_by,
+  };
+}
 
 const RosterUploader = ({ tribeId, tribeName }: Props) => {
   const [faculty, setFaculty] = useState('');
@@ -30,62 +49,149 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
   const [year, setYear] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [rows, setRows] = useState<RosterRow[]>([]);
+  const [cursor, setCursor] = useState<Cursor | null>(null);
+  const [hasMore, setHasMore] = useState(true);
   const [loadingRows, setLoadingRows] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const load = async () => {
+  const fetchPage = useCallback(async (c: Cursor | null) => {
+    let q = supabase
+      .from('tribe_rosters' as any)
+      .select('id,faculty,program,academic_year,student_id_number,full_name,created_at')
+      .eq('tribe_id', tribeId!)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(PAGE_SIZE);
+    if (c) {
+      q = q.or(`created_at.lt.${c.created_at},and(created_at.eq.${c.created_at},id.lt.${c.id})`);
+    }
+    const { data } = await q;
+    return (data as any as RosterRow[]) || [];
+  }, [tribeId]);
+
+  const load = useCallback(async () => {
     if (!tribeId) return;
     setLoadingRows(true);
-    const { data } = await supabase
-      .from('tribe_rosters' as any)
-      .select('*')
-      .eq('tribe_id', tribeId)
-      .order('created_at', { ascending: false })
-      .limit(50);
-    setRows((data as any) || []);
+    const page = await fetchPage(null);
+    setRows(page);
+    setCursor(page.length ? { created_at: page[page.length - 1].created_at, id: page[page.length - 1].id } : null);
+    setHasMore(page.length === PAGE_SIZE);
     setLoadingRows(false);
-  };
+  }, [tribeId, fetchPage]);
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tribeId]);
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || !cursor) return;
+    setLoadingMore(true);
+    const page = await fetchPage(cursor);
+    setRows(r => [...r, ...page]);
+    setCursor(page.length ? { created_at: page[page.length - 1].created_at, id: page[page.length - 1].id } : cursor);
+    setHasMore(page.length === PAGE_SIZE);
+    setLoadingMore(false);
+  }, [fetchPage, cursor, hasMore, loadingMore]);
+
+  useEffect(() => { load(); }, [load]);
+
+  /**
+   * Stream-parse the file row-by-row to keep memory flat.
+   * - CSV: PapaParse `step` callback (true streaming, never builds full array).
+   * - XLSX: dense sheet + iterator (xlsx doesn't expose a true streaming reader in-browser,
+   *   but `dense:true` keeps internal memory minimal and we never .stringify the workbook).
+   * Records are flushed in chunks of CHUNK as they accumulate.
+   */
+  const streamParseAndInsert = async (
+    file: File,
+    base: { tribe_id: string; faculty: string; program: string; year: string; uploaded_by?: string }
+  ): Promise<{ inserted: number; total: number }> => {
+    const buffer: ReturnType<typeof normalizeRow>[] = [];
+    let inserted = 0;
+    let total = 0;
+
+    const flush = async () => {
+      if (!buffer.length) return;
+      const batch = buffer.splice(0, buffer.length);
+      const { error, count } = await supabase
+        .from('tribe_rosters' as any)
+        .upsert(batch, { onConflict: 'tribe_id,student_id_number', ignoreDuplicates: true, count: 'exact' });
+      if (error) throw error;
+      inserted += count ?? 0;
+      setProgress(total === 0 ? 0 : Math.min(99, Math.round((inserted / total) * 100)));
+      // yield to the UI thread between chunks
+      await new Promise<void>((r) => (typeof requestIdleCallback === 'function'
+        ? requestIdleCallback(() => r())
+        : setTimeout(r, 0)));
+    };
+
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    if (ext === 'csv' || file.type === 'text/csv') {
+      await new Promise<void>((resolve, reject) => {
+        Papa.parse<any>(file, {
+          header: true,
+          skipEmptyLines: true,
+          worker: false,
+          chunkSize: 64 * 1024,
+          step: async (result, parser) => {
+            const rec = normalizeRow(result.data, base);
+            if (rec.student_id_number && rec.full_name) {
+              buffer.push(rec);
+              total += 1;
+            }
+            if (buffer.length >= CHUNK) {
+              parser.pause();
+              try { await flush(); parser.resume(); } catch (e) { reject(e as any); parser.abort(); }
+            }
+          },
+          complete: async () => { try { await flush(); resolve(); } catch (e) { reject(e as any); } },
+          error: (e) => reject(e),
+        });
+      });
+    } else {
+      // XLSX path: read once with dense:true; iterate rows without materializing the full JSON array twice.
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array', dense: true });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const json: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      for (let i = 0; i < json.length; i++) {
+        const rec = normalizeRow(json[i], base);
+        if (rec.student_id_number && rec.full_name) {
+          buffer.push(rec);
+          total += 1;
+        }
+        if (buffer.length >= CHUNK) await flush();
+      }
+      await flush();
+      // Help GC
+      (json as any).length = 0;
+    }
+
+    setProgress(100);
+    return { inserted, total };
+  };
 
   const publish = async () => {
     if (!tribeId) { toast.error('No tribe assigned to your admin account'); return; }
     if (!faculty.trim() || !program.trim() || !year.trim()) { toast.error('Faculty, Program and Year are required'); return; }
     if (!file) { toast.error('Choose a .csv or .xlsx file'); return; }
     setUploading(true);
+    setProgress(0);
     try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const json: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-      const records = json.map((r) => ({
+      const user = (await supabase.auth.getUser()).data.user;
+      const { inserted, total } = await streamParseAndInsert(file, {
         tribe_id: tribeId,
         faculty: faculty.trim(),
         program: program.trim(),
-        academic_year: year.trim(),
-        student_id_number: String(r.student_id_number ?? r.student_id ?? r['Student ID'] ?? r.id ?? '').trim(),
-        full_name: String(r.full_name ?? r.name ?? r['Full Name'] ?? r['Name'] ?? '').trim(),
-      })).filter(r => r.student_id_number && r.full_name);
-
-      if (!records.length) { toast.error('No valid rows. Expected columns: student_id_number, full_name'); setUploading(false); return; }
-
-      const user = (await supabase.auth.getUser()).data.user;
-      let inserted = 0;
-      for (let i = 0; i < records.length; i += CHUNK) {
-        const batch = records.slice(i, i + CHUNK).map(r => ({ ...r, uploaded_by: user?.id }));
-        const { error, count } = await supabase
-          .from('tribe_rosters' as any)
-          .upsert(batch, { onConflict: 'tribe_id,student_id_number', ignoreDuplicates: true, count: 'exact' });
-        if (error) throw error;
-        inserted += count ?? 0;
-      }
-      toast.success(`Published ${inserted} / ${records.length} rows to Tribe Gate`);
+        year: year.trim(),
+        uploaded_by: user?.id,
+      });
+      if (!total) { toast.error('No valid rows. Expected columns: student_id_number, full_name'); return; }
+      toast.success(`Published ${inserted} / ${total} rows to Tribe Gate`);
       setFile(null);
       load();
     } catch (err: any) {
       toast.error(err.message || 'Upload failed');
-    } finally { setUploading(false); }
+    } finally { setUploading(false); setProgress(0); }
   };
 
   const deleteRow = async (id: string) => {
@@ -103,7 +209,7 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
         </CardTitle>
         <p className="text-xs text-muted-foreground">
           Upload approved students for <span className="font-medium text-foreground">{tribeName ?? 'your tribe'}</span>.
-          Sign-ups are blocked unless all 5 fields match.
+          Sign-ups are verified against Student ID, Full Name and Program.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -124,6 +230,8 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
           <span className="text-xs text-muted-foreground">Required columns: student_id_number, full_name</span>
         </button>
 
+        {uploading && <Progress value={progress} className="h-1.5" />}
+
         <Button onClick={publish} disabled={uploading || !file} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
           {uploading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
           Publish to Tribe Gate
@@ -132,7 +240,7 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
         <div>
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-semibold">Recent roster entries</h3>
-            <Badge variant="outline">{rows.length}</Badge>
+            <Badge variant="outline">{rows.length}{hasMore ? '+' : ''}</Badge>
           </div>
           {loadingRows ? (
             <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
@@ -151,6 +259,11 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
                   </Button>
                 </div>
               ))}
+              {hasMore && (
+                <Button variant="ghost" size="sm" className="w-full" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Load more'}
+                </Button>
+              )}
             </div>
           )}
         </div>
