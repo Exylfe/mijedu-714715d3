@@ -60,6 +60,9 @@ import ShopOffice from "./pages/ShopOffice";
 import TribePending from "./pages/TribePending";
 import PostManagement from "./pages/PostManagement";
 import SupportChat from "./pages/SupportChat";
+import QueueDashboard from "./pages/QueueDashboard";
+import { useEffect } from "react";
+import { purgeExpired } from "@/lib/swrCache";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -86,6 +89,7 @@ const RootRedirect = () => {
 
   if (!user) return <Navigate to="/auth" replace />;
   if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
+  if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
   // If no tribe or not verified, go to pending
   if (!profile?.tribe_id || !profile?.is_verified) return <Navigate to="/pending" replace />;
   return <Navigate to="/feed" replace />;
@@ -105,6 +109,11 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (!user) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Queued users are blocked from main app
+  if (!isSuperAdmin && (profile as any)?.status === 'queued') {
+    return <Navigate to="/queue" replace />;
   }
 
   // Super admins bypass verification
@@ -129,6 +138,7 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (user) {
     if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
+    if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
     if (!profile?.tribe_id || !profile?.is_verified) return <Navigate to="/pending" replace />;
     return <Navigate to="/feed" replace />;
   }
@@ -213,6 +223,7 @@ const AppRoutes = () => {
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="/pending" element={<TribePending />} />
+      <Route path="/queue" element={<QueueDashboard />} />
       <Route path="/gatekeeper" element={<AdminRoute><Gatekeeper /></AdminRoute>} />
       <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
       <Route path="/room/:roomId" element={<ProtectedRoute><RoomChat /></ProtectedRoute>} />
@@ -307,7 +318,9 @@ const AppRoutes = () => {
   );
 };
 
-const App = () => (
+const App = () => {
+  useEffect(() => { purgeExpired(); }, []);
+  return (
   <ErrorBoundary>
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="mijedu-theme">
       <QueryClientProvider client={queryClient}>
@@ -335,6 +348,7 @@ const App = () => (
       </QueryClientProvider>
     </ThemeProvider>
   </ErrorBoundary>
-);
+  );
+};
 
 export default App;
