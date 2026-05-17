@@ -1,114 +1,119 @@
-## Goal
-Add a new `/portal` onboarding experience on top of the existing Supabase auth, without breaking `/auth`, Gatekeeper, or TribeAdminHub. Three tabs: Student, Brand, Media Hub. Students log in by nickname; corporates log in by email + one-time 6-char code on first signup. Tribe Admins get a roster uploader that powers the student whitelist check.
+## Overview
 
-## 1. Database (one migration)
+Four cross-cutting upgrades to MIJEDU: memory-safe lists/files, local SWR caching, signup queue/capacity system, and relaxed 3-field whitelist matching.
 
-New tables (RLS on, all in `public`):
+---
 
-- `tribe_rosters` — master student whitelist
-  - `tribe_id uuid`, `faculty text`, `program text`, `academic_year text`, `student_id_number text`, `full_name text`, `uploaded_by uuid`, `created_at`
-  - unique `(tribe_id, lower(student_id_number))`
-  - RLS: select/insert/delete only by `is_admin(auth.uid())` AND (super_admin OR same-tribe admin). No public read.
-- `corporate_whitelist` — bulk-uploaded corporate codes
-  - `email citext`, `code char(6)`, `company_name text`, `portal text check in ('brand','media')`, `is_used bool default false`, `used_by uuid`, `used_at`, `uploaded_by uuid`, `created_at`
-  - unique `(lower(email), code)`
-  - RLS: insert/select/delete only by super_admin; authenticated users may run the `consume_corporate_code` RPC (below) — no direct select.
-- Extend `profiles`: add `student_id_number text`, `full_name text`, `faculty text`, `program text`, `academic_year text`, `portal_type text check in ('student','brand','media') default 'student'`, `student_id_card_url text`.
-- Extend `tribes`: nothing new (already has name/type).
+## A. Memory-Optimized Data & File Fetching
 
-New SECURITY DEFINER functions:
+**Pagination (15 items/batch)**
+- Reuse existing `useCursorPagination` hook (pageSize = 15) across:
+  - Bwalo Market (`src/pages/Market.tsx`, `FeaturedPartnerProducts`)
+  - Tribe Feeds (`SocietyFeed.tsx`, `TribeFeed.tsx`, `Explore.tsx`)
+  - Roster logs (`RosterUploader.tsx` preview/history)
+- Replace any `.select('*')` without `.range()` with `.range(from, from+14)` ordered by `created_at desc, id desc`.
+- Infinite scroll via `IntersectionObserver` sentinel that calls `loadMore()`.
 
-- `verify_student_roster(_tribe_id uuid, _faculty text, _program text, _year text, _student_id text, _full_name text) returns boolean` — case-insensitive trimmed match across all 5 fields.
-- `consume_corporate_code(_email text, _code text) returns jsonb` — atomically marks a whitelist row used by `auth.uid()`, returns `{ok, company_name, portal}` or `{ok:false, reason}`.
-- `nickname_to_email(_nickname text) returns text` — returns the auth email for a profile whose `nickname = _nickname` (case-insensitive). SECURITY DEFINER, returns null if not found.
-- Add unique case-insensitive index on `profiles(lower(nickname))`.
+**DOM Virtualization**
+- Add `@tanstack/react-virtual` (~5KB) — already React-Query-friendly.
+- Wrap long lists (feed, market grid, roster table) in a `VirtualList` component that unmounts off-screen rows.
+- Keep estimated row heights; preserve current Tailwind styling.
 
-Storage: new private bucket `student-ids` with RLS — users can insert/select only files under `auth.uid()/…`; admins (`is_admin`) can select all.
+**File Streaming**
+- Add `papaparse` with `step:` callback for CSV (RosterUploader, CorporateWhitelist).
+- For XLSX: use `xlsx` `read(..., { dense: true })` + row iterator; never store full sheet in state. Process in 500-row chunks with `requestIdleCallback`.
+- Inserts batched at 500 rows via `supabase.from(...).insert(chunk)`; UI shows progress.
+- Media uploads continue to use Supabase Storage URLs only — never base64 in state.
 
-## 2. New route: `/portal`
+---
 
-Public route added to `App.tsx`, mounted alongside `/auth`. Mobile-first, max-w-md, Sora font, purple/pink gradient — matches existing Auth branding. Large Mijedu logo, then a segmented control: 🎓 Student · 🏢 Brand · 📻 Media Hub. Each tab toggles Sign In / Sign Up.
+## B. SWR Local Cache (IndexedDB)
 
-### Student tab
-- **Sign In**: Nickname + Password.
-  1. Client calls a tiny edge function `nickname-login` with `{nickname, password}`.
-  2. Function uses `nickname_to_email` (service role) → email, then `signInWithPassword` server-side, returns the session JSON.
-  3. Client calls `supabase.auth.setSession(...)` with the returned tokens.
-- **Sign Up**: Tribe (dropdown, realtime-subscribed to `tribes` where `is_visible=true`), Faculty, Program, Year, Student ID, Full Name, Nickname, Email (required for recovery), Password, Student ID photo (camera input `<input type="file" accept="image/*" capture="environment">`).
-  1. Pre-check uniqueness of nickname.
-  2. Call `verify_student_roster` RPC → must return true; otherwise show "We couldn't match you to your tribe's roster" and abort.
-  3. `supabase.auth.signUp({ email, password, options: { data: { nickname, tribe, tribe_type:'college' }}})`.
-  4. After signup, upload photo to `student-ids/{user_id}/id-card.jpg`.
-  5. Update `profiles` with the 5 verified fields, `student_id_card_url`, `portal_type='student'`, and `is_verified=true` (whitelist hit ⇒ auto-verified). Existing `handle_new_user` trigger already inserts profile + role.
+- Add `idb-keyval` (tiny) for IndexedDB access.
+- New util `src/lib/swrCache.ts`:
+  - `getCached<T>(key)`, `setCached(key, data)`, stores `{data, ts}`.
+  - Hook `useSWR<T>(key, fetcher)`:
+    1. Sync-read cache → instant render.
+    2. Fire fetcher in background → update state + cache.
+  - TTL = 48h; on read, if `Date.now()-ts > 48h` → delete + skip stale return.
+  - Background purge on app mount: iterate keys, drop expired.
+- Apply to:
+  - `profile:{userId}` (AuthContext.fetchProfile)
+  - `feed:tribe:{tribeId}:p0` (first page only)
+  - `market:p0`
+- Images: store only the public URL string (already the case); never read as blob/base64.
 
-### Brand & Media tabs (shared component, `portal` prop)
-- **Sign Up** (first time): Corporate Email, Password, Company Name, 6-char code.
-  1. `supabase.auth.signUp({ email, password, options:{ data:{ company_name, portal_type }}})`.
-  2. Call `consume_corporate_code(email, code)` RPC; if `ok:false`, delete the auth user (edge function `revoke-signup`) and show error.
-  3. On success, update profile: `brand_name=company_name`, `portal_type='brand'|'media'`, `is_verified=true`. Insert `user_roles` row with `vip_brand`.
-  4. Optionally insert into `brands` table for the Brand portal.
-- **Sign In**: Email + Password only (standard `signInWithPassword`); no code re-entry — enforced because their `corporate_whitelist.is_used=true` and their profile already has `portal_type` set.
+---
 
-## 3. Super Admin additions (Gatekeeper)
+## C. Waiting Queue & Capacity Limiter
 
-- New Gatekeeper section **Corporate Whitelist** (`src/components/gatekeeper/CorporateWhitelistSection.tsx`):
-  - Upload CSV/XLSX with columns `email,code,company_name,portal` (xlsx parsed with `xlsx` lib already-eligible to add).
-  - Table of rows with used/unused state, delete action.
-- **Tribe Creator** already exists in `TribeGrid`; the Student tab dropdown subscribes to `tribes` via realtime so newly created tribes appear instantly.
-- **Provision Tribe Admin**: already exists via `CreateAccountModal` / `MakeAdminModal`; no change.
+**Migration**
+```sql
+ALTER TABLE profiles
+  ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'active',  -- 'active' | 'queued'
+  ADD COLUMN IF NOT EXISTS queue_position int;
 
-## 4. Tribe Admin Dashboard additions
+CREATE TABLE tribe_settings (
+  tribe_id uuid PRIMARY KEY REFERENCES tribes(id) ON DELETE CASCADE,
+  max_capacity int NOT NULL DEFAULT 1000,
+  current_active_count int NOT NULL DEFAULT 0,
+  updated_at timestamptz DEFAULT now()
+);
+-- RLS: select=true, insert/update=is_super_admin
+```
 
-In `src/pages/TribeAdminHub.tsx`, add **Roster Uploader** card:
-- Inputs: Faculty, Program, Academic Year.
-- Drop zone for `.csv` / `.xlsx`. Parse in browser with `xlsx` (`SheetJS`). Expect columns `student_id_number, full_name` (extras ignored).
-- "Publish to Tribe Gate" button: stamps each row with the admin's `tribe_id` + the 3 typed fields, then bulk `insert` into `tribe_rosters` (chunked 500/batch, `onConflict: 'tribe_id,student_id_number'` ignored).
-- Toast: imported X, skipped Y duplicates.
-- Sub-table below: recent uploads filtered by admin's tribe.
+- `enroll_student(_tribe_id uuid)` SECURITY DEFINER RPC:
+  - Locks `tribe_settings` row, compares counts, either increments + sets `active`, or assigns `queue_position = (max queue) + 1` and `queued`.
+  - Returns `{status, queue_position}`.
+- `promote_queue(_tribe_id)` admin RPC for when capacity is raised — promotes lowest queue_position to active.
+- Trigger on `tribe_settings.max_capacity` update auto-promotes eligible queued users.
 
-## 5. Edge functions
+**Frontend**
+- `StudentTab.tsx`: after `verify_student_roster` succeeds → call `enroll_student` post-signup.
+- New `src/pages/QueueDashboard.tsx`:
+  - Card showing "You are #N in line for {tribe.name}".
+  - Realtime channel on `profiles` filtered to `user_id=eq.{id}` — when `status` flips to `active`, redirect to `/feed`.
+- `App.tsx` route guard: if `profile.status === 'queued'`, force route `/queue` and block `/market`, `/feed`, etc.
 
-- `nickname-login` — input `{nickname,password}`, returns `{access_token, refresh_token, user}` or 401. Uses service role for the email lookup, then a normal signInWithPassword call.
-- `revoke-signup` — input `{user_id}`, deletes an auth user when corporate code validation fails post-signup. Service role.
+---
 
-Both: CORS headers, Zod validation, `verify_jwt = false` (nickname-login) / `verify_jwt = true` (revoke-signup callable only by the user themselves for their own id).
+## D. Relaxed 3-Field Whitelist
 
-## 6. Routing & integration
+**Migration — replace `verify_student_roster`:**
+```sql
+CREATE OR REPLACE FUNCTION verify_student_roster_v2(
+  _tribe_id uuid, _student_id text, _full_name text, _program text
+) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM tribe_rosters
+    WHERE tribe_id = _tribe_id
+      AND lower(trim(student_id_number)) = lower(trim(_student_id))
+      AND (
+            lower(trim(full_name)) ILIKE '%'||lower(trim(_full_name))||'%'
+         OR lower(trim(_full_name)) ILIKE '%'||lower(trim(full_name))||'%'
+      )
+      AND (
+            lower(trim(program)) ILIKE '%'||lower(trim(_program))||'%'
+         OR lower(trim(_program)) ILIKE '%'||lower(trim(program))||'%'
+      )
+  );
+$$;
+```
 
-- Add `<Route path="/portal" element={<Portal/>} />` in `App.tsx`.
-- Link from existing `/auth` "Use the new MIJEDU portal" and from `Index.tsx` hero "Sign in".
-- After successful auth in `/portal`, redirect by `portal_type`:
-  - student → `/feed`
-  - brand → `/brand-hub`
-  - media → `/feed` (until a media dashboard exists; flagged as TODO).
+- `StudentTab.tsx`: collapse signup form to 3 required fields (ID, Full Name, Program). Faculty/Year become optional metadata stored on profile but not validated.
+- On failure: inline alert `"Academic credential mismatch. Please double-check your Student ID, Full Name, or Program configuration against your official university profile."`
 
-## 7. Files
+**Note on "unclaimed slot":** roster rows don't currently track claimed state. Add `claimed_by uuid` + `claimed_at` to `tribe_rosters`; verify_student_roster_v2 requires `claimed_by IS NULL`, then `claim_roster_slot()` RPC marks it claimed atomically during enroll.
 
-**New**
-- `src/pages/Portal.tsx`
-- `src/components/portal/StudentTab.tsx`
-- `src/components/portal/CorporateTab.tsx` (used by Brand + Media)
-- `src/components/portal/PortalTabs.tsx`
-- `src/components/portal/StudentIdCapture.tsx`
-- `src/components/gatekeeper/CorporateWhitelistSection.tsx`
-- `src/components/tribe-admin/RosterUploader.tsx`
-- `supabase/functions/nickname-login/index.ts`
-- `supabase/functions/revoke-signup/index.ts`
-- `supabase/migrations/<ts>_portal_onboarding.sql`
+---
 
-**Edited**
-- `src/App.tsx` (+ `/portal` route)
-- `src/pages/TribeAdminHub.tsx` (mount RosterUploader)
-- `src/pages/Gatekeeper.tsx` + `GatekeeperSidebar.tsx` (mount Corporate Whitelist)
-- `src/pages/Auth.tsx` (small banner linking to `/portal`)
-- `package.json` (+ `xlsx`)
+## Files
 
-## 8. Out of scope
-- Replacing the existing `/auth` page.
-- Building a full Media Hub dashboard (post-login redirect noted as TODO).
-- Email confirmation flow changes (assumes Supabase email confirmations remain as currently configured).
+**New:** `src/lib/swrCache.ts`, `src/hooks/useSWR.ts`, `src/components/VirtualList.tsx`, `src/pages/QueueDashboard.tsx`, one migration.
 
-## 9. Risks / open items
-- `signInWithPassword` inside an edge function: confirmed supported by `@supabase/supabase-js@2` server-side. If it ever changes, fall back to GoTrew admin API + custom JWT mint.
-- CSV/XLSX rosters can be large — parsing is client-side and inserts are chunked; 10k+ rows may need a future server-side ingest.
-- Auto-verifying corporate accounts after code consumption is intentional; super admin can still revoke via Gatekeeper.
+**Edited:** `Market.tsx`, `SocietyFeed.tsx`, `TribeFeed.tsx`, `Explore.tsx`, `RosterUploader.tsx`, `CorporateWhitelistSection.tsx`, `StudentTab.tsx`, `AuthContext.tsx`, `App.tsx`, `package.json` (+`@tanstack/react-virtual`, `idb-keyval`, `papaparse`).
+
+**Risks:** Virtualization can break sticky/measure-dependent layouts — will test on Market grid first. Queue promotion under heavy signup load relies on row-level locks; acceptable for current scale.
+
+**Out of scope:** Service-worker offline mode, image CDN transforms, server-side CSV ingest.
