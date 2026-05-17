@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { getCached, setCached } from '@/lib/swrCache';
 
 interface Profile {
   id: string;
@@ -10,6 +11,8 @@ interface Profile {
   tribe_id: string | null;
   tribe_type: 'college' | 'media';
   is_verified: boolean;
+  status?: 'active' | 'queued';
+  queue_position?: number | null;
   verification_code?: string;
   student_id_url?: string;
   academic_level?: string;
@@ -68,6 +71,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [adminTribe, setAdminTribe] = useState<string | null>(null);
 
   const fetchProfile = async (userId: string) => {
+    // SWR: hydrate instantly from cache, then refresh.
+    const cached = await getCached<Profile>(`profile:${userId}`);
+    if (cached) setProfile(cached);
+
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
@@ -76,7 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!error && data) {
       setProfile(data as Profile);
-    } else {
+      setCached(`profile:${userId}`, data as Profile);
+    } else if (!cached) {
       setProfile(null);
     }
   };

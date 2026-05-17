@@ -44,7 +44,7 @@ const ICON_MAP: Record<string, React.ComponentType<any>> = {
   Laptop, Home, Book, Shirt, Heart, UtensilsCrossed, Wrench, Pencil, Filter, Gamepad2, Dumbbell, BookOpen, Watch, Store,
 };
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 15;
 
 const Market = () => {
   usePageMeta({

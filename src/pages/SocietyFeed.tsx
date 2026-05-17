@@ -54,7 +54,7 @@ interface PromotedPost {
   brand_user_id: string | null;
 }
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 15;
 const FOLLOWING_MIN = 10;
 
 type FeedTab = 'following' | 'tribe' | 'brand';

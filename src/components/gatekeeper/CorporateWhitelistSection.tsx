@@ -40,27 +40,65 @@ const CorporateWhitelistSection = () => {
     e.target.value = '';
     if (!file) return;
     setUploading(true);
-    try {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const json: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-      const records = json.map((r) => ({
-        email: String(r.email ?? r.Email ?? '').trim(),
-        code: String(r.code ?? r.Code ?? '').trim().toUpperCase().slice(0, 6),
-        company_name: String(r.company_name ?? r.company ?? r.Company ?? r['Company Name'] ?? '').trim(),
-        portal: (String(r.portal ?? r.Portal ?? 'brand').toLowerCase() === 'media' ? 'media' : 'brand') as 'brand' | 'media',
-      })).filter((r) => r.email && r.code.length === 6 && r.company_name);
-
-      if (!records.length) { toast.error('No valid rows found. Expected columns: email, code, company_name, portal'); setUploading(false); return; }
-
+    const CHUNK = 500;
+    const flush = async (buffer: any[]): Promise<number> => {
+      if (!buffer.length) return 0;
       const user = (await supabase.auth.getUser()).data.user;
-      const payload = records.map((r) => ({ ...r, uploaded_by: user?.id }));
+      const payload = buffer.map((r) => ({ ...r, uploaded_by: user?.id }));
       const { error, count } = await supabase
         .from('corporate_whitelist' as any)
         .insert(payload, { count: 'exact' });
       if (error) throw error;
-      toast.success(`Imported ${count ?? records.length} codes`);
+      return count ?? buffer.length;
+    };
+    const normalize = (r: any) => ({
+      email: String(r.email ?? r.Email ?? '').trim(),
+      code: String(r.code ?? r.Code ?? '').trim().toUpperCase().slice(0, 6),
+      company_name: String(r.company_name ?? r.company ?? r.Company ?? r['Company Name'] ?? '').trim(),
+      portal: (String(r.portal ?? r.Portal ?? 'brand').toLowerCase() === 'media' ? 'media' : 'brand') as 'brand' | 'media',
+    });
+    const isValid = (r: ReturnType<typeof normalize>) => r.email && r.code.length === 6 && r.company_name;
+
+    try {
+      let inserted = 0; let total = 0;
+      const ext = file.name.split('.').pop()?.toLowerCase();
+      if (ext === 'csv' || file.type === 'text/csv') {
+        const Papa = (await import('papaparse')).default;
+        const buf: any[] = [];
+        await new Promise<void>((resolve, reject) => {
+          Papa.parse<any>(file, {
+            header: true, skipEmptyLines: true, chunkSize: 64 * 1024,
+            step: async (res, parser) => {
+              const rec = normalize(res.data);
+              if (isValid(rec)) { buf.push(rec); total += 1; }
+              if (buf.length >= CHUNK) {
+                parser.pause();
+                try { inserted += await flush(buf.splice(0, buf.length)); parser.resume(); }
+                catch (e) { reject(e as any); parser.abort(); }
+              }
+            },
+            complete: async () => { try { inserted += await flush(buf); resolve(); } catch (e) { reject(e as any); } },
+            error: (err) => reject(err),
+          });
+        });
+      } else {
+        const arr = await file.arrayBuffer();
+        const wb = XLSX.read(arr, { type: 'array', dense: true });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const json: any[] = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        const buf: any[] = [];
+        for (let i = 0; i < json.length; i++) {
+          const rec = normalize(json[i]);
+          if (!isValid(rec)) continue;
+          buf.push(rec); total += 1;
+          if (buf.length >= CHUNK) inserted += await flush(buf.splice(0, buf.length));
+        }
+        inserted += await flush(buf);
+        (json as any).length = 0;
+      }
+
+      if (!total) { toast.error('No valid rows found. Expected columns: email, code, company_name, portal'); return; }
+      toast.success(`Imported ${inserted} / ${total} codes`);
       load();
     } catch (err: any) {
       toast.error(err.message || 'Upload failed');

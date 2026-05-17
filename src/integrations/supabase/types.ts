@@ -1122,8 +1122,10 @@ export type Database = {
           portal_type: string | null
           program: string | null
           push_token: string | null
+          queue_position: number | null
           role: string | null
           social_links: Json | null
+          status: string
           student_id_card_url: string | null
           student_id_number: string | null
           student_id_url: string | null
@@ -1155,8 +1157,10 @@ export type Database = {
           portal_type?: string | null
           program?: string | null
           push_token?: string | null
+          queue_position?: number | null
           role?: string | null
           social_links?: Json | null
+          status?: string
           student_id_card_url?: string | null
           student_id_number?: string | null
           student_id_url?: string | null
@@ -1188,8 +1192,10 @@ export type Database = {
           portal_type?: string | null
           program?: string | null
           push_token?: string | null
+          queue_position?: number | null
           role?: string | null
           social_links?: Json | null
+          status?: string
           student_id_card_url?: string | null
           student_id_number?: string | null
           student_id_url?: string | null
@@ -1500,6 +1506,8 @@ export type Database = {
       tribe_rosters: {
         Row: {
           academic_year: string
+          claimed_at: string | null
+          claimed_by: string | null
           created_at: string
           faculty: string
           full_name: string
@@ -1511,6 +1519,8 @@ export type Database = {
         }
         Insert: {
           academic_year: string
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           faculty: string
           full_name: string
@@ -1522,6 +1532,8 @@ export type Database = {
         }
         Update: {
           academic_year?: string
+          claimed_at?: string | null
+          claimed_by?: string | null
           created_at?: string
           faculty?: string
           full_name?: string
@@ -1550,6 +1562,49 @@ export type Database = {
             foreignKeyName: "tribe_rosters_tribe_id_fkey"
             columns: ["tribe_id"]
             isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tribe_settings: {
+        Row: {
+          current_active_count: number
+          max_capacity: number
+          tribe_id: string
+          updated_at: string
+        }
+        Insert: {
+          current_active_count?: number
+          max_capacity?: number
+          tribe_id: string
+          updated_at?: string
+        }
+        Update: {
+          current_active_count?: number
+          max_capacity?: number
+          tribe_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tribe_settings_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: true
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tribe_settings_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: true
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tribe_settings_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: true
             referencedRelation: "tribes"
             referencedColumns: ["id"]
           },
@@ -1840,6 +1895,10 @@ export type Database = {
         Args: { _code: string; _email: string }
         Returns: Json
       }
+      enroll_student: {
+        Args: { _roster_id: string; _tribe_id: string }
+        Returns: Json
+      }
       get_my_sensitive_profile: {
         Args: never
         Returns: {
@@ -1885,6 +1944,7 @@ export type Database = {
         }[]
       }
       nickname_to_email: { Args: { _nickname: string }; Returns: string }
+      promote_queue: { Args: { _tribe_id: string }; Returns: number }
       verify_student_roster: {
         Args: {
           _faculty: string
@@ -1895,6 +1955,15 @@ export type Database = {
           _year: string
         }
         Returns: boolean
+      }
+      verify_student_roster_v2: {
+        Args: {
+          _full_name: string
+          _program: string
+          _student_id: string
+          _tribe_id: string
+        }
+        Returns: string
       }
     }
     Enums: {
