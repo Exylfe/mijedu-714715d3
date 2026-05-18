@@ -19,7 +19,9 @@ import {
   Bug,
   MessageSquareText,
   MessageCircle,
-  ShieldCheck
+  ShieldCheck,
+  KeyRound,
+  ScanSearch
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
@@ -89,6 +91,9 @@ const GatekeeperSidebar = ({
       label: 'Support Inbox',
       icon: MessageCircle,
     },
+    // ID Gatekeeper — available to both super_admin and tribe_admin (RLS-scoped)
+    { id: 'format-masks', label: 'Format Masks', icon: KeyRound },
+    { id: 'id-lookup', label: 'ID Lookup', icon: ScanSearch },
     // === SUPER ADMIN ONLY sections below ===
     ...(isSuperAdmin ? [
       { id: 'tribes', label: 'Tribe Management', icon: Building2 },

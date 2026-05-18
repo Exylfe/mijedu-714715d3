@@ -199,6 +199,52 @@ export type Database = {
         }
         Relationships: []
       }
+      college_formats: {
+        Row: {
+          college_id: string
+          created_at: string
+          created_by: string | null
+          format_mask: string
+          id: string
+        }
+        Insert: {
+          college_id: string
+          created_at?: string
+          created_by?: string | null
+          format_mask: string
+          id?: string
+        }
+        Update: {
+          college_id?: string
+          created_at?: string
+          created_by?: string | null
+          format_mask?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "college_formats_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "college_formats_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "college_formats_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       corporate_whitelist: {
         Row: {
           code: string
@@ -1138,6 +1184,7 @@ export type Database = {
           verification_code: string | null
           website_url: string | null
           whatsapp_number: string | null
+          year_of_study: number | null
         }
         Insert: {
           academic_level?: string | null
@@ -1173,6 +1220,7 @@ export type Database = {
           verification_code?: string | null
           website_url?: string | null
           whatsapp_number?: string | null
+          year_of_study?: number | null
         }
         Update: {
           academic_level?: string | null
@@ -1208,6 +1256,7 @@ export type Database = {
           verification_code?: string | null
           website_url?: string | null
           whatsapp_number?: string | null
+          year_of_study?: number | null
         }
         Relationships: [
           {
@@ -1883,6 +1932,22 @@ export type Database = {
       }
     }
     Functions: {
+      admin_lookup_student_id: {
+        Args: { _student_id: string }
+        Returns: {
+          avatar_url: string
+          email: string
+          full_name: string
+          is_verified: boolean
+          nickname: string
+          status: string
+          student_id_number: string
+          tribe: string
+          tribe_id: string
+          user_id: string
+          year_of_study: number
+        }[]
+      }
       award_points: {
         Args: { _points: number; _reason: string; _user_id: string }
         Returns: undefined
@@ -1945,6 +2010,10 @@ export type Database = {
       }
       nickname_to_email: { Args: { _nickname: string }; Returns: string }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
+      validate_id_against_masks: {
+        Args: { _student_id: string; _tribe_id: string }
+        Returns: boolean
+      }
       verify_student_roster: {
         Args: {
           _faculty: string

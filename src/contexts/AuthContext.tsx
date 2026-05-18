@@ -13,6 +13,9 @@ interface Profile {
   is_verified: boolean;
   status?: 'active' | 'queued';
   queue_position?: number | null;
+  year_of_study?: number | null;
+  student_id_number?: string | null;
+  portal_type?: string | null;
   verification_code?: string;
   student_id_url?: string;
   academic_level?: string;

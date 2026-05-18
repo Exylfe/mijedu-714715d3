@@ -25,6 +25,8 @@ import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
 import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
 import VerifiedEntitiesSection from '@/components/gatekeeper/VerifiedEntitiesSection';
 import CorporateWhitelistSection from '@/components/gatekeeper/CorporateWhitelistSection';
+import FormatMaskSection from '@/components/gatekeeper/FormatMaskSection';
+import StudentIdLookup from '@/components/gatekeeper/StudentIdLookup';
 
 interface Member {
   id: string;
@@ -292,6 +294,10 @@ const Gatekeeper = () => {
         return isSuperAdmin ? <VerifiedEntitiesSection /> : null;
       case 'corporate-whitelist':
         return isSuperAdmin ? <CorporateWhitelistSection /> : null;
+      case 'format-masks':
+        return <FormatMaskSection />;
+      case 'id-lookup':
+        return <StudentIdLookup />;
       case 'brand-centre':
         return isSuperAdmin ? <BrandCentreSection /> : null;
       case 'ads':

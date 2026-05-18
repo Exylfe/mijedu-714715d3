@@ -64,7 +64,14 @@
     --sidebar-accent-foreground: 270 91% 45%;
     --sidebar-border: 220 10% 90%;
     --sidebar-ring: 270 91% 65%;
+
+    /* Year-tier accent colors (HSL) */
+    --tier-y1: 210 100% 55%;   /* Freshman — electric blue */
+    --tier-y2: 225 70% 28%;    /* Sophomore — midnight navy */
+    --tier-y3: 270 80% 60%;    /* Junior — violet */
+    --tier-y4: 42 95% 55%;     /* Senior — gold */
   }
+
 
   .dark {
     --background: 230 20% 8%;

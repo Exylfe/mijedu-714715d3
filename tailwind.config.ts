@@ -57,6 +57,13 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        tier: {
+          y1: "hsl(var(--tier-y1))",
+          y2: "hsl(var(--tier-y2))",
+          y3: "hsl(var(--tier-y3))",
+          y4: "hsl(var(--tier-y4))",
+        },
+
       },
       borderRadius: {
         lg: "var(--radius)",
