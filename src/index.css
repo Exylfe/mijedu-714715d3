@@ -70,6 +70,10 @@
     --tier-y2: 225 70% 28%;    /* Sophomore — midnight navy */
     --tier-y3: 270 80% 60%;    /* Junior — violet */
     --tier-y4: 42 95% 55%;     /* Senior — gold */
+
+    /* Spec brand accents */
+    --brand-orange: 14 100% 57%;   /* #FF5722 */
+    --accent-info: 207 89% 54%;    /* #2196F3 */
   }
 
 
