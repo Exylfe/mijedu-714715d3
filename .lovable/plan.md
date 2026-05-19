@@ -1,101 +1,70 @@
-# Adaptive Gatekeeper & Admin Management Upgrade
+## 1. Global Menu Polish — Two-Line Wrapping
 
-Replace the legacy 5-field roster whitelist with a dynamic **format-mask** signup engine, add year-based profile theming, and ship a secure admin panel for mask CRUD + reverse ID lookup.
+Apply a shared text-wrap rule wherever long college/tribe names crowd siblings (Index tribe directory, Gatekeeper sidebar, TribeGrid, MembersSection cards, Settings/Portal tabs, BrandHub headers).
 
-## 1. Database (single migration)
+- Add utility class `.menu-label` in `index.css`: `whitespace-normal break-words line-clamp-2 leading-tight`.
+- For grid-style menus, switch to `grid grid-cols-2 gap-3 p-4` with cards:
+`bg-card rounded-xl border border-border shadow-sm p-4 flex flex-col items-center justify-center text-center active:scale-95 transition-transform min-h-[96px]`.
+- Icons centered above labels, using design tokens (no hardcoded `#2196F3` — map to `--accent-info` token added in `index.css`).
+- Touch targets ≥ 44px; preserve existing semantic tokens (no raw `bg-white` / `text-gray-800`).
 
-**New table: `college_formats`**
-- `id uuid pk`, `college_id uuid` (references `tribes.id`), `format_mask text`, `created_by uuid`, `created_at`
-- Unique `(college_id, format_mask)`
-- RLS:
-  - SELECT: authenticated (needed at signup to fetch masks for chosen tribe)
-  - INSERT/UPDATE/DELETE: `is_super_admin(auth.uid())` OR (`is_admin(auth.uid())` AND admin's `profiles.tribe_id = college_id`)
+**Files:** `src/index.css`, `tailwind.config.ts`, `src/pages/Index.tsx`, `src/components/TribeCard.tsx`, `src/components/gatekeeper/GatekeeperSidebar.tsx`, `src/components/gatekeeper/TribeGrid.tsx`, `src/components/gatekeeper/MemberCard.tsx`, `src/pages/Settings.tsx`, `src/pages/Portal.tsx`, `src/components/portal/PortalTabs.tsx`.
 
-**`profiles` changes**
-- Add `year_of_study int` (1–4, 4 = "4+")
-- Add unique partial index `(student_id_number, tribe_id) WHERE student_id_number IS NOT NULL AND status <> 'revoked'` to enforce "one active ID per college"
+## 2. Gatekeeper Signup — Add Brand Email-Domain Rule
 
-**RLS hardening on `profiles.student_id_number`**
-- Drop the public `profiles_select_public` policy and split it: create a SECURITY DEFINER view `public.profiles_public` exposing every column EXCEPT `student_id_number`, `whatsapp_number`, `verification_code`, `student_id_url`, `push_token`. App code reads from the view for public lookups.
-- Keep `profiles_select_own` so the owner sees their own ID.
-- Add `profiles_select_admin_id`: admins/super admins can read full row when same tribe (tribe_admin) or any (super_admin).
+Keep the existing student ID Format Mask flow untouched. Add optional **required email domain** for brands.
 
-**New functions**
-- `validate_id_against_masks(_tribe_id uuid, _student_id text) returns boolean` — fetches masks, converts `X/x → [A-Za-z]`, `# → \d`, escapes the rest, returns true if any matches.
-- `admin_lookup_student_id(_student_id text) returns table(...)` — SECURITY DEFINER; super_admin sees all, tribe_admin scoped to own `tribe_id`; returns nickname, full_name, email (joined from auth.users), year_of_study, student_id_number, tribe, status.
+**Migration:**
 
-**Deprecate** (keep tables for now, stop using):
-- `tribe_rosters`, `verify_student_roster_v2`, `enroll_student` roster-claim path. Signup no longer claims roster rows.
+- `brands.required_email_domain text NULL` (e.g. `mijedu.com`, stored without `@`).
+- Trigger `enforce_brand_email_domain()` on `auth.users`-linked signup metadata: when signup metadata carries `brand_id`, verify `email` ends with `@<required_email_domain>`; else raise.
+  - Implemented inside `handle_new_user` (extend existing function) to keep one trigger.
 
-## 2. Signup flow rewrite
+**UI:**
 
-**`src/components/portal/StudentTab.tsx`**
-- Fields: Email, Password, **Tribe (college) select**, **Year of Study (1/2/3/4+)**, **Student ID** (auto uppercase + trim).
-- Remove: Full Name field, Program field, StudentIdCapture image upload, roster RPC calls.
-- On submit:
-  1. Call `validate_id_against_masks(tribe_id, id)`. On false → toast "Invalid Student ID format for this institution. Please check your formatting and try again."
-  2. `supabase.auth.signUp({ email, password, options: { data: { nickname, tribe, tribe_id, year_of_study, student_id_number } } })`.
-  3. On duplicate ID violation → "This Student ID is already registered to an active account."
-- Update `handle_new_user()` trigger to persist `year_of_study` and `student_id_number` from `raw_user_meta_data`.
+- `CreateBrandModal.tsx` + `BrandSettings.tsx`: add "Require email domain" toggle + text field (`@example.com` preview).
+- `CorporateTab.tsx`: drop the brand-code requirement. Keep email + password + optional brand selector; on submit, surface domain-mismatch error from RPC: *"This brand requires an @*&nbsp; *email address."*
+- Remove `consume_corporate_code` from the signup happy path (kept in DB for backward compat, no longer called).
 
-**`src/components/portal/CorporateTab.tsx`** (Brand / Media)
-- Fields: Email, Password, **ID Number** (replaces code-only flow per spec). Keep corporate whitelist code consumption alongside if user wants — spec says brands/media also use Email/Password/ID, so collect ID and store on profile; skip mask validation (no college).
+## 3. Super Admin Console — User Management + Delete
 
-## 3. Year-tier profile theming
+New page `src/pages/SuperAdminConsole.tsx` mounted at `/super-admin` behind `RequireRole('super_admin')`.
 
-**New util `src/lib/yearTier.ts`**
-```ts
-export function yearTier(year?: number) {
-  if (year === 1) return { label:'Freshman', ring:'ring-tier-y1', text:'text-tier-y1', grad:'from-tier-y1 to-tier-y1/60' };
-  if (year === 2) return { label:'Sophomore', ring:'ring-tier-y2', ... };
-  if (year === 3) return { label:'Junior',  ring:'ring-tier-y3', ... };
-  return { label:'Senior',    ring:'ring-tier-y4', ... };
-}
-```
-- Add HSL tokens to `src/index.css`: `--tier-y1` (electric blue), `--tier-y2` (midnight navy), `--tier-y3` (violet), `--tier-y4` (gold).
-- Register in `tailwind.config.ts` under `colors.tier.{y1,y2,y3,y4}`.
-- Apply in `MijeduIDCard`, `UserAvatar` (ring), `ProfilePage` header gradient, `PostCard` author chip.
+- Cursor-paginated table (15/page, reuse `useCursorPagination`): Name, Institution (tribe), Email, Joined Date, Role, Actions.
+- Search by nickname/email/student ID (debounced).
+- **Delete Account**: red button → AlertDialog double-confirm (typed "DELETE" or two-step) → calls new Edge Function `admin-delete-user`.
+  - Function verifies caller is `super_admin` via JWT, then `supabaseAdmin.auth.admin.deleteUser(target_id)`. `profiles` row cascades via existing FK behavior; explicit cleanup for `user_roles`, `posts` ownership, etc. inside function.
+  - Logs to `admin_action_logs`.
+- Link added to `GatekeeperSidebar` (super_admin-only) — colocated rather than a separate dashboard.
 
-## 4. Admin Panel — Format Mask CRUD
+**Files:** new `supabase/functions/admin-delete-user/index.ts`, new `src/pages/SuperAdminConsole.tsx`, edit `src/App.tsx`, `src/components/gatekeeper/GatekeeperSidebar.tsx`.
 
-**New `src/components/gatekeeper/FormatMaskSection.tsx`**
-- Route added under existing Gatekeeper sidebar.
-- Tribe selector: super_admin sees all tribes; tribe_admin auto-locked to own.
-- Table of masks with inline Add/Edit/Delete, mask preview (e.g. "XXXX#### → ABCD1234").
-- Live regex preview: type a test ID, see ✓/✗ against each mask.
-- Persists via `college_formats` table; RLS does the access enforcement.
+## 4. 1-on-1 Secure Support Chat
 
-## 5. Admin Panel — Reverse ID Lookup
+**Migration:**
 
-**New `src/components/gatekeeper/StudentIdLookup.tsx`**
-- Single search input (exact ID), debounced submit.
-- Calls `admin_lookup_student_id(id)` RPC.
-- Result card shows: Name, Email, Year (with tier badge), Tribe, Student ID, account status, "View Profile" / "Suspend" buttons.
-- Empty: "No registered student matches this ID number."
+- Add `receiver_id uuid` to `support_messages` (nullable for backfill; set on insert going forward).
+- New RLS: `auth.uid() = sender_id OR auth.uid() = receiver_id OR is_admin(auth.uid())` for SELECT; INSERT requires `sender_id = auth.uid()` and (`receiver_id` is admin OR sender is admin).
+- Index on `(thread_id, created_at)`.
 
-Both sections added to `GatekeeperSidebar.tsx` under a new "ID Gatekeeper" group, visible only when `is_admin`.
+**UI (`src/pages/SupportChat.tsx`):**
 
-## 6. Files
+- Header banner: `🔒 Secure Channel: Private conversation with MIJEDU Support` (sticky, brand-orange tinted).
+- Bubbles: student → right, `bg-[hsl(var(--brand-orange))] text-white rounded-2xl rounded-br-sm`; admin → left, `bg-muted text-foreground rounded-2xl rounded-bl-sm`.
+- Realtime: existing channel pattern (`support-thread-<id>-<ts>`) — verify unique timestamped name per memory rule.
+- When student opens chat, `receiver_id` = assigned admin (or null until claimed). Admin reply sets `receiver_id` = student.
 
-**New**
-- `supabase/migrations/<ts>_format_masks_and_tiers.sql`
-- `src/lib/yearTier.ts`
-- `src/components/gatekeeper/FormatMaskSection.tsx`
-- `src/components/gatekeeper/StudentIdLookup.tsx`
+## 5. QA Pass
 
-**Edited**
-- `src/components/portal/StudentTab.tsx` (full rewrite of fields + submit)
-- `src/components/portal/CorporateTab.tsx` (add ID field)
-- `src/pages/Gatekeeper.tsx` + `GatekeeperSidebar.tsx` (register new sections)
-- `src/components/MijeduIDCard.tsx`, `UserAvatar.tsx`, `ProfilePage.tsx`, `PostCard.tsx` (tier styling)
-- `src/index.css`, `tailwind.config.ts` (tier tokens)
-- `src/contexts/AuthContext.tsx` (expose `year_of_study` on Profile)
+- Run `tsc`/build via harness, lint sidebar of gatekeeper, verify Index renders, exercise signup happy path on preview at 360×610.
+- Confirm RLS via `supabase--linter` after migration.
+- Add `brand-orange` HSL token (`14 100% 57%` ≈ #FF5722) and `accent-info` (`207 89% 54%` ≈ #2196F3) to `index.css` + tailwind config so the spec colors are themable.
 
-**Removed from signup path** (kept in repo but unused by Student flow)
-- `src/components/portal/StudentIdCapture.tsx` import in StudentTab
-- Calls to `verify_student_roster_v2` / `enroll_student` from StudentTab
+## Open items before implementation
 
-## 7. Open questions
-1. Should the old `tribe_rosters` + `RosterUploader` UI be **removed entirely**, or kept as a deprecated/archived tab in Gatekeeper?
-2. For Brand/Media signup, do you want to **keep** the corporate whitelist code flow alongside the new ID field, or fully replace it with Email+Password+ID only?
-3. "Year 4+" — store as integer `4` and display "4+", or add a separate `is_alumni` flag?
+- **Account deletion cascade:** OK to add `ON DELETE CASCADE` to `profiles.user_id`, `user_roles.user_id`, `posts.user_id`, `notifications.user_id` (currently no FKs to `auth.users`)? Without cascade the edge function must manually purge rows — slower but safer. **Default plan: manual purge inside the edge function**, no FK changes.
+- **Brand domain enforcement timing:** enforced at signup only (cannot retroactively block existing accounts). Confirm.
+
+6 . - make sure the web app we download from the browser can rotate when we rotate screen 
+
+7.- change the tribe drop down for college tribe drop-down only colleges should appear, and for brand only brands available should appear  same with media hub only created media hubs 
