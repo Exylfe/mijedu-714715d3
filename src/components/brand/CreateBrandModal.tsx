@@ -31,7 +31,8 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
   const [form, setForm] = useState({
     brand_name: '',
     brand_description: '',
-    brand_logo_url: ''
+    brand_logo_url: '',
+    required_email_domain: '',
   });
 
   useEffect(() => {
@@ -87,6 +88,10 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
     }
 
     // Update profile with brand info
+    const cleanedDomain = form.required_email_domain
+      .trim()
+      .toLowerCase()
+      .replace(/^@/, '');
     const { error: profileError } = await supabase
       .from('profiles')
       .update({
@@ -102,6 +107,16 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
       return;
     }
 
+    // Create the brand record so it shows up in the signup picker
+    await supabase.from('brands').insert({
+      user_id: selectedUser.user_id,
+      brand_name: form.brand_name,
+      brand_description: form.brand_description || null,
+      brand_logo_url: form.brand_logo_url || null,
+      required_email_domain: cleanedDomain || null,
+      is_active: true,
+    });
+
     toast({ title: 'Brand account created!', description: `${form.brand_name} is now a VIP Brand partner` });
     resetAndClose();
     onSuccess();
@@ -111,7 +126,7 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
     setStep('select');
     setSearchQuery('');
     setSelectedUser(null);
-    setForm({ brand_name: '', brand_description: '', brand_logo_url: '' });
+    setForm({ brand_name: '', brand_description: '', brand_logo_url: '', required_email_domain: '' });
     setIsLoading(false);
     onClose();
   };
@@ -214,6 +229,20 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
                 className="bg-slate-800 border-slate-700 text-white mt-1"
               />
             </div>
+
+            <div>
+              <Label className="text-slate-300">Required signup email domain (optional)</Label>
+              <Input
+                placeholder="e.g. mijedu.com"
+                value={form.required_email_domain}
+                onChange={(e) => setForm({ ...form, required_email_domain: e.target.value })}
+                className="bg-slate-800 border-slate-700 text-white mt-1 font-mono"
+              />
+              <p className="mt-1 text-xs text-slate-400">
+                If set, brand sign-ups must use an <span className="font-mono">@{form.required_email_domain.replace(/^@/, '') || 'example.com'}</span> email.
+              </p>
+            </div>
+
 
             <div className="flex gap-2">
               <Button
