@@ -49,8 +49,8 @@ const TribeCard = ({ tribe, index, onClick }: TribeCardProps) => {
 
         {/* Text content */}
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground text-base group-hover:gradient-text transition-all duration-300 inline-flex items-center gap-1.5">
-            <span>{tribe.name}</span>
+          <h3 className="font-semibold text-foreground text-base group-hover:gradient-text transition-all duration-300 flex items-start gap-1.5">
+            <span className="menu-label flex-1">{tribe.name}</span>
             {tribe.is_verified && <VerifiedBadge size="sm" />}
           </h3>
           {tribe.description && (
