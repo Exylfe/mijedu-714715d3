@@ -152,13 +152,24 @@ const SupportInboxSection = () => {
     if (!trimmed || !user || !activeId || sending) return;
     setSending(true);
     try {
+      const receiverId = activeThread?.user_id ?? null;
       const { error } = await supabase.from('support_messages').insert({
         thread_id: activeId,
         sender_id: user.id,
         sender_role: 'admin',
+        receiver_id: receiverId,
         content: trimmed,
-      });
+      } as any);
       if (error) throw error;
+
+      // Claim the thread for this admin so future messages route 1-on-1
+      if (activeThread && !activeThread.admin_id) {
+        await (supabase as any)
+          .from('support_threads')
+          .update({ admin_id: user.id })
+          .eq('id', activeId);
+      }
+
       setInput('');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to send');

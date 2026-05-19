@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Building2, Save, Image } from 'lucide-react';
+import { Building2, Save, Image, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -10,25 +10,48 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
+interface BrandRow {
+  id: string;
+  required_email_domain: string | null;
+}
+
 const BrandSettings = () => {
   const { user, profile, refreshProfile } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [brandRow, setBrandRow] = useState<BrandRow | null>(null);
   const [form, setForm] = useState({
     brand_name: '',
     brand_description: '',
-    brand_logo_url: ''
+    brand_logo_url: '',
+    required_email_domain: '',
   });
 
   useEffect(() => {
     if (profile) {
-      setForm({
+      setForm((f) => ({
+        ...f,
         brand_name: profile.brand_name || '',
         brand_description: profile.brand_description || '',
-        brand_logo_url: profile.brand_logo_url || ''
-      });
+        brand_logo_url: profile.brand_logo_url || '',
+      }));
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const { data } = await supabase
+        .from('brands')
+        .select('id, required_email_domain')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (data) {
+        setBrandRow(data as BrandRow);
+        setForm((f) => ({ ...f, required_email_domain: data.required_email_domain || '' }));
+      }
+    })();
+  }, [user]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -45,10 +68,41 @@ const BrandSettings = () => {
 
     if (error) {
       toast({ title: 'Error updating profile', variant: 'destructive' });
-    } else {
-      toast({ title: 'Profile updated!' });
-      refreshProfile?.();
+      setIsLoading(false);
+      return;
     }
+
+    const cleanedDomain = form.required_email_domain
+      .trim().toLowerCase().replace(/^@/, '');
+
+    if (brandRow) {
+      await supabase
+        .from('brands')
+        .update({
+          brand_name: form.brand_name,
+          brand_description: form.brand_description || null,
+          brand_logo_url: form.brand_logo_url || null,
+          required_email_domain: cleanedDomain || null,
+        })
+        .eq('id', brandRow.id);
+    } else {
+      const { data: created } = await supabase
+        .from('brands')
+        .insert({
+          user_id: user.id,
+          brand_name: form.brand_name,
+          brand_description: form.brand_description || null,
+          brand_logo_url: form.brand_logo_url || null,
+          required_email_domain: cleanedDomain || null,
+          is_active: true,
+        })
+        .select('id, required_email_domain')
+        .maybeSingle();
+      if (created) setBrandRow(created as BrandRow);
+    }
+
+    toast({ title: 'Profile updated!' });
+    refreshProfile?.();
     setIsLoading(false);
   };
 
@@ -59,10 +113,7 @@ const BrandSettings = () => {
         <p className="text-slate-400 text-sm">Manage how your brand appears on Mijedu</p>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <Card className="bg-slate-900/50 border border-slate-800">
           <CardHeader className="pb-3">
             <CardTitle className="text-white flex items-center gap-2 text-base">
@@ -71,76 +122,69 @@ const BrandSettings = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Logo Preview */}
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-700">
                 {form.brand_logo_url ? (
-                  <img 
-                    src={form.brand_logo_url} 
-                    alt="Brand logo" 
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/placeholder.svg';
-                    }}
-                  />
+                  <img src={form.brand_logo_url} alt="Brand logo" className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
                 ) : (
                   <Image className="w-8 h-8 text-slate-600" />
                 )}
               </div>
               <div className="flex-1">
                 <Label className="text-slate-300">Logo URL</Label>
-                <Input
-                  placeholder="https://..."
-                  value={form.brand_logo_url}
+                <Input placeholder="https://..." value={form.brand_logo_url}
                   onChange={(e) => setForm({ ...form, brand_logo_url: e.target.value })}
-                  className="bg-slate-800 border-slate-700 text-white mt-1"
-                />
+                  className="bg-slate-800 border-slate-700 text-white mt-1" />
               </div>
             </div>
 
             <div>
               <Label className="text-slate-300">Brand Name</Label>
-              <Input
-                placeholder="Your brand name"
-                value={form.brand_name}
+              <Input placeholder="Your brand name" value={form.brand_name}
                 onChange={(e) => setForm({ ...form, brand_name: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
-              />
+                className="bg-slate-800 border-slate-700 text-white mt-1" />
             </div>
 
             <div>
               <Label className="text-slate-300">Brand Description</Label>
-              <Textarea
-                placeholder="Tell students about your brand..."
-                value={form.brand_description}
+              <Textarea placeholder="Tell students about your brand..." value={form.brand_description}
                 onChange={(e) => setForm({ ...form, brand_description: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1 min-h-[100px]"
-              />
+                className="bg-slate-800 border-slate-700 text-white mt-1 min-h-[100px]" />
             </div>
 
-            <Button 
-              onClick={handleSave}
-              disabled={isLoading}
-              className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700"
-            >
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+              <Label className="text-slate-200 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-amber-400" />
+                Required signup email domain (optional)
+              </Label>
+              <Input
+                placeholder="e.g. mijedu.com"
+                value={form.required_email_domain}
+                onChange={(e) => setForm({ ...form, required_email_domain: e.target.value })}
+                className="bg-slate-800 border-slate-700 text-white mt-2 font-mono"
+              />
+              <p className="mt-1 text-xs text-slate-400">
+                If set, new accounts registering under your brand must use{' '}
+                <span className="font-mono text-amber-300">
+                  @{form.required_email_domain.replace(/^@/, '') || 'yourbrand.com'}
+                </span>.
+              </p>
+            </div>
+
+            <Button onClick={handleSave} disabled={isLoading}
+              className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700">
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                <>
-                  <Save className="w-4 h-4 mr-2" /> Save Changes
-                </>
+                <><Save className="w-4 h-4 mr-2" /> Save Changes</>
               )}
             </Button>
           </CardContent>
         </Card>
       </motion.div>
 
-      {/* Brand Stats Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
         <Card className="bg-gradient-to-br from-amber-500/10 to-orange-600/10 border border-amber-500/20">
           <CardContent className="p-6">
             <div className="flex items-center gap-3 mb-4">
