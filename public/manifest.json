@@ -3,6 +3,7 @@
   "short_name": "Mijedu",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#7c3aed",
   "icons": [

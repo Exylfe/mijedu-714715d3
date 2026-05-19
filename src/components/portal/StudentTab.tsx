@@ -39,7 +39,13 @@ const StudentTab = () => {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.from('tribes').select('id,name,type').eq('is_visible', true).order('name');
+      // Only colleges should appear on the Student sign-up dropdown.
+      const { data } = await supabase
+        .from('tribes')
+        .select('id,name,type')
+        .eq('is_visible', true)
+        .eq('type', 'college')
+        .order('name');
       if (data) setTribes(data);
     };
     load();
@@ -188,7 +194,11 @@ const StudentTab = () => {
             <Select value={su.tribe_id} onValueChange={(v) => setSu(s => ({ ...s, tribe_id: v }))}>
               <SelectTrigger><SelectValue placeholder="Select your college" /></SelectTrigger>
               <SelectContent>
-                {tribes.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                {tribes.map(t => (
+                  <SelectItem key={t.id} value={t.id}>
+                    <span className="menu-label">{t.name}</span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

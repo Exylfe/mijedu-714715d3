@@ -70,6 +70,10 @@
     --tier-y2: 225 70% 28%;    /* Sophomore — midnight navy */
     --tier-y3: 270 80% 60%;    /* Junior — violet */
     --tier-y4: 42 95% 55%;     /* Senior — gold */
+
+    /* Spec brand accents */
+    --brand-orange: 14 100% 57%;   /* #FF5722 */
+    --accent-info: 207 89% 54%;    /* #2196F3 */
   }
 
 
@@ -274,4 +278,17 @@
 
 .safe-top {
   padding-top: max(env(safe-area-inset-top, 0px), 0px);
+}
+
+/* Multi-line wrap utility for menu / card labels so long institutional names
+   never get truncated or push siblings off-screen. */
+.menu-label {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

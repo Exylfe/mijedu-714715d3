@@ -207,6 +207,7 @@ const SupportChat = () => {
         thread_id: tid,
         sender_id: user.id,
         sender_role: 'user',
+        receiver_id: adminId ?? null,
         content: trimmed || (uploaded.length > 0 ? '📎 Attachment' : ''),
         attachments: uploaded as any,
       } as any);
@@ -264,6 +265,11 @@ const SupportChat = () => {
             <p className="text-[11px] text-muted-foreground">Direct line to admin team</p>
           </div>
         </div>
+        <div className="px-3 py-2 bg-[hsl(var(--brand-orange))]/10 border-b border-[hsl(var(--brand-orange))]/20 text-center">
+          <p className="text-[11px] font-medium text-[hsl(var(--brand-orange))]">
+            🔒 Secure Channel: Private conversation with MIJEDU Support.
+          </p>
+        </div>
       </header>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 lg:max-w-3xl lg:mx-auto lg:w-full">
@@ -291,7 +297,7 @@ const SupportChat = () => {
                   <div
                     className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words ${
                       isMine
-                        ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground rounded-br-sm'
+                        ? 'bg-[hsl(var(--brand-orange))] text-white rounded-br-sm'
                         : 'bg-muted text-foreground rounded-bl-sm'
                     }`}
                   >

@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Filter, Users, Clock, CheckCircle2 } from 'lucide-react';
+import { Search, Users, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import MemberCard from './MemberCard';
 import GlassCard from './GlassCard';
 import { toast } from 'sonner';
@@ -54,6 +58,8 @@ const MembersSection = ({
 }: MembersSectionProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [pendingDelete, setPendingDelete] = useState<Member | null>(null);
+  const [confirmText, setConfirmText] = useState('');
 
   // For tribe_admin: filter out super_admin and vip_brand users from the list
   const visibleMembers = isSuperAdmin 
@@ -204,11 +210,16 @@ const MembersSection = ({
     setProcessingId(null);
   };
 
-  const handleDeleteUser = async (member: Member) => {
-    if (!confirm(`Are you sure you want to permanently delete ${member.nickname}'s account? This cannot be undone.`)) return;
+  const handleDeleteUser = (member: Member) => {
+    setPendingDelete(member);
+    setConfirmText('');
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!pendingDelete) return;
+    const member = pendingDelete;
     setProcessingId(member.id);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await supabase.functions.invoke('delete-user-account', {
         body: { targetUserId: member.user_id },
       });
@@ -216,7 +227,7 @@ const MembersSection = ({
         toast.error('Failed to delete account');
         console.error(res.error);
       } else {
-        toast.success(`${member.nickname}'s account has been deleted`);
+        toast.success(`${member.nickname}'s account has been permanently deleted`);
         onRefresh();
       }
     } catch (error) {
@@ -224,6 +235,8 @@ const MembersSection = ({
       toast.error('Failed to delete account');
     }
     setProcessingId(null);
+    setPendingDelete(null);
+    setConfirmText('');
   };
 
   return (
@@ -311,6 +324,44 @@ const MembersSection = ({
           )}
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => { if (!o) { setPendingDelete(null); setConfirmText(''); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" />
+              Permanently delete this account?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you absolutely sure you want to permanently delete{' '}
+              <span className="font-semibold text-foreground">{pendingDelete?.nickname}</span>'s
+              account? This will erase their profile, posts, and login credentials. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">
+              Type <span className="font-mono font-semibold">DELETE</span> to confirm:
+            </p>
+            <Input
+              value={confirmText}
+              onChange={(e) => setConfirmText(e.target.value)}
+              placeholder="DELETE"
+              className="font-mono"
+              autoFocus
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={confirmText !== 'DELETE'}
+              onClick={confirmDeleteUser}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Permanently delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

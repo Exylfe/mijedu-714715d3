@@ -63,6 +63,8 @@ export default {
           y3: "hsl(var(--tier-y3))",
           y4: "hsl(var(--tier-y4))",
         },
+        "brand-orange": "hsl(var(--brand-orange))",
+        "accent-info": "hsl(var(--accent-info))",
 
       },
       borderRadius: {
