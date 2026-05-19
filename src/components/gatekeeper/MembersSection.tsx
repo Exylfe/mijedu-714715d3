@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Filter, Users, Clock, CheckCircle2 } from 'lucide-react';
+import { Search, Users, Clock, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import MemberCard from './MemberCard';
 import GlassCard from './GlassCard';
 import { toast } from 'sonner';
@@ -54,6 +58,8 @@ const MembersSection = ({
 }: MembersSectionProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all');
+  const [pendingDelete, setPendingDelete] = useState<Member | null>(null);
+  const [confirmText, setConfirmText] = useState('');
 
   // For tribe_admin: filter out super_admin and vip_brand users from the list
   const visibleMembers = isSuperAdmin 
@@ -204,11 +210,16 @@ const MembersSection = ({
     setProcessingId(null);
   };
 
-  const handleDeleteUser = async (member: Member) => {
-    if (!confirm(`Are you sure you want to permanently delete ${member.nickname}'s account? This cannot be undone.`)) return;
+  const handleDeleteUser = (member: Member) => {
+    setPendingDelete(member);
+    setConfirmText('');
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!pendingDelete) return;
+    const member = pendingDelete;
     setProcessingId(member.id);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await supabase.functions.invoke('delete-user-account', {
         body: { targetUserId: member.user_id },
       });
@@ -216,7 +227,7 @@ const MembersSection = ({
         toast.error('Failed to delete account');
         console.error(res.error);
       } else {
-        toast.success(`${member.nickname}'s account has been deleted`);
+        toast.success(`${member.nickname}'s account has been permanently deleted`);
         onRefresh();
       }
     } catch (error) {
@@ -224,6 +235,8 @@ const MembersSection = ({
       toast.error('Failed to delete account');
     }
     setProcessingId(null);
+    setPendingDelete(null);
+    setConfirmText('');
   };
 
   return (
