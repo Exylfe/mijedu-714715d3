@@ -138,6 +138,7 @@ export type Database = {
           is_verified: boolean
           logo_url: string | null
           member_limit: number | null
+          required_email_domain: string | null
           status: string | null
           updated_at: string
           user_id: string
@@ -153,6 +154,7 @@ export type Database = {
           is_verified?: boolean
           logo_url?: string | null
           member_limit?: number | null
+          required_email_domain?: string | null
           status?: string | null
           updated_at?: string
           user_id: string
@@ -168,6 +170,7 @@ export type Database = {
           is_verified?: boolean
           logo_url?: string | null
           member_limit?: number | null
+          required_email_domain?: string | null
           status?: string | null
           updated_at?: string
           user_id?: string
@@ -1482,6 +1485,7 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean
+          receiver_id: string | null
           sender_id: string
           sender_role: string
           thread_id: string
@@ -1492,6 +1496,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          receiver_id?: string | null
           sender_id: string
           sender_role?: string
           thread_id: string
@@ -1502,6 +1507,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean
+          receiver_id?: string | null
           sender_id?: string
           sender_role?: string
           thread_id?: string
@@ -1663,6 +1669,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          entity_type: string
           id: string
           is_verified: boolean
           is_visible: boolean
@@ -1676,6 +1683,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          entity_type?: string
           id?: string
           is_verified?: boolean
           is_visible?: boolean
@@ -1689,6 +1697,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          entity_type?: string
           id?: string
           is_verified?: boolean
           is_visible?: boolean
