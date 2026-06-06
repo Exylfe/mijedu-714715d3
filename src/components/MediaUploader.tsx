@@ -168,7 +168,7 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     }
   };
 
-  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',');
+  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',') + ',.jpg,.jpeg,.png,.webp,.heic,.heif,.gif';
 
   return (
     <div className="space-y-3">
