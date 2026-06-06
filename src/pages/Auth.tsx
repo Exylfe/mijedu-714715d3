@@ -139,7 +139,7 @@ const Auth = () => {
           }
         } else {
           toast.success('Account created! Welcome to Mijedu.');
-          navigate('/feed');
+          navigate('/', { replace: true });
         }
       }
     } finally {
