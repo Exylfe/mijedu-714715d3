@@ -88,9 +88,9 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const mediaCategory = getMediaCategory(file.type);
+    const mediaCategory = getMediaCategory(file.type, file.name);
     if (mediaCategory === 'unknown') {
-      toast.error('Unsupported file type. Use images, videos, audio, or PDFs.');
+      toast.error('Unsupported file type. Use JPG, PNG, WebP, HEIC, GIF, MP4, audio, or PDF.');
       return;
     }
 
@@ -104,10 +104,11 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     setIsUploading(true);
 
     try {
-      // Compress images before upload
+      // Convert HEIC/HEIF (iPhone) → JPEG, then compress images
       let fileToUpload: File = file;
       if (mediaCategory === 'image') {
-        fileToUpload = await compressImage(file);
+        fileToUpload = await convertHeicIfNeeded(fileToUpload);
+        fileToUpload = await compressImage(fileToUpload);
       }
 
       // Build sanitized path: userId/category/filename
