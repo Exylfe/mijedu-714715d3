@@ -43,12 +43,27 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     };
   }, [previewUrl]);
 
-  const getMediaCategory = (mimeType: string): string => {
-    if (ALLOWED_TYPES.image.includes(mimeType)) return 'image';
+  const getMediaCategory = (mimeType: string, fileName?: string): string => {
+    if (ALLOWED_TYPES.image.includes(mimeType) || (fileName && HEIC_EXT.test(fileName))) return 'image';
     if (ALLOWED_TYPES.video.includes(mimeType)) return 'video';
     if (ALLOWED_TYPES.audio.includes(mimeType)) return 'audio';
     if (ALLOWED_TYPES.file.includes(mimeType)) return 'file';
     return 'unknown';
+  };
+
+  const convertHeicIfNeeded = async (file: File): Promise<File> => {
+    const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || HEIC_EXT.test(file.name);
+    if (!isHeic) return file;
+    try {
+      const { default: heic2any } = await import('heic2any');
+      const blob = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+      const out = Array.isArray(blob) ? blob[0] : blob;
+      const newName = file.name.replace(HEIC_EXT, '.jpg');
+      return new File([out], newName, { type: 'image/jpeg' });
+    } catch (err) {
+      console.warn('HEIC conversion failed:', err);
+      throw new Error('Could not convert HEIC photo. Please save as JPG and try again.');
+    }
   };
 
   const sanitizeFileName = (name: string): string => {
