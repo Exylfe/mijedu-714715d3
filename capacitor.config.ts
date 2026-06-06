@@ -5,6 +5,8 @@ const config: CapacitorConfig = {
   appName: 'Mijedu',
   webDir: 'dist',
   server: {
+    url: 'https://mijedumw.pages.dev',  
+    cleartext: true,
     androidScheme: 'https',
   },
   plugins: {
