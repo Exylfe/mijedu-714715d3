@@ -13,11 +13,12 @@ interface MediaUploaderProps {
 }
 
 const ALLOWED_TYPES = {
-  image: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+  image: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'],
   video: ['video/mp4', 'video/webm'],
   audio: ['audio/mpeg', 'audio/mp3', 'audio/wav'],
   file: ['application/pdf']
 };
+const HEIC_EXT = /\.(heic|heif)$/i;
 
 const MAX_FILE_SIZE_MB = 50;
 const IMAGE_COMPRESSION_OPTIONS = {
