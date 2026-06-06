@@ -13,11 +13,12 @@ interface MediaUploaderProps {
 }
 
 const ALLOWED_TYPES = {
-  image: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+  image: ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/heic', 'image/heif'],
   video: ['video/mp4', 'video/webm'],
   audio: ['audio/mpeg', 'audio/mp3', 'audio/wav'],
   file: ['application/pdf']
 };
+const HEIC_EXT = /\.(heic|heif)$/i;
 
 const MAX_FILE_SIZE_MB = 50;
 const IMAGE_COMPRESSION_OPTIONS = {
@@ -42,12 +43,27 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     };
   }, [previewUrl]);
 
-  const getMediaCategory = (mimeType: string): string => {
-    if (ALLOWED_TYPES.image.includes(mimeType)) return 'image';
+  const getMediaCategory = (mimeType: string, fileName?: string): string => {
+    if (ALLOWED_TYPES.image.includes(mimeType) || (fileName && HEIC_EXT.test(fileName))) return 'image';
     if (ALLOWED_TYPES.video.includes(mimeType)) return 'video';
     if (ALLOWED_TYPES.audio.includes(mimeType)) return 'audio';
     if (ALLOWED_TYPES.file.includes(mimeType)) return 'file';
     return 'unknown';
+  };
+
+  const convertHeicIfNeeded = async (file: File): Promise<File> => {
+    const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || HEIC_EXT.test(file.name);
+    if (!isHeic) return file;
+    try {
+      const { default: heic2any } = await import('heic2any');
+      const blob = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+      const out = Array.isArray(blob) ? blob[0] : blob;
+      const newName = file.name.replace(HEIC_EXT, '.jpg');
+      return new File([out], newName, { type: 'image/jpeg' });
+    } catch (err) {
+      console.warn('HEIC conversion failed:', err);
+      throw new Error('Could not convert HEIC photo. Please save as JPG and try again.');
+    }
   };
 
   const sanitizeFileName = (name: string): string => {
@@ -72,9 +88,9 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const mediaCategory = getMediaCategory(file.type);
+    const mediaCategory = getMediaCategory(file.type, file.name);
     if (mediaCategory === 'unknown') {
-      toast.error('Unsupported file type. Use images, videos, audio, or PDFs.');
+      toast.error('Unsupported file type. Use JPG, PNG, WebP, HEIC, GIF, MP4, audio, or PDF.');
       return;
     }
 
@@ -88,10 +104,11 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     setIsUploading(true);
 
     try {
-      // Compress images before upload
+      // Convert HEIC/HEIF (iPhone) → JPEG, then compress images
       let fileToUpload: File = file;
       if (mediaCategory === 'image') {
-        fileToUpload = await compressImage(file);
+        fileToUpload = await convertHeicIfNeeded(fileToUpload);
+        fileToUpload = await compressImage(fileToUpload);
       }
 
       // Build sanitized path: userId/category/filename
@@ -151,7 +168,7 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     }
   };
 
-  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',');
+  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',') + ',.jpg,.jpeg,.png,.webp,.heic,.heif,.gif';
 
   return (
     <div className="space-y-3">
