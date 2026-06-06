@@ -89,8 +89,16 @@ const Auth = () => {
         if (error) {
           toast.error(error.message);
         } else {
+          // Wait for session to actually persist before navigating
+          // (fixes Android APK race: navigate fires before onAuthStateChange updates context)
+          for (let i = 0; i < 20; i++) {
+            const { data } = await supabase.auth.getSession();
+            if (data.session) break;
+            await new Promise((r) => setTimeout(r, 100));
+          }
           toast.success('Welcome back!');
-          navigate('/feed');
+          // Navigate to root — RootRedirect picks /feed | /pending | /gatekeeper | /queue
+          navigate('/', { replace: true });
         }
       } else {
         // Check nickname availability first
