@@ -48,8 +48,17 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [tribes, setTribes] = useState<TribeOption[]>([]);
+  const [isNativePlatform, setIsNativePlatform] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Detect Capacitor native runtime to hide OAuth popups that don't work
+    // inside the Android webview.
+    import('@capacitor/core')
+      .then((cap) => setIsNativePlatform(cap.Capacitor?.isNativePlatform?.() ?? false))
+      .catch(() => setIsNativePlatform(false));
+  }, []);
 
   useEffect(() => {
     const fetchTribes = async () => {
