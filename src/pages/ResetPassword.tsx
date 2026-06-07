@@ -18,18 +18,40 @@ const ResetPassword = () => {
   const [isRecovery, setIsRecovery] = useState(false);
 
   useEffect(() => {
-    // Listen for the PASSWORD_RECOVERY event from the URL hash token
+    // With detectSessionInUrl:false we explicitly consume recovery tokens
+    // from the URL so the user has a valid session for updateUser().
+    const consumeRecoveryFromUrl = async () => {
+      try {
+        const url = new URL(window.location.href);
+        const code = url.searchParams.get('code');
+        const hash = window.location.hash || '';
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          if (!error) setIsRecovery(true);
+        } else if (hash.includes('type=recovery')) {
+          const params = new URLSearchParams(hash.replace(/^#/, ''));
+          const access_token = params.get('access_token');
+          const refresh_token = params.get('refresh_token');
+          if (access_token && refresh_token) {
+            const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+            if (!error) setIsRecovery(true);
+          } else {
+            setIsRecovery(true);
+          }
+        }
+      } catch (err) {
+        console.error('[ResetPassword] recovery error', err);
+      }
+    };
+    consumeRecoveryFromUrl();
+
+    // Also catch the PASSWORD_RECOVERY event for safety
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') {
         setIsRecovery(true);
       }
     });
-
-    // Also check hash for recovery type (handles page reload)
-    const hash = window.location.hash;
-    if (hash.includes('type=recovery')) {
-      setIsRecovery(true);
-    }
 
     return () => subscription.unsubscribe();
   }, []);
