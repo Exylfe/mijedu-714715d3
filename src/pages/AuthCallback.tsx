@@ -7,40 +7,55 @@ const AuthCallback = () => {
 
   useEffect(() => {
     const handleCallback = async () => {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      try {
+        // With detectSessionInUrl:false we must parse the URL ourselves.
+        const url = new URL(window.location.href);
+        const code = url.searchParams.get('code');
+        const hash = window.location.hash || '';
 
-      if (error) {
-        console.error('[AuthCallback] Error:', error);
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          if (error) {
+            console.error('[AuthCallback] exchangeCodeForSession error', error);
+            navigate('/auth', { replace: true });
+            return;
+          }
+        } else if (hash.includes('access_token')) {
+          // Implicit-flow tokens in the URL hash — let supabase consume them
+          // by writing the parsed values into storage via getSessionFromUrl.
+          const params = new URLSearchParams(hash.replace(/^#/, ''));
+          const access_token = params.get('access_token');
+          const refresh_token = params.get('refresh_token');
+          if (access_token && refresh_token) {
+            const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+            if (error) {
+              console.error('[AuthCallback] setSession error', error);
+              navigate('/auth', { replace: true });
+              return;
+            }
+          }
+        }
+
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          navigate('/auth', { replace: true });
+          return;
+        }
+
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('tribe_id, is_verified')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+
+        if (!profile || !profile.tribe_id || !profile.is_verified) {
+          navigate('/pending', { replace: true });
+        } else {
+          navigate('/feed', { replace: true });
+        }
+      } catch (err) {
+        console.error('[AuthCallback] unexpected error', err);
         navigate('/auth', { replace: true });
-        return;
-      }
-
-      let activeSession = session;
-
-      if (!activeSession) {
-        const { data } = await supabase.auth.refreshSession();
-        activeSession = data.session;
-      }
-
-      if (!activeSession) {
-        console.log('[AuthCallback] No session found, redirecting to /auth');
-        navigate('/auth', { replace: true });
-        return;
-      }
-
-      // Check profile for tribe assignment and verification
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tribe_id, is_verified')
-        .eq('user_id', activeSession.user.id)
-        .maybeSingle();
-
-      if (!profile || !profile.tribe_id || !profile.is_verified) {
-        console.log('[AuthCallback] User needs tribe selection or verification, redirecting to /pending');
-        navigate('/pending', { replace: true });
-      } else {
-        console.log('[AuthCallback] Verified user, redirecting to /feed');
-        navigate('/feed', { replace: true });
       }
     };
 
