@@ -48,8 +48,17 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [tribes, setTribes] = useState<TribeOption[]>([]);
+  const [isNativePlatform, setIsNativePlatform] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Detect Capacitor native runtime to hide OAuth popups that don't work
+    // inside the Android webview.
+    import('@capacitor/core')
+      .then((cap) => setIsNativePlatform(cap.Capacitor?.isNativePlatform?.() ?? false))
+      .catch(() => setIsNativePlatform(false));
+  }, []);
 
   useEffect(() => {
     const fetchTribes = async () => {
@@ -89,15 +98,9 @@ const Auth = () => {
         if (error) {
           toast.error(error.message);
         } else {
-          // Wait for session to actually persist before navigating
-          // (fixes Android APK race: navigate fires before onAuthStateChange updates context)
-          for (let i = 0; i < 20; i++) {
-            const { data } = await supabase.auth.getSession();
-            if (data.session) break;
-            await new Promise((r) => setTimeout(r, 100));
-          }
+          // onAuthStateChange will update AuthContext; RootRedirect routes
+          // to /feed | /pending | /gatekeeper | /queue.
           toast.success('Welcome back!');
-          // Navigate to root — RootRedirect picks /feed | /pending | /gatekeeper | /queue
           navigate('/', { replace: true });
         }
       } else {
@@ -287,45 +290,46 @@ const Auth = () => {
               </Button>
             </form>
 
-            {/* Divider */}
-            <div className="mt-5 flex items-center gap-3">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground">or</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
+            {/* Divider + Google Sign-In — web only (OAuth popups don't work in Capacitor webview) */}
+            {!isNativePlatform && (
+              <>
+                <div className="mt-5 flex items-center gap-3">
+                  <div className="flex-1 h-px bg-border" />
+                  <span className="text-xs text-muted-foreground">or</span>
+                  <div className="flex-1 h-px bg-border" />
+                </div>
 
-            {/* Google Sign-In */}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isLoading}
-              onClick={async () => {
-                setIsLoading(true);
-                try {
-                  const cap = await import('@capacitor/core').catch(() => ({ Capacitor: null as any }));
-                  const isNative = cap.Capacitor?.isNativePlatform?.() ?? false;
-                  const webBase = import.meta.env.VITE_APP_URL || (isNative ? 'https://mijedu.vercel.app' : window.location.origin);
-                  const { error } = await supabase.auth.signInWithOAuth({
-                    provider: 'google',
-                    options: { redirectTo: webBase },
-                  });
-                  if (error) toast.error(String(error));
-                } catch (err) {
-                  toast.error('Google sign-in failed');
-                } finally {
-                  setIsLoading(false);
-                }
-              }}
-              className="w-full h-14 rounded-xl mt-4 gap-3 text-sm font-medium"
-            >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-              </svg>
-              Continue with Google
-            </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isLoading}
+                  onClick={async () => {
+                    setIsLoading(true);
+                    try {
+                      const webBase = import.meta.env.VITE_APP_URL || window.location.origin;
+                      const { error } = await supabase.auth.signInWithOAuth({
+                        provider: 'google',
+                        options: { redirectTo: `${webBase}/auth/callback` },
+                      });
+                      if (error) toast.error(String(error));
+                    } catch (err) {
+                      toast.error('Google sign-in failed');
+                    } finally {
+                      setIsLoading(false);
+                    }
+                  }}
+                  className="w-full h-14 rounded-xl mt-4 gap-3 text-sm font-medium"
+                >
+                  <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                  </svg>
+                  Continue with Google
+                </Button>
+              </>
+            )}
 
             {/* Forgot Password & Toggle */}
             <div className="mt-6 space-y-3 text-center">
