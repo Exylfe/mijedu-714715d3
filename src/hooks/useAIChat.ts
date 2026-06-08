@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { getCached, setCached, detectIntent } from '@/utils/aiCache';
+import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';

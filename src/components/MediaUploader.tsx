@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import imageCompression from 'browser-image-compression';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
 
 interface MediaUploaderProps {
   onMediaUploaded: (url: string, type: string) => void;
@@ -22,9 +23,9 @@ const HEIC_EXT = /\.(heic|heif)$/i;
 
 const MAX_FILE_SIZE_MB = 50;
 const IMAGE_COMPRESSION_OPTIONS = {
-  maxSizeMB: 2,
-  maxWidthOrHeight: 1200,
-  initialQuality: 0.7,
+  maxSizeMB: 1,
+  maxWidthOrHeight: 1920,
+  initialQuality: 0.8,
   useWebWorker: true,
 };
 
@@ -116,9 +117,26 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
       const sanitizedName = sanitizeFileName(file.name);
       const filePath = `${userId}/${mediaCategory}/${sanitizedName}`;
 
-      const { data, error } = await supabase.storage
-        .from('post-media')
-        .upload(filePath, fileToUpload);
+      const { data, error } = await fetchWithBackoff(
+        async () => {
+          const r = await supabase.storage.from('post-media').upload(filePath, fileToUpload);
+          if (r.error) {
+            const status = (r.error as any).statusCode || (r.error as any).status;
+            // Don't retry user-fixable errors (413, mime).
+            if (status === 413 || /Payload too large|mime|type/i.test(r.error.message || '')) {
+              return r;
+            }
+            const e: any = new Error(r.error.message);
+            e.status = status;
+            throw e;
+          }
+          return r;
+        },
+        {
+          retries: 4,
+          onRetry: (attempt) => toast.message(`Retrying upload… (${attempt}/4)`),
+        }
+      );
 
       if (error) {
         if (error.message?.includes('Payload too large') || error.message?.includes('413')) {
