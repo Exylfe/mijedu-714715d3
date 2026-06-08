@@ -156,6 +156,10 @@ export function useAIChat() {
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      // Persist successful answer to cache
+      if (assistantSoFar && assistantSoFar.length > 4) {
+        setCached(query, assistantSoFar, courseId || 'chat', detectIntent(query));
+      }
     }
   }, [messages]);
 
