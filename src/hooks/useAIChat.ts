@@ -53,20 +53,23 @@ export function useAIChat() {
       const token = session?.access_token;
       if (!token) throw new Error("Please sign in to use Mijedu AI");
 
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify({
-          query,
-          courseId: courseId || null,
-          history: messages.slice(-6),
+      const resp = await fetchWithBackoff(
+        () => fetch(CHAT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({
+            query,
+            courseId: courseId || null,
+            history: messages.slice(-6),
+          }),
+          signal: controller.signal,
         }),
-        signal: controller.signal,
-      });
+        { retries: 3, onRetry: (a) => toast.message(`Retrying… (${a}/3)`) }
+      );
 
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({ error: "Request failed" }));
