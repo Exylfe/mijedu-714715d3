@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ExternalLink, Copy, Check, Store, MessageCircle, Star, Ban } from 'lucide-react';
+import { X, ExternalLink, Copy, Check, Store, MessageCircle, Star, Ban, Share2 } from 'lucide-react';
+import { shareProduct } from '@/lib/shareProduct';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -134,12 +135,20 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
             className="fixed inset-x-0 bottom-0 z-50 max-h-[95vh] overflow-y-auto rounded-t-3xl"
           >
             <div className="bg-card border-t border-border/50">
-              {/* Close Button */}
+              {/* Close + Share */}
               <button
                 onClick={onClose}
                 className="absolute top-4 right-4 z-10 p-2 rounded-full bg-background/80 hover:bg-background transition-colors"
+                aria-label="Close"
               >
                 <X className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => shareProduct({ id: product.id, title: product.title, description: product.description })}
+                className="absolute top-4 right-16 z-10 p-2 rounded-full bg-background/80 hover:bg-background transition-colors"
+                aria-label="Share product"
+              >
+                <Share2 className="w-5 h-5" />
               </button>
 
               {/* Product Image - Large */}

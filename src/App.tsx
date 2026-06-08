@@ -61,6 +61,7 @@ import TribePending from "./pages/TribePending";
 import PostManagement from "./pages/PostManagement";
 import SupportChat from "./pages/SupportChat";
 import QueueDashboard from "./pages/QueueDashboard";
+import ProductPage from "./pages/ProductPage";
 import { useEffect } from "react";
 import { purgeExpired } from "@/lib/swrCache";
 
@@ -313,6 +314,7 @@ const AppRoutes = () => {
       <Route path="/post-management" element={<AdminRoute><PostManagement /></AdminRoute>} />
       <Route path="/support" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
       <Route path="/support/:adminId" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
+      <Route path="/product/:id" element={<ProductPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

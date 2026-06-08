@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Store, Search, ShoppingBag, BadgeCheck, Star, Ban, Sparkles, Filter, Laptop, Home, Book, Shirt, Heart, Pencil, UtensilsCrossed, Wrench, Gamepad2, Dumbbell, BookOpen, Watch } from 'lucide-react';
+import { Store, Search, ShoppingBag, BadgeCheck, Star, Ban, Sparkles, Filter, Laptop, Home, Book, Shirt, Heart, Pencil, UtensilsCrossed, Wrench, Gamepad2, Dumbbell, BookOpen, Watch, Share2 } from 'lucide-react';
+import { shareProduct } from '@/lib/shareProduct';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { MarketSkeleton } from '@/components/FeedSkeleton';
@@ -313,6 +314,13 @@ const Market = () => {
                   <div className="absolute top-1.5 left-1.5">
                     <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">For You</span>
                   </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); shareProduct({ id: product.id, title: product.title, description: product.description }); }}
+                    className="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-background/90 backdrop-blur-sm flex items-center justify-center hover:bg-background transition-colors"
+                    aria-label="Share product"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-foreground" />
+                  </button>
                 </div>
                 <div className="p-2">
                   <h3 className="text-xs font-medium text-foreground truncate">{product.title}</h3>
@@ -414,7 +422,16 @@ const Market = () => {
                 </div>
                 <div className="p-3">
                   <p className="text-xs text-primary mb-1 flex items-center gap-1">{product.brand_name}</p>
-                  <h3 className="text-sm font-medium text-foreground truncate">{product.title}</h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-medium text-foreground truncate flex-1">{product.title}</h3>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); shareProduct({ id: product.id, title: product.title, description: product.description }); }}
+                      className="shrink-0 w-7 h-7 -mt-1 -mr-1 rounded-full hover:bg-muted/50 flex items-center justify-center"
+                      aria-label="Share product"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
+                    </button>
+                  </div>
                   <p className="text-lg font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mt-1">
                     MK {product.price.toLocaleString()}
                   </p>

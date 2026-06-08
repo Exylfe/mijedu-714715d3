@@ -11,6 +11,8 @@ import { Loader2, BookOpen, Upload, FileText, Send, ArrowLeft, CheckCircle2, Ale
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 import ReactMarkdown from 'react-markdown';
 import VerifiedBadge from '@/components/VerifiedBadge';
+import { getCached, setCached, detectIntent } from '@/utils/aiCache';
+import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
 
 interface LibCourse {
   id: string;
@@ -197,22 +199,33 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
     const query = input.trim();
     setInput('');
     setMessages((m) => [...m, { role: 'user', content: query }]);
+
+    // 24h cache hit (scoped per course)
+    const cached = getCached(query, `lib:${course.id}`);
+    if (cached) {
+      setMessages((m) => [...m, { role: 'assistant', content: cached.answer }]);
+      return;
+    }
+
     setStreaming(true);
     let acc = '';
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
-      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/librarian-chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify({ courseId: course.id, query, history: messages.slice(-6) }),
-      });
+      const resp = await fetchWithBackoff(
+        () => fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/librarian-chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ courseId: course.id, query, history: messages.slice(-6) }),
+        }),
+        { retries: 3, onRetry: (a) => toast.message(`Retrying… (${a}/3)`) }
+      );
       if (!resp.ok) {
-        if (resp.status === 429) throw new Error('Rate limited — please wait a moment.');
+        if (resp.status === 429) throw new Error('AI is busy — please try again shortly.');
         if (resp.status === 402) throw new Error('AI credits exhausted.');
         throw new Error('Chat failed');
       }
@@ -248,6 +261,9 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
       toast.error(e.message || 'Chat error');
     } finally {
       setStreaming(false);
+      if (acc && acc.length > 4) {
+        setCached(query, acc, `lib:${course.id}`, detectIntent(query));
+      }
     }
   };
 

@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { getCached, setCached, detectIntent } from '@/utils/aiCache';
+import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -26,6 +28,16 @@ export function useAIChat() {
       return;
     }
 
+    // Cache short-circuit (24h)
+    const cached = getCached(query, courseId || 'chat');
+    if (cached) {
+      setMessages(prev => [...prev,
+        { role: 'user', content: query },
+        { role: 'assistant', content: cached.answer },
+      ]);
+      return;
+    }
+
     const userMsg: ChatMessage = { role: 'user', content: query };
     setMessages(prev => [...prev, userMsg]);
     setIsStreaming(true);
@@ -41,20 +53,23 @@ export function useAIChat() {
       const token = session?.access_token;
       if (!token) throw new Error("Please sign in to use Mijedu AI");
 
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify({
-          query,
-          courseId: courseId || null,
-          history: messages.slice(-6),
+      const resp = await fetchWithBackoff(
+        () => fetch(CHAT_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({
+            query,
+            courseId: courseId || null,
+            history: messages.slice(-6),
+          }),
+          signal: controller.signal,
         }),
-        signal: controller.signal,
-      });
+        { retries: 3, onRetry: (a) => toast.message(`Retrying… (${a}/3)`) }
+      );
 
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({ error: "Request failed" }));
@@ -141,6 +156,10 @@ export function useAIChat() {
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
+      // Persist successful answer to cache
+      if (assistantSoFar && assistantSoFar.length > 4) {
+        setCached(query, assistantSoFar, courseId || 'chat', detectIntent(query));
+      }
     }
   }, [messages]);
 
