@@ -28,6 +28,16 @@ export function useAIChat() {
       return;
     }
 
+    // Cache short-circuit (24h)
+    const cached = getCached(query, courseId || 'chat');
+    if (cached) {
+      setMessages(prev => [...prev,
+        { role: 'user', content: query },
+        { role: 'assistant', content: cached.answer },
+      ]);
+      return;
+    }
+
     const userMsg: ChatMessage = { role: 'user', content: query };
     setMessages(prev => [...prev, userMsg]);
     setIsStreaming(true);
