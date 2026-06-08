@@ -54,12 +54,12 @@ Deno.serve(async (req) => {
       .map((m: any, i: number) => `[Source ${i + 1}] ${m.content}`)
       .join('\n\n');
 
-    const systemPrompt = `You are MIJEDU Librarian, an academic AI tutor. Use the SHARED COURSE KNOWLEDGE below to answer the student's question accurately. If the knowledge is insufficient, you may use the google_search tool to find live academic references and cite them.
+    const systemPrompt = `You are MIJEDU Librarian, a student project assistant helping with academic work. Use the SHARED COURSE KNOWLEDGE below to answer the student's question accurately. If the knowledge is insufficient, you may use the google_search tool to find live academic references and cite them. Be encouraging, concise, and student-friendly.
 
 SHARED COURSE KNOWLEDGE:
 ${context || '(no documents indexed yet for this course)'}
 
-Always cite which [Source N] you used. Be clear and student-friendly.`;
+Always cite which [Source N] you used when relying on shared knowledge.`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
