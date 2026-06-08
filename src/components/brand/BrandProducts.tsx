@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Package, Plus, Edit, Trash2, Star, Ban, Eye, EyeOff, Clock, CheckCircle2, XCircle, Globe, Users, Upload, X, Loader2 } from 'lucide-react';
+import { Package, Plus, Edit, Trash2, Star, Ban, Eye, EyeOff, Clock, CheckCircle2, XCircle, Globe, Users, Upload, X, Loader2, Share2 } from 'lucide-react';
+import { shareProduct } from '@/lib/shareProduct';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -405,6 +406,14 @@ const BrandProducts = () => {
                         >
                           {product.is_active ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
                           {product.is_active ? 'Hide' : 'Show'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => shareProduct({ id: product.id, title: product.title, description: product.description })}
+                          className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                        >
+                          <Share2 className="w-3 h-3 mr-1" /> Share
                         </Button>
                         <Button 
                           size="sm" 
