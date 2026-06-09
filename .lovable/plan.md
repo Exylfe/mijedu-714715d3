@@ -1,73 +1,53 @@
-## Scope
+## Goal
 
-Six fixes. Gemini stays behind the existing `ai-chat` / `librarian-chat` edge functions (Lovable AI Gateway) so the API key is never exposed. The browser uses caching + exponential backoff against those edge endpoints.
+Fix the Chat tab so the AI stops replying "I cannot access uploaded documents." The AI must (a) always receive document text directly when the user attaches a file, and (b) automatically receive the top matching chunks from the course library (RAG) when a course is selected.
 
----
+## Root cause
 
-### 1. Auth audit (light)
-- Confirm `src/integrations/supabase/client.ts` already matches the spec — leave it.
-- Grep for any `window.location.href = ...` / `window.location.replace` used for auth navigation; replace with `useNavigate`.
-- Ensure `App.tsx` shows a single full-screen spinner while `AuthContext.isLoading` is true before any route renders. Add it if missing.
+- The general **Chat** tab calls `ai-chat`, which only injects course document **titles** into the prompt — never the actual text or RAG chunks. The system prompt also tells the model to refuse non-Mijedu topics, which the model rationalises as "I can't read your file."
+- There is **no ad-hoc file attachment** in the Chat tab. The Librarian tab does RAG via `librarian-chat`, but that pipeline isn't wired into Chat.
+- Two prompts contain wording the model echoes back as "I don't have the ability to access files."
 
-### 2. Reusable `fetchWithBackoff` utility
-- Create `src/utils/fetchWithBackoff.ts` with the exact signature requested (4 retries, exp delay capped 16s, +jitter), plus an optional `onRetry(attempt)` callback so callers can toast "Retrying… (2/4)".
-- Only retry on network errors and 5xx / 429. Do **not** retry on 4xx other than 429 (avoid wasting calls on auth/validation errors).
+## Changes
 
-### 3. Librarian AI: client-side cache + backoff
-- New `src/utils/aiCache.ts`:
-  - Key = `lowercase(trim(query)).slice(0,100)` + courseId.
-  - Stored in `localStorage` under `mijedu_ai_cache_v1` as `{ [key]: { query, answer, intent, timestamp } }`.
-  - 24h TTL. Cap to ~50 entries (LRU evict).
-  - `detectIntent(q)` returns one of: `homework_help | book_search | study_tips | exam_prep | general`.
-- `src/components/librarian/Librarian.tsx`: before invoking the `librarian-chat` edge function, check cache → instant render. On miss, call edge function wrapped in `fetchWithBackoff`, then write to cache with detected intent.
-- Same cache layer added to `src/hooks/useAIChat.ts` for the general Mijedu AI chat (only for non-streaming hit path; streaming responses are still cached after completion).
+### 1. `supabase/functions/ai-chat/index.ts` — add real RAG + accept attached text
+- Remove all "cannot access files" language from `SYSTEM_PROMPT`. Replace with: "When the user attaches a document or selects a course, the relevant text is provided to you in this conversation. Always answer from it. Never claim you cannot read files."
+- Accept new body fields: `attachedText?: string`, `attachedName?: string`.
+- When `courseId` present: call Lovable AI embeddings (`google/gemini-embedding-001`) on the query, then `supabase.rpc('match_library_chunks', { p_course_id, p_query_embedding, p_match_count: 5 })`, and inject the chunks into the system prompt under `SHARED COURSE KNOWLEDGE:`.
+- When `attachedText` present: prepend a user message: `` `Here is the document the user uploaded ("${attachedName}"):\n\n${truncated}\n\nUser question: ${query}` `` (truncate to ~30k chars to stay under token limits).
+- Keep the streaming response shape unchanged.
 
-### 4. Fix Project Chat AI
-- The "Projects" tab currently routes through `Librarian` once a project is opened. Verify `librarian-chat` edge function is wired and returns a stream.
-- Add a clear system context line: "You are Mijedu's student project assistant…" — already partially set; tighten wording.
-- Replace plain `fetch` in `Librarian.tsx` with `fetchWithBackoff`-wrapped call.
-- Ensure typing indicator (3 dots) shows while `isStreaming === true` and no assistant message yet (already in `ChatInterface`; mirror in `Librarian`).
-- Surface 402/429/5xx as friendly toasts ("AI is busy — retrying…", then final "Please try again in a moment").
+### 2. New edge function `supabase/functions/extract-document/index.ts`
+- POST `{ fileUrl, fileName }` → `{ text }`.
+- Download the file (must be a Supabase Storage URL the user can read).
+- Detect by extension: `.pdf` → `pdf-parse` (npm), `.docx` → `mammoth` (npm), `.txt`/`.md` → UTF-8 decode. Reject others with 400.
+- Cap response text at 60k chars; trim whitespace.
+- JWT verified (same pattern as `ai-chat`). Add to `supabase/config.toml` with `verify_jwt = true`.
 
-### 5. Product sharing with referral
-- New helper `src/lib/shareProduct.ts`:
-  - Builds title/text/url per spec, URL = `https://mijedumw.pages.dev/product/{id}`.
-  - Uses `navigator.share` (works in Android Capacitor webview); falls back to clipboard + sonner toast "Link copied!".
-- Add a small Share icon button to:
-  - `src/components/brand/BrandProducts.tsx` product cards.
-  - `src/components/market/FeaturedPartnerProducts.tsx` cards.
-  - `src/components/ProductDetailModal.tsx` header.
-- Add a public route `/product/:id` (new `src/pages/ProductPage.tsx`) that fetches the product by id and renders `ProductDetailModal` content in standalone form, with sign-up CTA for logged-out viewers. Register it in `src/App.tsx` outside the auth gate.
+### 3. `src/hooks/useAIChat.ts`
+- `sendMessage(query, courseId, attached?: { text: string; name: string })`.
+- Forward `attachedText`/`attachedName` to `ai-chat`.
+- Skip the response cache when an attachment is present (each doc is unique).
 
-### 6. Image upload fix
-- Install `browser-image-compression`.
-- Update `src/components/MediaUploader.tsx`:
-  - `accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif"`.
-  - Pipeline: HEIC→JPEG (existing `heic2any`) → `browser-image-compression` with `{ maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true, onProgress }` → upload via `fetchWithBackoff(() => supabase.storage.from(...).upload(...))`.
-  - Progress toast updates while compressing; second toast while uploading.
-  - On final failure show friendly toast with retry button.
+### 4. `src/components/ai/ChatInterface.tsx`
+- Add a paperclip button next to the send button. Accept `.pdf,.docx,.txt,.md` (≤10MB).
+- On select: upload to existing `post-media` bucket under `userId/chat-attachments/<timestamp>-<name>`, get a signed URL, POST to `extract-document`, store `{ text, name }` in local state, show a small chip ("📎 filename.pdf — ready").
+- Pass `attached` to `sendMessage`. Clear chip after send.
+- Show toast on extract failure.
 
-### 7. Bonus stability fixes from error logs
-- **LocalNotifications crash**: in `src/hooks/usePushNotifications.ts` (and any other call sites) guard with `Capacitor.isPluginAvailable('LocalNotifications')` before invoking; otherwise no-op. Remove any `.then()` against the plugin namespace itself.
-- **Realtime "cannot add postgres_changes callbacks after subscribe()"**: audit `src/hooks/useNotifications.ts` and any other `supabase.channel(...)` users — chain `.on('postgres_changes', ...)` **before** `.subscribe()`. Fix the order where violated.
-
----
-
-## Technical notes
-
-- No new env vars. `LOVABLE_API_KEY` already configured for Gemini via the Lovable AI Gateway inside `librarian-chat` and `ai-chat`.
-- `fetchWithBackoff` is generic (`<T>(fn: () => Promise<T>, opts?) => Promise<T>`); Supabase storage uploads are wrapped by passing a thunk that re-runs `.upload()`.
-- Public `/product/:id` route uses anon RLS (products are publicly readable today per existing brand pages). No schema changes.
-- No changes to `src/integrations/supabase/types.ts`.
-
-## Files
-
-**New:** `src/utils/fetchWithBackoff.ts`, `src/utils/aiCache.ts`, `src/lib/shareProduct.ts`, `src/pages/ProductPage.tsx`
-
-**Edited:** `src/App.tsx`, `src/components/librarian/Librarian.tsx`, `src/hooks/useAIChat.ts`, `src/components/MediaUploader.tsx`, `src/components/brand/BrandProducts.tsx`, `src/components/market/FeaturedPartnerProducts.tsx`, `src/components/ProductDetailModal.tsx`, `src/hooks/usePushNotifications.ts`, `src/hooks/useNotifications.ts`
-
-**Deps added:** `browser-image-compression`
+### 5. `supabase/functions/librarian-chat/index.ts`
+- Tighten the system prompt to drop "if knowledge is insufficient" hedging that the model paraphrases as "I cannot access." Replace with: "The SHARED COURSE KNOWLEDGE below was extracted from the student's uploaded documents. Always answer from it. Never say you cannot read files."
 
 ## Out of scope
-- Rewriting Supabase auth client (already matches spec).
-- Switching AI to direct browser→Gemini (rejected for security).
+- Re-ingesting old documents (embeddings already migrated to `gemini-embedding-001` last turn).
+- Changing the Librarian upload pipeline — it already chunks + embeds correctly.
+- Admin-only bulk course ingestion UI.
+
+## Files
+- **New:** `supabase/functions/extract-document/index.ts`
+- **Edited:** `supabase/functions/ai-chat/index.ts`, `supabase/functions/librarian-chat/index.ts`, `supabase/config.toml`, `src/hooks/useAIChat.ts`, `src/components/ai/ChatInterface.tsx`
+
+## Verification
+1. Open Chat, attach a PDF, ask "what's in the document I uploaded" → AI summarises the actual content.
+2. Select a course in Chat → ask a content question → AI cites `[Source N]` from `match_library_chunks` results.
+3. Confirm the AI never replies with "I cannot access" wording.

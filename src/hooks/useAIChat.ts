@@ -18,7 +18,11 @@ export function useAIChat() {
   const abortRef = useRef<AbortController | null>(null);
   const queryCountRef = useRef(0);
 
-  const sendMessage = useCallback(async (query: string, courseId?: string | null) => {
+  const sendMessage = useCallback(async (
+    query: string,
+    courseId?: string | null,
+    attached?: { text: string; name: string } | null,
+  ) => {
     // Session query limit
     if (queryCountRef.current >= MAX_QUERIES_PER_SESSION) {
       setMessages(prev => [...prev,
@@ -28,17 +32,22 @@ export function useAIChat() {
       return;
     }
 
-    // Cache short-circuit (24h)
-    const cached = getCached(query, courseId || 'chat');
-    if (cached) {
-      setMessages(prev => [...prev,
-        { role: 'user', content: query },
-        { role: 'assistant', content: cached.answer },
-      ]);
-      return;
+    // Cache short-circuit (24h) — skip when an attachment is present (each doc is unique)
+    if (!attached) {
+      const cached = getCached(query, courseId || 'chat');
+      if (cached) {
+        setMessages(prev => [...prev,
+          { role: 'user', content: query },
+          { role: 'assistant', content: cached.answer },
+        ]);
+        return;
+      }
     }
 
-    const userMsg: ChatMessage = { role: 'user', content: query };
+    const userMsg: ChatMessage = {
+      role: 'user',
+      content: attached ? `📎 ${attached.name}\n\n${query}` : query,
+    };
     setMessages(prev => [...prev, userMsg]);
     setIsStreaming(true);
     queryCountRef.current += 1;
@@ -65,6 +74,8 @@ export function useAIChat() {
             query,
             courseId: courseId || null,
             history: messages.slice(-6),
+            attachedText: attached?.text || null,
+            attachedName: attached?.name || null,
           }),
           signal: controller.signal,
         }),
@@ -156,8 +167,8 @@ export function useAIChat() {
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
-      // Persist successful answer to cache
-      if (assistantSoFar && assistantSoFar.length > 4) {
+      // Persist successful answer to cache (skip when attachment was present)
+      if (!attached && assistantSoFar && assistantSoFar.length > 4) {
         setCached(query, assistantSoFar, courseId || 'chat', detectIntent(query));
       }
     }

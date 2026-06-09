@@ -1,22 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Square, BookOpen, MessageCircle, Trash2, Bot, Sparkles } from 'lucide-react';
+import { Send, Square, BookOpen, MessageCircle, Trash2, Bot, Sparkles, Paperclip, X, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
 import { useAIChat } from '@/hooks/useAIChat';
 import { Course } from '@/hooks/useCourses';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 interface ChatInterfaceProps {
   courses: Course[];
 }
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const ACCEPT = '.pdf,.docx,.txt,.md';
+
 const ChatInterface = ({ courses }: ChatInterfaceProps) => {
   const [input, setInput] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [attached, setAttached] = useState<{ text: string; name: string } | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { messages, isStreaming, sendMessage, stopStreaming, clearMessages } = useAIChat();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -26,15 +34,64 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
 
   const handleSend = () => {
     const trimmed = input.trim();
-    if (!trimmed || isStreaming) return;
+    if (!trimmed || isStreaming || extracting) return;
     setInput('');
-    sendMessage(trimmed, selectedCourseId);
+    const att = attached;
+    setAttached(null);
+    sendMessage(trimmed, selectedCourseId, att);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+    }
+  };
+
+  const handlePickFile = () => fileInputRef.current?.click();
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_FILE_BYTES) {
+      toast.error('File too large (max 10MB).');
+      return;
+    }
+    const ext = file.name.toLowerCase().split('.').pop() || '';
+    if (!['pdf', 'docx', 'txt', 'md'].includes(ext)) {
+      toast.error('Unsupported file. Use PDF, DOCX, TXT or MD.');
+      return;
+    }
+
+    setExtracting(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Please sign in.');
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${user.id}/chat-attachments/${Date.now()}-${safeName}`;
+      const { error: upErr } = await supabase.storage.from('post-media').upload(path, file, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: false,
+      });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from('post-media').getPublicUrl(path);
+
+      const { data, error } = await supabase.functions.invoke('extract-document', {
+        body: { fileUrl: pub.publicUrl, fileName: file.name },
+      });
+      if (error) throw error;
+      if (!data?.text) throw new Error(data?.error || 'No text extracted');
+
+      setAttached({ text: data.text, name: file.name });
+      toast.success(`📎 Ready: ${file.name}${data.truncated ? ' (truncated)' : ''}`);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || 'Could not read file');
+    } finally {
+      setExtracting(false);
     }
   };
 
@@ -100,7 +157,6 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
       <ScrollArea className="flex-1 px-4 py-3">
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center py-16 px-6">
-            {/* Floating AI avatar */}
             <motion.div
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
@@ -112,15 +168,12 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
               <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-green-500 border-2 border-background" />
             </motion.div>
             <p className="text-sm font-semibold text-foreground">
-              {isTutorMode
-                ? `Ask me about "${selectedCourse?.title}"`
-                : 'Ask me anything!'
-              }
+              {isTutorMode ? `Ask me about "${selectedCourse?.title}"` : 'Ask me anything!'}
             </p>
             <p className="text-xs mt-1.5 text-muted-foreground max-w-[260px]">
               {isTutorMode
-                ? 'I\'ll reference your uploaded documents to answer.'
-                : 'I can help with points, tribes, perks, studying, and more.'}
+                ? "I'll reference your uploaded documents to answer."
+                : 'Attach a PDF, DOCX, TXT or MD and I will read it for you.'}
             </p>
           </div>
         )}
@@ -133,10 +186,7 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2 }}
-                className={cn(
-                  'flex gap-2.5',
-                  msg.role === 'user' ? 'justify-end' : 'justify-start'
-                )}
+                className={cn('flex gap-2.5', msg.role === 'user' ? 'justify-end' : 'justify-start')}
               >
                 {msg.role === 'assistant' && (
                   <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -163,13 +213,8 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
             ))}
           </AnimatePresence>
 
-          {/* Typing indicator */}
           {isStreaming && messages[messages.length - 1]?.role !== 'assistant' && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex gap-2.5"
-            >
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                 <Bot className="w-4 h-4 text-primary" />
               </div>
@@ -191,14 +236,53 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
         <div ref={scrollRef} />
       </ScrollArea>
 
+      {/* Attachment chip */}
+      {(attached || extracting) && (
+        <div className="px-3 pt-2 max-w-lg mx-auto w-full">
+          <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-lg bg-primary/5 border border-primary/20">
+            {extracting ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                <span className="text-muted-foreground">Reading document…</span>
+              </>
+            ) : attached ? (
+              <>
+                <Paperclip className="w-3.5 h-3.5 text-primary" />
+                <span className="truncate flex-1 font-medium">{attached.name}</span>
+                <button onClick={() => setAttached(null)} className="text-muted-foreground hover:text-destructive">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>
+      )}
+
       {/* Input area */}
       <div className="p-3 border-t border-border bg-card/60 backdrop-blur-sm">
         <div className="flex gap-2 items-end max-w-lg mx-auto">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ACCEPT}
+            className="hidden"
+            onChange={handleFileChange}
+          />
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={handlePickFile}
+            disabled={extracting || isStreaming}
+            className="rounded-xl h-[44px] w-[44px] shrink-0"
+            title="Attach a document"
+          >
+            <Paperclip className="w-4 h-4" />
+          </Button>
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={isTutorMode ? `Ask about ${selectedCourse?.title}...` : 'Ask Mijedu AI...'}
+            placeholder={attached ? `Ask about ${attached.name}…` : isTutorMode ? `Ask about ${selectedCourse?.title}...` : 'Ask Mijedu AI...'}
             className="min-h-[44px] max-h-[120px] resize-none rounded-xl border-border/50 bg-background/50 text-sm"
             rows={1}
           />
@@ -207,7 +291,7 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
               <Square className="w-4 h-4" />
             </Button>
           ) : (
-            <Button size="icon" onClick={handleSend} disabled={!input.trim()} className="rounded-xl h-[44px] w-[44px] shrink-0">
+            <Button size="icon" onClick={handleSend} disabled={!input.trim() || extracting} className="rounded-xl h-[44px] w-[44px] shrink-0">
               <Send className="w-4 h-4" />
             </Button>
           )}
