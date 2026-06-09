@@ -1,61 +1,29 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1";
+const EMBED_MODEL = "google/gemini-embedding-001";
+const CHAT_MODEL = "google/gemini-2.5-flash";
+const MAX_ATTACHED_CHARS = 30_000;
+
 const MIJEDU_KNOWLEDGE = `
 ## Mijedu Knowledge Base
-
-**What is Mijedu?**
-Mijedu is a student-focused social platform that empowers students to connect, learn, and create businesses within their campus communities.
-
-**What does Mijedu mean?**
-Mijedu is derived from local language roots meaning "community" and "education" — reflecting its mission to blend social connection with learning.
-
-**Founder:** Kenneth M. Saukila
-**Contact:** mijeduhelp@gmail.com
-
-**Mission & Goal:**
-Empower students to connect, learn, and create businesses. Mijedu provides a community marketplace called "Bwalo" where students can list and sell products, join tribes (campus groups), earn points, and engage with peers.
-
-**MVP Features:**
-- **Tribes**: Campus-based groups (colleges, departments). Students join a tribe during signup. Tribes have their own feeds and leaderboards.
-- **Posts & Reactions**: Students create posts (text, images, videos). Others can react with a "vibe" (heart) button. Posts with 10+ reactions can spawn discussion rooms.
-- **Bwalo (Marketplace)**: Students can request a shop (approved by super admin), then list products. Brands can also list products directly.
-- **Student Shops**: Students submit a shop request → super admin approves → shop office is created → products listed in Bwalo.
-- **Rooms**: Discussion rooms created from popular posts. Messages have delivery ticks. Rooms expire after 24 hours of inactivity.
-- **Points & Leaderboard**: Students earn points for engagement (posting, reacting, commenting). Individual and tribe leaderboards track rankings.
-- **Roles**: user (student), tribe_admin (manages a tribe), super_admin (platform admin), vip_brand (brand partner).
-- **Notifications**: Users receive notifications for reactions, comments, shop approvals, and other events.
-- **AI Assistant**: Mijedu AI helps answer questions about the platform, tribes, and features. Limited to 3 queries per session.
-- **Verification**: Students can verify their identity by uploading a student ID.
-- **Stories**: 24-hour expiring visual stories similar to social media stories.
-
-**Data Safety:**
-Mijedu uses industry-standard security practices including row-level security, encrypted connections, and authentication tokens. Your data is protected and only accessible to you and authorized administrators.
-
-**What Mijedu AI can help with:**
-- Questions about Mijedu features, tribes, roles, points, marketplace
-- How to use the platform
-- Information about the founder and mission
-- General guidance about the MVP
-- When a course document is provided, help students understand their course material
-
-**What Mijedu AI cannot help with:**
-- Features not yet in the MVP (respond: "This feature is not yet available in the current MVP.")
-- Non-Mijedu topics (respond: "I can only help with questions about Mijedu. For other topics, please use a general AI assistant.")
+Mijedu is a student-focused social platform (founder: Kenneth M. Saukila, contact: mijeduhelp@gmail.com).
+Features: Tribes, Posts & Reactions, Bwalo marketplace, Student Shops, Rooms, Points & Leaderboard, Roles, Notifications, Stories, Verification.
 `;
 
-const SYSTEM_PROMPT = `You are Mijedu AI, the official assistant for the Mijedu student platform. You are helpful, concise, and friendly.
+const SYSTEM_PROMPT = `You are Mijedu AI, the official assistant for the Mijedu student platform. You are helpful, concise, friendly, and an effective tutor.
 
 ${MIJEDU_KNOWLEDGE}
 
-**Rules:**
-1. Only answer questions about Mijedu's mission, goal, founder, contact, tribes, roles, and MVP features.
-2. If asked about a feature not in the MVP, respond: "This feature is not yet available in the current MVP. Stay tuned for updates!"
-3. If asked about non-Mijedu topics, politely redirect: "I'm Mijedu AI — I can help with questions about the Mijedu platform. For other topics, try a general assistant."
-4. Keep answers concise (2-4 sentences max unless detail is needed).
-5. Reference the founder (Kenneth M. Saukila) and contact (mijeduhelp@gmail.com) when relevant.
-6. Be encouraging and supportive of student entrepreneurship.
-7. When in tutor mode with course documents, help students understand their course material based on the provided document context.
+**How you handle documents and course material — IMPORTANT:**
+- When the user attaches a document, the FULL extracted text of that document is included directly in this conversation as a user message. Read it and answer from it.
+- When the user has selected a course, the most relevant chunks of that course's library are injected into this system prompt under "SHARED COURSE KNOWLEDGE". Answer from those chunks and cite them as [Source N].
+- You DO have the ability to read uploaded documents in this app — the backend extracts the text and gives it to you. NEVER tell the user you cannot access files, cannot read documents, or that they should paste the contents. If a document was attached you will see its text; if it was not, ask them to attach it.
+
+**Style:**
+- Keep general chat answers concise (2-4 sentences) unless explaining course material, summarising a document, or solving a problem.
+- Be encouraging and supportive of student learning and entrepreneurship.
 `;
 
 const corsHeaders = {
@@ -64,135 +32,104 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    // ─── Auth check ──────────────────────────────────────────────────
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (!authHeader?.startsWith("Bearer ")) return jsonErr("Unauthorized", 401);
     const token = authHeader.replace("Bearer ", "");
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const authClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const authClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
     const { data: userData, error: userErr } = await authClient.auth.getUser(token);
-    if (userErr || !userData?.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (userErr || !userData?.user) return jsonErr("Unauthorized", 401);
 
-    const { query, courseId, history } = await req.json();
-
-    if (!query || typeof query !== "string") {
-      return new Response(JSON.stringify({ error: "Query is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const { query, courseId, history, attachedText, attachedName } = await req.json();
+    if (!query || typeof query !== "string") return jsonErr("Query is required", 400);
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: "AI service not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    if (!apiKey) return jsonErr("AI service not configured", 500);
 
     let systemPrompt = SYSTEM_PROMPT;
 
+    // RAG for course knowledge
     if (courseId) {
       try {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-        const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-        const sb = createClient(supabaseUrl, serviceKey);
-
-        const { data: docs } = await sb
-          .from("course_documents")
-          .select("title, file_url, course_name")
-          .eq("id", courseId);
-
-        if (docs && docs.length > 0) {
-          const docContext = docs.map(d => `- Document: "${d.title}" (Course: ${d.course_name || 'Unknown'})`).join("\n");
-          systemPrompt += `\n\n**Student's Course Documents:**\n${docContext}\n\nHelp the student understand their course material based on these documents. You are now in tutor mode.`;
+        const sb = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+        const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({ model: EMBED_MODEL, input: [query] }),
+        });
+        if (embResp.ok) {
+          const embJson = await embResp.json();
+          const queryEmbedding = embJson.data?.[0]?.embedding;
+          if (queryEmbedding) {
+            const { data: matches } = await sb.rpc("match_library_chunks", {
+              p_course_id: courseId,
+              p_query_embedding: queryEmbedding,
+              p_match_count: 5,
+            });
+            const context = (matches || [])
+              .map((m: any, i: number) => `[Source ${i + 1}] ${m.content}`)
+              .join("\n\n");
+            if (context) {
+              systemPrompt += `\n\nSHARED COURSE KNOWLEDGE (from this student's selected course):\n${context}\n\nAlways cite [Source N] when you use these chunks.`;
+            }
+          }
+        } else {
+          console.error("Embedding failed", embResp.status, await embResp.text().catch(() => ""));
         }
       } catch (e) {
-        console.error("Failed to fetch course docs:", e);
+        console.error("RAG failed:", e);
       }
     }
 
-    const messages: { role: string; content: string }[] = [
-      { role: "system", content: systemPrompt },
-    ];
+    const messages: { role: string; content: string }[] = [{ role: "system", content: systemPrompt }];
 
     if (Array.isArray(history)) {
       for (const msg of history.slice(-6)) {
-        if (msg.role === "user" || msg.role === "assistant") {
-          messages.push({ role: msg.role, content: msg.content });
+        if (msg?.role === "user" || msg?.role === "assistant") {
+          messages.push({ role: msg.role, content: String(msg.content || "") });
         }
       }
     }
 
-    messages.push({ role: "user", content: query });
+    if (attachedText && typeof attachedText === "string" && attachedText.trim()) {
+      const trimmed = attachedText.slice(0, MAX_ATTACHED_CHARS);
+      messages.push({
+        role: "user",
+        content: `Here is the document the user uploaded ("${attachedName || "document"}"):\n\n${trimmed}\n\n---\nUser question: ${query}`,
+      });
+    } else {
+      messages.push({ role: "user", content: query });
+    }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch(`${AI_GATEWAY}/chat/completions`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages,
-        stream: true,
-        max_tokens: 1024,
-      }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ model: CHAT_MODEL, messages, stream: true, max_tokens: 1500 }),
     });
 
     if (!response.ok) {
-      const status = response.status;
-      if (status === 429) {
-        return new Response(JSON.stringify({ error: "AI rate limit reached. Please try again in a moment." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (status === 402) {
-        return new Response(JSON.stringify({ error: "AI service quota exceeded. Contact mijeduhelp@gmail.com for support." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const errText = await response.text();
-      console.error("AI API error:", errText);
-      return new Response(JSON.stringify({ error: "AI service temporarily unavailable" }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      if (response.status === 429) return jsonErr("AI rate limit reached. Please try again in a moment.", 429);
+      if (response.status === 402) return jsonErr("AI quota exceeded. Contact mijeduhelp@gmail.com.", 402);
+      console.error("AI error", await response.text().catch(() => ""));
+      return jsonErr("AI service temporarily unavailable", 502);
     }
 
     return new Response(response.body, {
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
+      headers: { ...corsHeaders, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
     });
   } catch (e) {
     console.error("Edge function error:", e);
-    return new Response(JSON.stringify({ error: "Internal server error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonErr("Internal server error", 500);
   }
 });
+
+function jsonErr(error: string, status: number) {
+  return new Response(JSON.stringify({ error }), {
+    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
