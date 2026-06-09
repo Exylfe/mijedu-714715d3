@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'google/text-embedding-004';
+const EMBED_MODEL = 'google/gemini-embedding-001';
 const READ_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {

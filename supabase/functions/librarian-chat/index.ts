@@ -6,7 +6,7 @@ const corsHeaders = {
 };
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'google/text-embedding-004';
+const EMBED_MODEL = 'google/gemini-embedding-001';
 const CHAT_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
@@ -36,9 +36,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ model: EMBED_MODEL, input: [query] }),
     });
     if (!embResp.ok) {
-      if (embResp.status === 429) return json({ error: 'Rate limited' }, 429);
-      if (embResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
-      return json({ error: 'Embedding failed' }, 500);
+      const errTxt = await embResp.text().catch(() => '');
+      console.error('Embedding failed', embResp.status, errTxt);
+      if (embResp.status === 429) return json({ error: 'Rate limited', fallback: true }, 200);
+      if (embResp.status === 402) return json({ error: 'AI credits exhausted', fallback: true }, 200);
+      return json({ error: `Embedding failed: ${errTxt.slice(0, 300)}`, fallback: true }, 200);
     }
     const embJson = await embResp.json();
     const queryEmbedding = embJson.data[0].embedding;
