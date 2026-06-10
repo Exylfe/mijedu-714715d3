@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
       if (ext === 'txt' || ext === 'md') {
         fullText = new TextDecoder().decode(fileBuffer);
       } else if (ext === 'docx' || ext === 'doc') {
-        const result = await mammoth.extractRawText({ arrayBuffer: fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength) });
+        const result = await mammoth.extractRawText({ buffer: fileBuffer });
         fullText = result.value || '';
       } else {
         // PDF
