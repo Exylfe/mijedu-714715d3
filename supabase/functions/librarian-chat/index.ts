@@ -6,7 +6,8 @@ const corsHeaders = {
 };
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'google/gemini-embedding-001';
+const EMBED_MODEL = 'openai/text-embedding-3-small';
+const EMBED_DIMENSIONS = 768;
 const CHAT_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
@@ -32,15 +33,15 @@ Deno.serve(async (req) => {
     // Embed query
     const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
-      body: JSON.stringify({ model: EMBED_MODEL, input: [query] }),
+      headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
+      body: JSON.stringify({ model: EMBED_MODEL, input: [query], dimensions: EMBED_DIMENSIONS }),
     });
     if (!embResp.ok) {
       const errTxt = await embResp.text().catch(() => '');
       console.error('Embedding failed', embResp.status, errTxt);
       if (embResp.status === 429) return json({ error: 'Rate limited', fallback: true }, 200);
       if (embResp.status === 402) return json({ error: 'AI credits exhausted', fallback: true }, 200);
-      return json({ error: `Embedding failed: ${errTxt.slice(0, 300)}`, fallback: true }, 200);
+       return json({ error: `Embedding failed: ${errTxt.slice(0, 300)}`, fallback: true }, 200);
     }
     const embJson = await embResp.json();
     const queryEmbedding = embJson.data[0].embedding;
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
 
     const systemPrompt = `You are MIJEDU Librarian, a student project assistant. The SHARED COURSE KNOWLEDGE below was extracted from documents the student (or their admin) uploaded to this course. Always answer from it and cite [Source N] when you use a chunk.
 
-You DO have the ability to read the student's uploaded documents — their text is provided below. NEVER tell the user you cannot access files, cannot read documents, or that they should paste the contents. If the knowledge below is empty, say "No documents have been indexed for this course yet — please upload one."
+You DO have the ability to read the student's uploaded documents — their text is provided below. NEVER tell the user you cannot access files, cannot read documents, or that they should paste the contents. If the knowledge below is empty, say "This course library is still processing or has no indexed documents yet — upload a document or wait a moment and try again."
 
 If the knowledge below is non-empty but does not cover the question, you may call the google_search tool for live academic references and cite them.
 
@@ -71,9 +72,9 @@ ${context || '(no documents indexed yet for this course)'}`;
       { role: 'user', content: query },
     ];
 
-    const resp = await fetch(`${AI_GATEWAY}/chat/completions`, {
+      const resp = await fetch(`${AI_GATEWAY}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+      headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
       body: JSON.stringify({
         model: CHAT_MODEL,
         messages,
