@@ -26,16 +26,27 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (!user) return json({ error: 'Unauthorized' }, 401);
 
-    const { courseId, fileUrl, title } = await req.json();
-    if (!courseId || !fileUrl || !title) return json({ error: 'courseId, fileUrl, title required' }, 400);
+    const body = await req.json();
+    const courseId = body.course_id ?? body.courseId;
+    const fileUrl = body.file_url ?? body.fileUrl;
+    const title = body.title;
+    const mimeType: string = body.mime_type ?? body.mimeType ?? '';
+    if (!courseId || !fileUrl || !title) return json({ error: 'course_id, file_url, title required' }, 400);
 
-    // Download PDF
+    // Download file
     const fileResp = await fetch(fileUrl);
     if (!fileResp.ok) return json({ error: 'Could not fetch file' }, 400);
-    const pdfBuffer = new Uint8Array(await fileResp.arrayBuffer());
+    const fileBuffer = new Uint8Array(await fileResp.arrayBuffer());
+
+    // Detect type from mime or title extension
+    const ext = (title.toLowerCase().match(/\.(pdf|docx|doc|txt|md)$/)?.[1]) ||
+                (mimeType.includes('pdf') ? 'pdf'
+                 : mimeType.includes('word') ? 'docx'
+                 : mimeType.includes('markdown') ? 'md'
+                 : mimeType.includes('text') ? 'txt' : 'pdf');
 
     // Hash
-    const hashBuf = await crypto.subtle.digest('SHA-256', pdfBuffer);
+    const hashBuf = await crypto.subtle.digest('SHA-256', fileBuffer);
     const fileHash = Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
 
     // Exact-duplicate check
@@ -57,7 +68,6 @@ Deno.serve(async (req) => {
     const similar = (existingDocs || []).find((d: any) => {
       const t = norm(d.title);
       if (!t || !newTitleNorm) return false;
-      // Jaccard-ish on word sets
       const a = new Set(t.split(' '));
       const b = new Set(newTitleNorm.split(' '));
       const inter = [...a].filter(x => b.has(x)).length;
@@ -75,39 +85,43 @@ Deno.serve(async (req) => {
       }).select().single();
     if (insErr) return json({ error: insErr.message }, 500);
 
-    // Send PDF to Gemini for full text extraction + summary (inline base64)
-    const b64 = base64Encode(pdfBuffer);
-    const extractResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
-      body: JSON.stringify({
-        model: READ_MODEL,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a librarian. Extract clean readable text from the document, preserving headings and paragraphs. Then on a final line write "===SUMMARY===" and a 200-word summary.',
-          },
-          {
-            role: 'user',
-            content: [
+    // Extract text — branch by type
+    let fullText = '';
+    if (ext === 'txt' || ext === 'md') {
+      fullText = new TextDecoder().decode(fileBuffer);
+    } else {
+      const mime = ext === 'docx'
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : 'application/pdf';
+      const filename = ext === 'docx' ? 'doc.docx' : 'doc.pdf';
+      const b64 = base64Encode(fileBuffer);
+      const extractResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+        body: JSON.stringify({
+          model: READ_MODEL,
+          messages: [
+            { role: 'system', content: 'You are a librarian. Extract clean readable text from the document, preserving headings and paragraphs. Then on a final line write "===SUMMARY===" and a 200-word summary.' },
+            { role: 'user', content: [
               { type: 'text', text: `Extract text from this document titled "${title}".` },
-              { type: 'file', file: { filename: 'doc.pdf', file_data: `data:application/pdf;base64,${b64}` } },
-            ],
-          },
-        ],
-      }),
-    });
-
-    if (!extractResp.ok) {
-      const errTxt = await extractResp.text();
-      await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
-      if (extractResp.status === 429) return json({ error: 'Rate limited, please retry' }, 429);
-      if (extractResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
-      return json({ error: 'Extraction failed' }, 500);
+              { type: 'file', file: { filename, file_data: `data:${mime};base64,${b64}` } },
+            ]},
+          ],
+        }),
+      });
+      if (!extractResp.ok) {
+        const errTxt = await extractResp.text();
+        await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
+        if (extractResp.status === 429) return json({ error: 'Rate limited, please retry' }, 429);
+        if (extractResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+        return json({ error: 'Extraction failed' }, 500);
+      }
+      const extractJson = await extractResp.json();
+      fullText = extractJson.choices?.[0]?.message?.content || '';
     }
-    const extractJson = await extractResp.json();
-    const fullText: string = extractJson.choices?.[0]?.message?.content || '';
-    const [body, summary] = fullText.split('===SUMMARY===').map((s) => s.trim());
+
+    const [body2, summary] = fullText.split('===SUMMARY===').map((s) => s.trim());
+
 
     // Chunk ~1000 chars with 100 overlap
     const chunks = chunkText(body || fullText, 1200, 150);
