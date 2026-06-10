@@ -163,20 +163,21 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
 
   const handleUpload = async (file: File) => {
     if (!course || !user) return;
-    if (file.type !== 'application/pdf') { toast.error('Only PDF files are supported'); return; }
+    const allowedTypes = ['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain','text/markdown'];
+    if (!allowedTypes.includes(file.type)) { toast.error('Unsupported file type.'); return; }
     if (file.size > 25 * 1024 * 1024) { toast.error('File must be under 25MB'); return; }
     setUploading(true);
     try {
       const safeName = file.name.replace(/[^a-z0-9._-]/gi, '_');
       const path = `library/${course.id}/${user.id}/${Date.now()}-${safeName}`;
-      const { error: upErr } = await supabase.storage.from('course-documents').upload(path, file, { contentType: 'application/pdf' });
+      const { error: upErr } = await supabase.storage.from('course-documents').upload(path, file, { contentType: file.type });
       if (upErr) throw upErr;
       const { data: signed } = await supabase.storage.from('course-documents').createSignedUrl(path, 60 * 30);
       if (!signed?.signedUrl) throw new Error('Could not create signed URL');
 
-      const title = file.name.replace(/\.pdf$/i, '');
+      const title = file.name.replace(/\.(pdf|docx?|txt|md)$/i, '');
       const { data, error } = await supabase.functions.invoke('librarian-ingest', {
-        body: { courseId: course.id, fileUrl: signed.signedUrl, title },
+        body: { course_id: course.id, file_url: signed.signedUrl, title, mime_type: file.type },
       });
       if (error) throw error;
       if (data?.status === 'duplicate') {
@@ -287,7 +288,7 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           </Button>
-          <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
+          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt,.md" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
         </div>
 
         {docs.length > 0 && (
