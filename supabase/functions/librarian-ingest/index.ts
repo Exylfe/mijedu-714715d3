@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       .from('library_documents')
       .select('id, title, status')
       .eq('course_id', courseId).eq('file_hash', fileHash).maybeSingle();
-    if (dupe) return json({ status: 'duplicate', existing: dupe });
+    if (dupe && dupe.status !== 'failed') return json({ status: 'duplicate', existing: dupe });
 
     // Title-similarity check
     const { data: existingDocs } = await supabase
@@ -80,14 +80,37 @@ Deno.serve(async (req) => {
     });
     if (similar) return json({ status: 'duplicate', existing: similar });
 
-    // Insert pending document row
-    const { data: docRow, error: insErr } = await supabase
-      .from('library_documents')
-      .insert({
-        course_id: courseId, uploaded_by: user.id, file_url: fileUrl,
-        file_hash: fileHash, title, status: 'pending',
-      }).select().single();
-    if (insErr) return json({ error: insErr.message }, 500);
+    // Insert pending document row, or retry a previously failed exact duplicate
+    let docRow: { id: string };
+    if (dupe?.status === 'failed') {
+      const { data: retried, error: retryErr } = await supabase
+        .from('library_documents')
+        .update({
+          file_url: fileUrl,
+          title,
+          status: 'pending',
+          error_message: null,
+          summary: null,
+          token_count: null,
+        })
+        .eq('id', dupe.id)
+        .select('id')
+        .single();
+      if (retryErr || !retried) return json({ error: retryErr?.message || 'Could not retry failed document' }, 500);
+
+      const { error: deleteChunksErr } = await supabase.from('library_chunks').delete().eq('document_id', dupe.id);
+      if (deleteChunksErr) return json({ error: deleteChunksErr.message }, 500);
+      docRow = retried;
+    } else {
+      const { data: inserted, error: insErr } = await supabase
+        .from('library_documents')
+        .insert({
+          course_id: courseId, uploaded_by: user.id, file_url: fileUrl,
+          file_hash: fileHash, title, status: 'pending',
+        }).select('id').single();
+      if (insErr || !inserted) return json({ error: insErr?.message || 'Could not create document row' }, 500);
+      docRow = inserted;
+    }
 
     // Extract text — branch by type using Deno-compatible libs
     let fullText = '';
