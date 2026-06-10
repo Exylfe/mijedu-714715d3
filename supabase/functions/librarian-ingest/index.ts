@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
 
 
     // Chunk ~1000 chars with 100 overlap
-    const chunks = chunkText(body || fullText, 1200, 150);
+    const chunks = chunkText(body2 || fullText, 1200, 150);
 
     // Embed in batches of 16
     const rows: any[] = [];
