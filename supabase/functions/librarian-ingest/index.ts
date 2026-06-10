@@ -9,7 +9,8 @@ const corsHeaders = {
 };
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'google/gemini-embedding-001';
+const EMBED_MODEL = 'openai/text-embedding-3-small';
+const EMBED_DIMENSIONS = 768;
 const READ_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
     try {
       const sumResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+        headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
         body: JSON.stringify({
           model: READ_MODEL,
           messages: [
@@ -136,13 +137,8 @@ Deno.serve(async (req) => {
       }
     } catch { /* ignore */ }
 
-    const body2 = fullText;
-
-
-
-
     // Chunk ~1000 chars with 100 overlap
-    const chunks = chunkText(body2 || fullText, 1200, 150);
+    const chunks = chunkText(fullText, 1200, 150);
 
     // Embed in batches of 16
     const rows: any[] = [];
@@ -150,8 +146,8 @@ Deno.serve(async (req) => {
       const batch = chunks.slice(i, i + 16);
       const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
-        body: JSON.stringify({ model: EMBED_MODEL, input: batch }),
+        headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
+        body: JSON.stringify({ model: EMBED_MODEL, input: batch, dimensions: EMBED_DIMENSIONS }),
       });
       if (!embResp.ok) {
         const errTxt = await embResp.text();
