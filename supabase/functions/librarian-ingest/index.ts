@@ -1,4 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import { extractText, getDocumentProxy } from 'https://esm.sh/unpdf@0.12.1';
+import mammoth from 'npm:mammoth@1.8.0';
+
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -85,42 +88,57 @@ Deno.serve(async (req) => {
       }).select().single();
     if (insErr) return json({ error: insErr.message }, 500);
 
-    // Extract text — branch by type
+    // Extract text — branch by type using Deno-compatible libs
     let fullText = '';
-    if (ext === 'txt' || ext === 'md') {
-      fullText = new TextDecoder().decode(fileBuffer);
-    } else {
-      const mime = ext === 'docx'
-        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        : 'application/pdf';
-      const filename = ext === 'docx' ? 'doc.docx' : 'doc.pdf';
-      const b64 = base64Encode(fileBuffer);
-      const extractResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
+    try {
+      if (ext === 'txt' || ext === 'md') {
+        fullText = new TextDecoder().decode(fileBuffer);
+      } else if (ext === 'docx' || ext === 'doc') {
+        const result = await mammoth.extractRawText({ arrayBuffer: fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength) });
+        fullText = result.value || '';
+      } else {
+        // PDF
+        const pdf = await getDocumentProxy(fileBuffer);
+        const { text } = await extractText(pdf, { mergePages: true });
+        fullText = Array.isArray(text) ? text.join('\n') : text;
+      }
+    } catch (extractErr: any) {
+      const msg = extractErr?.message || 'Could not parse document';
+      await supabase.from('library_documents').update({ status: 'failed', error_message: msg.slice(0, 500) }).eq('id', docRow.id);
+      return json({ error: 'Extraction failed', details: msg }, 500);
+    }
+
+    if (!fullText || fullText.trim().length < 20) {
+      await supabase.from('library_documents').update({ status: 'failed', error_message: 'No text extracted' }).eq('id', docRow.id);
+      return json({ error: 'No text could be extracted from this document' }, 400);
+    }
+
+    // Cap at 60k chars to stay within embedding budgets
+    fullText = fullText.slice(0, 60000);
+
+    // Optional summary via AI (best-effort, non-blocking failure)
+    let summary: string | null = null;
+    try {
+      const sumResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
         body: JSON.stringify({
           model: READ_MODEL,
           messages: [
-            { role: 'system', content: 'You are a librarian. Extract clean readable text from the document, preserving headings and paragraphs. Then on a final line write "===SUMMARY===" and a 200-word summary.' },
-            { role: 'user', content: [
-              { type: 'text', text: `Extract text from this document titled "${title}".` },
-              { type: 'file', file: { filename, file_data: `data:${mime};base64,${b64}` } },
-            ]},
+            { role: 'system', content: 'Write a concise 200-word summary of the document.' },
+            { role: 'user', content: fullText.slice(0, 12000) },
           ],
         }),
       });
-      if (!extractResp.ok) {
-        const errTxt = await extractResp.text();
-        await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
-        if (extractResp.status === 429) return json({ error: 'Rate limited, please retry' }, 429);
-        if (extractResp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
-        return json({ error: 'Extraction failed' }, 500);
+      if (sumResp.ok) {
+        const j = await sumResp.json();
+        summary = j.choices?.[0]?.message?.content || null;
       }
-      const extractJson = await extractResp.json();
-      fullText = extractJson.choices?.[0]?.message?.content || '';
-    }
+    } catch { /* ignore */ }
 
-    const [body2, summary] = fullText.split('===SUMMARY===').map((s) => s.trim());
+    const body2 = fullText;
+
+
 
 
     // Chunk ~1000 chars with 100 overlap
