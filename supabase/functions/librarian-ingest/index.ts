@@ -139,7 +139,6 @@ Deno.serve(async (req) => {
     const body2 = fullText;
 
 
-    const [body2, summary] = fullText.split('===SUMMARY===').map((s) => s.trim());
 
 
     // Chunk ~1000 chars with 100 overlap
