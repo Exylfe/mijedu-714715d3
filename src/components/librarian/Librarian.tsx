@@ -181,6 +181,9 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
       });
       if (error) throw error;
       if (data?.status === 'duplicate') {
+        if (data?.existing?.status === 'failed') {
+          throw new Error('That document had failed indexing earlier. Please upload it again.');
+        }
         toast.info(`Already in the brain: "${data.existing?.title || title}"`);
       } else if (data?.status === 'ready') {
         toast.success(`Indexed ${data.chunks} chunks from "${title}"`);
@@ -259,7 +262,8 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
         }
       }
     } catch (e: any) {
-      toast.error(e.message || 'Chat error');
+      const friendly = e.message?.includes('Chat failed') ? 'The librarian could not answer right now. Please try again in a moment.' : e.message;
+      toast.error(friendly || 'Chat error');
     } finally {
       setStreaming(false);
       if (acc && acc.length > 4) {

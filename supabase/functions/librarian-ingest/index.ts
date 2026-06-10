@@ -9,7 +9,8 @@ const corsHeaders = {
 };
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'google/gemini-embedding-001';
+const EMBED_MODEL = 'openai/text-embedding-3-small';
+const EMBED_DIMENSIONS = 768;
 const READ_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
       .from('library_documents')
       .select('id, title, status')
       .eq('course_id', courseId).eq('file_hash', fileHash).maybeSingle();
-    if (dupe) return json({ status: 'duplicate', existing: dupe });
+    if (dupe && dupe.status !== 'failed') return json({ status: 'duplicate', existing: dupe });
 
     // Title-similarity check
     const { data: existingDocs } = await supabase
@@ -79,14 +80,37 @@ Deno.serve(async (req) => {
     });
     if (similar) return json({ status: 'duplicate', existing: similar });
 
-    // Insert pending document row
-    const { data: docRow, error: insErr } = await supabase
-      .from('library_documents')
-      .insert({
-        course_id: courseId, uploaded_by: user.id, file_url: fileUrl,
-        file_hash: fileHash, title, status: 'pending',
-      }).select().single();
-    if (insErr) return json({ error: insErr.message }, 500);
+    // Insert pending document row, or retry a previously failed exact duplicate
+    let docRow: { id: string };
+    if (dupe?.status === 'failed') {
+      const { data: retried, error: retryErr } = await supabase
+        .from('library_documents')
+        .update({
+          file_url: fileUrl,
+          title,
+          status: 'pending',
+          error_message: null,
+          summary: null,
+          token_count: null,
+        })
+        .eq('id', dupe.id)
+        .select('id')
+        .single();
+      if (retryErr || !retried) return json({ error: retryErr?.message || 'Could not retry failed document' }, 500);
+
+      const { error: deleteChunksErr } = await supabase.from('library_chunks').delete().eq('document_id', dupe.id);
+      if (deleteChunksErr) return json({ error: deleteChunksErr.message }, 500);
+      docRow = retried;
+    } else {
+      const { data: inserted, error: insErr } = await supabase
+        .from('library_documents')
+        .insert({
+          course_id: courseId, uploaded_by: user.id, file_url: fileUrl,
+          file_hash: fileHash, title, status: 'pending',
+        }).select('id').single();
+      if (insErr || !inserted) return json({ error: insErr?.message || 'Could not create document row' }, 500);
+      docRow = inserted;
+    }
 
     // Extract text — branch by type using Deno-compatible libs
     let fullText = '';
@@ -94,7 +118,7 @@ Deno.serve(async (req) => {
       if (ext === 'txt' || ext === 'md') {
         fullText = new TextDecoder().decode(fileBuffer);
       } else if (ext === 'docx' || ext === 'doc') {
-        const result = await mammoth.extractRawText({ arrayBuffer: fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength) });
+        const result = await mammoth.extractRawText({ buffer: fileBuffer });
         fullText = result.value || '';
       } else {
         // PDF
@@ -121,7 +145,7 @@ Deno.serve(async (req) => {
     try {
       const sumResp = await fetch(`${AI_GATEWAY}/chat/completions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
+        headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
         body: JSON.stringify({
           model: READ_MODEL,
           messages: [
@@ -136,13 +160,8 @@ Deno.serve(async (req) => {
       }
     } catch { /* ignore */ }
 
-    const body2 = fullText;
-
-
-
-
     // Chunk ~1000 chars with 100 overlap
-    const chunks = chunkText(body2 || fullText, 1200, 150);
+    const chunks = chunkText(fullText, 1200, 150);
 
     // Embed in batches of 16
     const rows: any[] = [];
@@ -150,8 +169,8 @@ Deno.serve(async (req) => {
       const batch = chunks.slice(i, i + 16);
       const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}` },
-        body: JSON.stringify({ model: EMBED_MODEL, input: batch }),
+        headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
+        body: JSON.stringify({ model: EMBED_MODEL, input: batch, dimensions: EMBED_DIMENSIONS }),
       });
       if (!embResp.ok) {
         const errTxt = await embResp.text();
