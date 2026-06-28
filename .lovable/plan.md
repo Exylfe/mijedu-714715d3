@@ -1,53 +1,64 @@
-## Goal
+## Plan: Nickname, Admin Card Layout, Persistent Chat History
 
-Fix the Chat tab so the AI stops replying "I cannot access uploaded documents." The AI must (a) always receive document text directly when the user attaches a file, and (b) automatically receive the top matching chunks from the course library (RAG) when a course is selected.
+### 1. Signup — Add Nickname field
+- **`src/components/portal/StudentTab.tsx`**: Add `nickname` input between Password and Campus/College. Required field. Pass it through `auth.signUp` metadata as `nickname` (overriding the auto-generated `tribe_studentid` value). Keep Student ID field for verification.
+- The existing `handle_new_user()` trigger already prefers `raw_user_meta_data->>'nickname'` → no DB function change needed.
 
-## Root cause
+### 2. Student ID privacy
+- `profiles.student_id_number` already exists. Tighten RLS: only `is_admin(auth.uid())` can SELECT `student_id_number` of others; the owner can see their own. Since column-level RLS is hard in PostgREST, approach:
+  - Add a SECURITY DEFINER RPC `admin_get_student_id(_user_id uuid)` returning the ID only when caller is `tribe_admin` (same tribe) or `super_admin`.
+  - Update `MembersSection`/`MemberCard` (Gatekeeper) to fetch student ID via this RPC on demand (e.g. an "Reveal ID" button), and remove `student_id_number` from the default SELECT used in non-admin views.
+- Audit frontend: ensure no public surface (PostCard, ChatInterface, profile pages) shows `student_id_number`. Replace any such display with `nickname`.
 
-- The general **Chat** tab calls `ai-chat`, which only injects course document **titles** into the prompt — never the actual text or RAG chunks. The system prompt also tells the model to refuse non-Mijedu topics, which the model rationalises as "I can't read your file."
-- There is **no ad-hoc file attachment** in the Chat tab. The Librarian tab does RAG via `librarian-chat`, but that pipeline isn't wired into Chat.
-- Two prompts contain wording the model echoes back as "I don't have the ability to access files."
+### 3. Gatekeeper card layout fix
+- **`src/components/gatekeeper/MemberCard.tsx`**: Restructure to:
+  ```
+  [avatar] [min-w-0 flex-1 truncate name/tribe/date] [shrink-0 fixed-width badge+role controls]
+  ```
+  Apply `min-w-0` + `truncate` on the text column, `flex-shrink-0` on the right cluster. Test both short and long names.
 
-## Changes
+### 4 + 5. Persistent chat history
+**Database migration** (new tables):
+```sql
+CREATE TYPE chat_type AS ENUM ('general','librarian');
+CREATE TYPE chat_sender AS ENUM ('user','ai');
 
-### 1. `supabase/functions/ai-chat/index.ts` — add real RAG + accept attached text
-- Remove all "cannot access files" language from `SYSTEM_PROMPT`. Replace with: "When the user attaches a document or selects a course, the relevant text is provided to you in this conversation. Always answer from it. Never claim you cannot read files."
-- Accept new body fields: `attachedText?: string`, `attachedName?: string`.
-- When `courseId` present: call Lovable AI embeddings (`google/gemini-embedding-001`) on the query, then `supabase.rpc('match_library_chunks', { p_course_id, p_query_embedding, p_match_count: 5 })`, and inject the chunks into the system prompt under `SHARED COURSE KNOWLEDGE:`.
-- When `attachedText` present: prepend a user message: `` `Here is the document the user uploaded ("${attachedName}"):\n\n${truncated}\n\nUser question: ${query}` `` (truncate to ~30k chars to stay under token limits).
-- Keep the streaming response shape unchanged.
+CREATE TABLE public.chats (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  type chat_type NOT NULL,
+  course_id uuid REFERENCES public.library_courses(id) ON DELETE CASCADE,
+  title text NOT NULL DEFAULT 'New chat',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON public.chats(user_id, type, updated_at DESC);
+CREATE UNIQUE INDEX chats_user_course_unique ON public.chats(user_id, course_id)
+  WHERE type = 'librarian';
 
-### 2. New edge function `supabase/functions/extract-document/index.ts`
-- POST `{ fileUrl, fileName }` → `{ text }`.
-- Download the file (must be a Supabase Storage URL the user can read).
-- Detect by extension: `.pdf` → `pdf-parse` (npm), `.docx` → `mammoth` (npm), `.txt`/`.md` → UTF-8 decode. Reject others with 400.
-- Cap response text at 60k chars; trim whitespace.
-- JWT verified (same pattern as `ai-chat`). Add to `supabase/config.toml` with `verify_jwt = true`.
+CREATE TABLE public.chat_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  chat_id uuid NOT NULL REFERENCES public.chats(id) ON DELETE CASCADE,
+  sender chat_sender NOT NULL,
+  content text NOT NULL,
+  attached_file_url text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON public.chat_messages(chat_id, created_at);
+```
++ GRANTs to authenticated/service_role, RLS scoped to `auth.uid() = chats.user_id`, plus an `admin_get_student_id` RPC.
 
-### 3. `src/hooks/useAIChat.ts`
-- `sendMessage(query, courseId, attached?: { text: string; name: string })`.
-- Forward `attachedText`/`attachedName` to `ai-chat`.
-- Skip the response cache when an attachment is present (each doc is unique).
+**Frontend**:
+- **`src/components/ai/ChatInterface.tsx`** (General Chat tab): Replace single-thread state with a sidebar/dropdown of `chats` rows (type=general). New chat button creates row. On first user message, derive title from first 6-8 words. Rename + delete actions. Load messages from `chat_messages` on select.
+- **`src/components/librarian/Librarian.tsx`**: When a course is opened, upsert a `chats` row (type=librarian, course_id). Persist Q&A to `chat_messages`. Load history on course open. Add delete-history button.
+- Use `useAIChat` to keep streaming logic; wrap with persistence side-effects.
 
-### 4. `src/components/ai/ChatInterface.tsx`
-- Add a paperclip button next to the send button. Accept `.pdf,.docx,.txt,.md` (≤10MB).
-- On select: upload to existing `post-media` bucket under `userId/chat-attachments/<timestamp>-<name>`, get a signed URL, POST to `extract-document`, store `{ text, name }` in local state, show a small chip ("📎 filename.pdf — ready").
-- Pass `attached` to `sendMessage`. Clear chip after send.
-- Show toast on extract failure.
+### Technical notes
+- Existing `library_messages` table is per-document and not used as conversational history — leave intact.
+- `handle_new_user()` already supports `nickname` metadata; no trigger change.
+- Cascade deletes handled by `ON DELETE CASCADE` on `chat_messages.chat_id`.
+- Migrations include GRANTs and RLS in the required order.
 
-### 5. `supabase/functions/librarian-chat/index.ts`
-- Tighten the system prompt to drop "if knowledge is insufficient" hedging that the model paraphrases as "I cannot access." Replace with: "The SHARED COURSE KNOWLEDGE below was extracted from the student's uploaded documents. Always answer from it. Never say you cannot read files."
-
-## Out of scope
-- Re-ingesting old documents (embeddings already migrated to `gemini-embedding-001` last turn).
-- Changing the Librarian upload pipeline — it already chunks + embeds correctly.
-- Admin-only bulk course ingestion UI.
-
-## Files
-- **New:** `supabase/functions/extract-document/index.ts`
-- **Edited:** `supabase/functions/ai-chat/index.ts`, `supabase/functions/librarian-chat/index.ts`, `supabase/config.toml`, `src/hooks/useAIChat.ts`, `src/components/ai/ChatInterface.tsx`
-
-## Verification
-1. Open Chat, attach a PDF, ask "what's in the document I uploaded" → AI summarises the actual content.
-2. Select a course in Chat → ask a content question → AI cites `[Source N]` from `match_library_chunks` results.
-3. Confirm the AI never replies with "I cannot access" wording.
+### Out of scope
+- Re-architecting the librarian RAG pipeline (already fixed in previous turns).
+- Removing `student_id_number` column (kept, just access-controlled).
