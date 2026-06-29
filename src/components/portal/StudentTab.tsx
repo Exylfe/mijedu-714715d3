@@ -67,12 +67,14 @@ const StudentTab = () => {
     e.preventDefault();
     setFormError(null);
 
-    if (!su.email.trim() || !su.password || !su.tribe_id || !su.year_of_study || !su.student_id.trim()) {
+    if (!su.email.trim() || !su.password || !su.nickname.trim() || !su.tribe_id || !su.year_of_study || !su.student_id.trim()) {
       toast.error('All fields are required'); return;
     }
     if (su.password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
+    if (su.nickname.trim().length < 2) { toast.error('Nickname must be at least 2 characters'); return; }
 
     const cleanedId = su.student_id.trim().toUpperCase().replace(/\s+/g, '');
+    const cleanedNickname = su.nickname.trim();
     const yearInt = parseInt(su.year_of_study, 10);
 
     setLoading(true);
