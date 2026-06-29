@@ -58,10 +58,41 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const chatIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (initialCourse) { setCourse(initialCourse); setMessages([]); }
+    if (initialCourse) { setCourse(initialCourse); setMessages([]); chatIdRef.current = null; }
   }, [initialCourse]);
+
+  // Load or create per-course librarian chat history
+  useEffect(() => {
+    if (!course?.id || !user?.id) return;
+    let cancelled = false;
+    (async () => {
+      const { data: existing } = await supabase
+        .from('chats')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('type', 'librarian')
+        .eq('course_id', course.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (existing?.id) {
+        chatIdRef.current = existing.id;
+        const { data: msgs } = await supabase
+          .from('chat_messages')
+          .select('sender,content')
+          .eq('chat_id', existing.id)
+          .order('created_at', { ascending: true });
+        if (cancelled) return;
+        setMessages((msgs || []).map(r => ({ role: r.sender === 'user' ? 'user' : 'assistant', content: r.content })));
+      } else {
+        chatIdRef.current = null;
+        setMessages([]);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [course?.id, user?.id]);
 
   useEffect(() => {
     supabase.from('tribes').select('name').eq('is_visible', true).order('name').then(({ data }) => {
