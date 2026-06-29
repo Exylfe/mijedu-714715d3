@@ -28,10 +28,11 @@ const StudentTab = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // signup — Email, Password, Tribe, Year of Study, Student ID
+  // signup — Email, Password, Nickname, Tribe, Year of Study, Student ID
   const [su, setSu] = useState({
     email: '',
     password: '',
+    nickname: '',
     tribe_id: '',
     year_of_study: '',
     student_id: '',
