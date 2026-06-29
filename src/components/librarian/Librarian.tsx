@@ -299,6 +299,29 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
       setStreaming(false);
       if (acc && acc.length > 4) {
         setCached(query, acc, `lib:${course.id}`, detectIntent(query));
+        // Persist Q&A pair to chat history
+        try {
+          if (!chatIdRef.current && user?.id) {
+            const title = query.split(/\s+/).slice(0, 8).join(' ').slice(0, 60) || course.course_name;
+            const { data: created, error: cErr } = await supabase
+              .from('chats')
+              .insert({ user_id: user.id, type: 'librarian', course_id: course.id, title })
+              .select('id')
+              .single();
+            if (cErr) throw cErr;
+            chatIdRef.current = created.id;
+          } else if (chatIdRef.current) {
+            await supabase.from('chats').update({ updated_at: new Date().toISOString() }).eq('id', chatIdRef.current);
+          }
+          if (chatIdRef.current) {
+            await supabase.from('chat_messages').insert([
+              { chat_id: chatIdRef.current, sender: 'user', content: query },
+              { chat_id: chatIdRef.current, sender: 'ai', content: acc },
+            ]);
+          }
+        } catch (persistErr) {
+          console.error('Librarian history persist failed', persistErr);
+        }
       }
     }
   };
