@@ -187,54 +187,49 @@ const MemberCard = ({
         transition={{ delay: index * 0.03 }}
       >
         <GlassCard hover className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              {/* Avatar */}
-              <button 
-                onClick={() => navigate(`/profile/${member.user_id}`)}
-                className="relative hover:scale-105 transition-transform"
-              >
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-md">
-                  <span className="text-primary-foreground font-bold text-lg">
-                    {member.nickname[0]?.toUpperCase()}
-                  </span>
-                </div>
-                {/* Status indicator */}
-                <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-card ${
-                  member.is_verified ? 'bg-emerald-500' : 'bg-amber-500'
-                }`} />
-              </button>
-
-              {/* Info */}
-              <div>
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => navigate(`/profile/${member.user_id}`)}
-                    className="font-semibold text-foreground hover:text-primary transition-colors"
-                  >
-                    {member.nickname}
-                  </button>
-                  {member.is_verified ? (
-                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 text-[10px] font-medium">
-                      Verified
-                    </span>
-                  ) : (
-                    <span className="px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 text-[10px] font-medium">
-                      Pending
-                    </span>
-                  )}
-                </div>
-                {showTribe && (
-                  <p className="text-xs text-primary font-medium">{member.tribe}</p>
-                )}
-                <p className="text-[11px] text-muted-foreground">
-                  {member.tribe_type === 'college' ? 'Student' : 'Creator'} • {new Date(member.created_at).toLocaleDateString()}
-                </p>
+          <div className="flex items-center gap-3">
+            {/* Avatar */}
+            <button
+              onClick={() => navigate(`/profile/${member.user_id}`)}
+              className="relative hover:scale-105 transition-transform shrink-0"
+            >
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-md">
+                <span className="text-primary-foreground font-bold text-lg">
+                  {member.nickname[0]?.toUpperCase()}
+                </span>
               </div>
+              <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-card ${
+                member.is_verified ? 'bg-emerald-500' : 'bg-amber-500'
+              }`} />
+            </button>
+
+            {/* Info — shrinks and truncates */}
+            <div className="flex-1 min-w-0">
+              <button
+                onClick={() => navigate(`/profile/${member.user_id}`)}
+                className="block w-full text-left font-semibold text-foreground hover:text-primary transition-colors truncate"
+                title={member.nickname}
+              >
+                {member.nickname}
+              </button>
+              {showTribe && (
+                <p className="text-xs text-primary font-medium truncate">{member.tribe}</p>
+              )}
+              <p className="text-[11px] text-muted-foreground truncate">
+                {member.tribe_type === 'college' ? 'Student' : 'Creator'} • {new Date(member.created_at).toLocaleDateString()}
+              </p>
             </div>
 
-            {/* Role Dropdown & Actions */}
-            <div className="flex items-center gap-2">
+            {/* Fixed-width right cluster — never shrinks */}
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={`hidden sm:inline-block px-1.5 py-0.5 rounded-md text-[10px] font-medium ${
+                member.is_verified
+                  ? 'bg-emerald-500/10 text-emerald-600'
+                  : 'bg-amber-500/10 text-amber-600'
+              }`}>
+                {member.is_verified ? 'Verified' : 'Pending'}
+              </span>
+
               {/* Inline Role Selector */}
               <Select
                 value={currentRole}
