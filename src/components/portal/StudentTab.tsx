@@ -28,10 +28,11 @@ const StudentTab = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // signup — Email, Password, Tribe, Year of Study, Student ID
+  // signup — Email, Password, Nickname, Tribe, Year of Study, Student ID
   const [su, setSu] = useState({
     email: '',
     password: '',
+    nickname: '',
     tribe_id: '',
     year_of_study: '',
     student_id: '',
@@ -66,12 +67,14 @@ const StudentTab = () => {
     e.preventDefault();
     setFormError(null);
 
-    if (!su.email.trim() || !su.password || !su.tribe_id || !su.year_of_study || !su.student_id.trim()) {
+    if (!su.email.trim() || !su.password || !su.nickname.trim() || !su.tribe_id || !su.year_of_study || !su.student_id.trim()) {
       toast.error('All fields are required'); return;
     }
     if (su.password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
+    if (su.nickname.trim().length < 2) { toast.error('Nickname must be at least 2 characters'); return; }
 
     const cleanedId = su.student_id.trim().toUpperCase().replace(/\s+/g, '');
+    const cleanedNickname = su.nickname.trim();
     const yearInt = parseInt(su.year_of_study, 10);
 
     setLoading(true);
@@ -104,7 +107,7 @@ const StudentTab = () => {
 
       // 3. Sign up
       const tribe = tribes.find(t => t.id === su.tribe_id);
-      const nickname = `${tribe?.name?.split(' ')[0] ?? 'student'}_${cleanedId}`.toLowerCase();
+      const nickname = cleanedNickname;
       const redirectUrl = `${window.location.origin}/`;
       const { error: signUpErr } = await supabase.auth.signUp({
         email: su.email.trim(),
@@ -188,6 +191,17 @@ const StudentTab = () => {
           <div>
             <Label>Password</Label>
             <Input type={showPwd ? 'text' : 'password'} value={su.password} onChange={(e) => setSu(s => ({ ...s, password: e.target.value }))} />
+          </div>
+          <div>
+            <Label>Nickname (display name)</Label>
+            <Input
+              type="text"
+              value={su.nickname}
+              onChange={(e) => setSu(s => ({ ...s, nickname: e.target.value }))}
+              placeholder="How others will see you"
+              maxLength={32}
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">Shown in chats, posts and tribe lists. Your Student ID stays private.</p>
           </div>
           <div>
             <Label>Campus / College</Label>

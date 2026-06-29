@@ -202,6 +202,79 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          attached_file_url: string | null
+          chat_id: string
+          content: string
+          created_at: string
+          id: string
+          sender: Database["public"]["Enums"]["chat_sender"]
+        }
+        Insert: {
+          attached_file_url?: string | null
+          chat_id: string
+          content: string
+          created_at?: string
+          id?: string
+          sender: Database["public"]["Enums"]["chat_sender"]
+        }
+        Update: {
+          attached_file_url?: string | null
+          chat_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          sender?: Database["public"]["Enums"]["chat_sender"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chats: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          id: string
+          title: string
+          type: Database["public"]["Enums"]["chat_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          title?: string
+          type: Database["public"]["Enums"]["chat_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          title?: string
+          type?: Database["public"]["Enums"]["chat_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chats_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       college_formats: {
         Row: {
           college_id: string
@@ -1941,6 +2014,7 @@ export type Database = {
       }
     }
     Functions: {
+      admin_get_student_id: { Args: { _user_id: string }; Returns: string }
       admin_lookup_student_id: {
         Args: { _student_id: string }
         Returns: {
@@ -2046,6 +2120,8 @@ export type Database = {
     }
     Enums: {
       app_role: "user" | "tribe_admin" | "super_admin" | "vip_brand"
+      chat_sender: "user" | "ai"
+      chat_type: "general" | "librarian"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2174,6 +2250,8 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["user", "tribe_admin", "super_admin", "vip_brand"],
+      chat_sender: ["user", "ai"],
+      chat_type: ["general", "librarian"],
     },
   },
 } as const
