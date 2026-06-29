@@ -107,7 +107,7 @@ const StudentTab = () => {
 
       // 3. Sign up
       const tribe = tribes.find(t => t.id === su.tribe_id);
-      const nickname = `${tribe?.name?.split(' ')[0] ?? 'student'}_${cleanedId}`.toLowerCase();
+      const nickname = cleanedNickname;
       const redirectUrl = `${window.location.origin}/`;
       const { error: signUpErr } = await supabase.auth.signUp({
         email: su.email.trim(),
