@@ -183,5 +183,5 @@ export function useAIChat() {
     queryCountRef.current = 0;
   }, []);
 
-  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages };
+  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages };
 }
