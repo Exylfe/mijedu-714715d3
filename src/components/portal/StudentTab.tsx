@@ -193,6 +193,17 @@ const StudentTab = () => {
             <Input type={showPwd ? 'text' : 'password'} value={su.password} onChange={(e) => setSu(s => ({ ...s, password: e.target.value }))} />
           </div>
           <div>
+            <Label>Nickname (display name)</Label>
+            <Input
+              type="text"
+              value={su.nickname}
+              onChange={(e) => setSu(s => ({ ...s, nickname: e.target.value }))}
+              placeholder="How others will see you"
+              maxLength={32}
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">Shown in chats, posts and tribe lists. Your Student ID stays private.</p>
+          </div>
+          <div>
             <Label>Campus / College</Label>
             <Select value={su.tribe_id} onValueChange={(v) => setSu(s => ({ ...s, tribe_id: v }))}>
               <SelectTrigger><SelectValue placeholder="Select your college" /></SelectTrigger>
