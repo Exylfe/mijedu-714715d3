@@ -1,13 +1,15 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Send, Square, BookOpen, MessageCircle, Trash2, Bot, Sparkles, Paperclip, X, Loader2 } from 'lucide-react';
+import { Send, Square, BookOpen, MessageCircle, Trash2, Bot, Sparkles, Paperclip, X, Loader2, Plus, History, Pencil, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from 'sonner';
-import { useAIChat } from '@/hooks/useAIChat';
+import { useAIChat, ChatMessage } from '@/hooks/useAIChat';
 import { Course } from '@/hooks/useCourses';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -16,8 +18,19 @@ interface ChatInterfaceProps {
   courses: Course[];
 }
 
+interface SavedChat {
+  id: string;
+  title: string;
+  updated_at: string;
+}
+
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ACCEPT = '.pdf,.docx,.txt,.md';
+
+const titleFromMessage = (text: string) => {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ').slice(0, 8).join(' ');
+  return words.length > 60 ? words.slice(0, 60) + '…' : (words || 'New chat');
+};
 
 const ChatInterface = ({ courses }: ChatInterfaceProps) => {
   const [input, setInput] = useState('');
@@ -25,12 +38,131 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
   const [attached, setAttached] = useState<{ text: string; name: string } | null>(null);
   const [extracting, setExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { messages, isStreaming, sendMessage, stopStreaming, clearMessages } = useAIChat();
+  const { messages, isStreaming, sendMessage, stopStreaming, setMessages } = useAIChat();
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Persistent chat history
+  const [savedChats, setSavedChats] = useState<SavedChat[]>([]);
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const persistedCountRef = useRef(0);
+  const creatingRef = useRef(false);
+
+  useEffect(() => { scrollRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+
+  // Load saved general chats
+  const loadSavedChats = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data } = await supabase
+      .from('chats')
+      .select('id,title,updated_at')
+      .eq('user_id', user.id)
+      .eq('type', 'general')
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    setSavedChats(data || []);
+  }, []);
+
+  useEffect(() => { loadSavedChats(); }, [loadSavedChats]);
+
+  // Persist new messages whenever a streamed turn completes
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (isStreaming) return;
+    if (messages.length <= persistedCountRef.current) return;
+    if (creatingRef.current) return;
+
+    const newMsgs = messages.slice(persistedCountRef.current);
+    // Only persist when latest turn ended with an assistant reply
+    if (newMsgs.length < 2 || newMsgs[newMsgs.length - 1].role !== 'assistant') return;
+
+    creatingRef.current = true;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        let chatId = currentChatId;
+        if (!chatId) {
+          const firstUser = newMsgs.find(m => m.role === 'user');
+          const title = titleFromMessage(firstUser?.content || 'New chat');
+          const { data: created, error } = await supabase
+            .from('chats')
+            .insert({ user_id: user.id, type: 'general', title })
+            .select('id,title,updated_at')
+            .single();
+          if (error) throw error;
+          chatId = created.id;
+          setCurrentChatId(chatId);
+          setSavedChats(prev => [created as SavedChat, ...prev]);
+        } else {
+          // bump updated_at
+          await supabase.from('chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId);
+        }
+
+        const rows = newMsgs.map(m => ({
+          chat_id: chatId!,
+          sender: m.role === 'user' ? 'user' as const : 'ai' as const,
+          content: m.content,
+        }));
+        const { error: msgErr } = await supabase.from('chat_messages').insert(rows);
+        if (msgErr) throw msgErr;
+
+        persistedCountRef.current = messages.length;
+      } catch (e) {
+        console.error('Persist chat failed', e);
+      } finally {
+        creatingRef.current = false;
+      }
+    })();
+  }, [isStreaming, messages, currentChatId]);
+
+  const newChat = () => {
+    setMessages([]);
+    setCurrentChatId(null);
+    persistedCountRef.current = 0;
+    setHistoryOpen(false);
+  };
+
+  const loadChat = async (id: string) => {
+    setHistoryOpen(false);
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('sender,content')
+      .eq('chat_id', id)
+      .order('created_at', { ascending: true });
+    if (error) { toast.error('Could not load chat'); return; }
+    const restored: ChatMessage[] = (data || []).map(r => ({
+      role: r.sender === 'user' ? 'user' : 'assistant',
+      content: r.content,
+    }));
+    setMessages(restored);
+    setCurrentChatId(id);
+    persistedCountRef.current = restored.length;
+  };
+
+  const deleteChat = async (id: string) => {
+    const { error } = await supabase.from('chats').delete().eq('id', id);
+    if (error) { toast.error('Could not delete'); return; }
+    setSavedChats(prev => prev.filter(c => c.id !== id));
+    if (currentChatId === id) newChat();
+    toast.success('Chat deleted');
+  };
+
+  const startRename = (c: SavedChat) => {
+    setRenamingId(c.id);
+    setRenameValue(c.title);
+  };
+  const commitRename = async () => {
+    if (!renamingId) return;
+    const title = renameValue.trim() || 'Untitled';
+    const { error } = await supabase.from('chats').update({ title }).eq('id', renamingId);
+    if (error) { toast.error('Rename failed'); return; }
+    setSavedChats(prev => prev.map(c => c.id === renamingId ? { ...c, title } : c));
+    setRenamingId(null);
+  };
 
   const handleSend = () => {
     const trimmed = input.trim();
@@ -55,10 +187,7 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
     e.target.value = '';
     if (!file) return;
 
-    if (file.size > MAX_FILE_BYTES) {
-      toast.error('File too large (max 10MB).');
-      return;
-    }
+    if (file.size > MAX_FILE_BYTES) { toast.error('File too large (max 10MB).'); return; }
     const ext = file.name.toLowerCase().split('.').pop() || '';
     if (!['pdf', 'docx', 'txt', 'md'].includes(ext)) {
       toast.error('Unsupported file. Use PDF, DOCX, TXT or MD.');
@@ -106,7 +235,7 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
           value={selectedCourseId || 'chat'}
           onValueChange={(v) => setSelectedCourseId(v === 'chat' ? null : v)}
         >
-          <SelectTrigger className="w-full max-w-[260px] h-9 text-xs rounded-lg border-border/50 bg-background/50">
+          <SelectTrigger className="flex-1 max-w-[260px] h-9 text-xs rounded-lg border-border/50 bg-background/50">
             <SelectValue placeholder="Select mode..." />
           </SelectTrigger>
           <SelectContent>
@@ -127,11 +256,79 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
           </SelectContent>
         </Select>
 
-        {messages.length > 0 && (
-          <Button variant="ghost" size="icon" onClick={clearMessages} title="Clear chat" className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive">
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        )}
+        {/* Saved chats popover */}
+        <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" title="Saved chats">
+              <History className="w-4 h-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 p-0">
+            <div className="p-2 border-b border-border flex items-center justify-between">
+              <span className="text-xs font-semibold">Saved chats</span>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={newChat}>
+                <Plus className="w-3 h-3 mr-1" /> New
+              </Button>
+            </div>
+            <ScrollArea className="max-h-72">
+              {savedChats.length === 0 ? (
+                <p className="p-4 text-xs text-muted-foreground text-center">No saved chats yet.</p>
+              ) : (
+                <ul className="p-1">
+                  {savedChats.map(c => (
+                    <li key={c.id} className={cn(
+                      'group flex items-center gap-1 rounded-md hover:bg-muted/60 px-1',
+                      currentChatId === c.id && 'bg-muted'
+                    )}>
+                      {renamingId === c.id ? (
+                        <>
+                          <Input
+                            value={renameValue}
+                            onChange={(e) => setRenameValue(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && commitRename()}
+                            className="h-7 text-xs"
+                            autoFocus
+                          />
+                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={commitRename}>
+                            <Check className="w-3.5 h-3.5" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => loadChat(c.id)}
+                            className="flex-1 min-w-0 text-left text-xs py-2 px-1 truncate"
+                            title={c.title}
+                          >
+                            {c.title}
+                          </button>
+                          <button
+                            onClick={() => startRename(c)}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-foreground"
+                            title="Rename"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => deleteChat(c.id)}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ScrollArea>
+          </PopoverContent>
+        </Popover>
+
+        <Button variant="ghost" size="icon" onClick={newChat} title="New chat" className="h-9 w-9 shrink-0">
+          <Plus className="w-4 h-4" />
+        </Button>
       </div>
 
       {/* Tutor mode indicator */}
