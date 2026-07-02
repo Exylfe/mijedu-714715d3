@@ -92,14 +92,11 @@ const StudentTab = () => {
       }
 
       // 2. Pre-check duplicate
-      const { data: dupe } = await supabase
-        .from('profiles')
-        .select('user_id')
-        .eq('tribe_id', su.tribe_id)
-        .ilike('student_id_number', cleanedId)
-        .neq('status', 'revoked')
-        .maybeSingle();
-      if (dupe) {
+      const { data: taken } = await supabase.rpc('profile_id_taken', {
+        _tribe_id: su.tribe_id,
+        _student_id: cleanedId,
+      });
+      if (taken) {
         setFormError(DUPLICATE_ID);
         setLoading(false);
         return;
