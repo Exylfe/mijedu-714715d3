@@ -2056,6 +2056,7 @@ export type Database = {
           whatsapp_number: string
         }[]
       }
+      get_my_student_id: { Args: never; Returns: string }
       get_room_lifecycle_stats: { Args: never; Returns: Json }
       get_room_message_counts: {
         Args: { room_ids: string[] }
@@ -2092,6 +2093,10 @@ export type Database = {
         }[]
       }
       nickname_to_email: { Args: { _nickname: string }; Returns: string }
+      profile_id_taken: {
+        Args: { _student_id: string; _tribe_id: string }
+        Returns: boolean
+      }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
       validate_id_against_masks: {
         Args: { _student_id: string; _tribe_id: string }
