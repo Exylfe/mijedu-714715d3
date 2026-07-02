@@ -91,15 +91,12 @@ const CorporateTab = ({ portal }: Props) => {
 
     setLoading(true);
     try {
-      // Duplicate pre-check
-      const { data: dupe } = await supabase
-        .from('profiles')
-        .select('user_id')
-        .eq('portal_type', portal)
-        .ilike('student_id_number', cleanedId)
-        .neq('status', 'revoked')
-        .maybeSingle();
-      if (dupe) { setFormError(DUPLICATE_ID); setLoading(false); return; }
+      // Duplicate pre-check (via SECURITY DEFINER RPC — student_id_number is not readable directly)
+      const { data: taken } = await supabase.rpc('corporate_id_taken', {
+        _portal: portal,
+        _student_id: cleanedId,
+      });
+      if (taken) { setFormError(DUPLICATE_ID); setLoading(false); return; }
 
       const redirectUrl = `${window.location.origin}/`;
       const orgLabel = portal === 'brand'

@@ -2043,6 +2043,10 @@ export type Database = {
         Args: { _code: string; _email: string }
         Returns: Json
       }
+      corporate_id_taken: {
+        Args: { _portal: string; _student_id: string }
+        Returns: boolean
+      }
       enroll_student: {
         Args: { _roster_id: string; _tribe_id: string }
         Returns: Json
