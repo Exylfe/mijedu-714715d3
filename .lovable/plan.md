@@ -1,64 +1,45 @@
-## Plan: Nickname, Admin Card Layout, Persistent Chat History
+## Goal
 
-### 1. Signup — Add Nickname field
-- **`src/components/portal/StudentTab.tsx`**: Add `nickname` input between Password and Campus/College. Required field. Pass it through `auth.signUp` metadata as `nickname` (overriding the auto-generated `tribe_studentid` value). Keep Student ID field for verification.
-- The existing `handle_new_user()` trigger already prefers `raw_user_meta_data->>'nickname'` → no DB function change needed.
+Every upload button in the app should open the device's full native file browser (any folder, external storage, cloud drives), instead of a narrow media/recents picker. Validation moves to (or is reinforced on) the backend.
 
-### 2. Student ID privacy
-- `profiles.student_id_number` already exists. Tighten RLS: only `is_admin(auth.uid())` can SELECT `student_id_number` of others; the owner can see their own. Since column-level RLS is hard in PostgREST, approach:
-  - Add a SECURITY DEFINER RPC `admin_get_student_id(_user_id uuid)` returning the ID only when caller is `tribe_admin` (same tribe) or `super_admin`.
-  - Update `MembersSection`/`MemberCard` (Gatekeeper) to fetch student ID via this RPC on demand (e.g. an "Reveal ID" button), and remove `student_id_number` from the default SELECT used in non-admin views.
-- Audit frontend: ensure no public surface (PostCard, ChatInterface, profile pages) shows `student_id_number`. Replace any such display with `nickname`.
+## Uploads found in the app
 
-### 3. Gatekeeper card layout fix
-- **`src/components/gatekeeper/MemberCard.tsx`**: Restructure to:
-  ```
-  [avatar] [min-w-0 flex-1 truncate name/tribe/date] [shrink-0 fixed-width badge+role controls]
-  ```
-  Apply `min-w-0` + `truncate` on the text column, `flex-shrink-0` on the right cluster. Test both short and long names.
+| Screen / component | Today | Change |
+|---|---|---|
+| `portal/StudentIdCapture` | `accept="image/*"` + `capture="environment"` (forces camera) | Remove `capture`; split into two buttons: "Take photo" (keeps `capture`) and "Upload file" (broad picker) |
+| `lib/avatarPicker` (profile pictures) | Native Capacitor camera prompt / web `accept` list | Keep native prompt, but broaden web fallback accept to `image/*` and add a "Browse files" path with no narrow filter |
+| `MediaUploader` | narrow MIME list | Broad accept (`image/*,video/*,audio/*,application/pdf`), add `multiple` |
+| `CreatePostModal` | narrow MIME list | Same as above + `multiple` for galleries |
+| `StoryCreatorModal` | narrow image/video list | `image/*,video/*` |
+| `ai/ChatInterface`, `ai/CourseManager`, `librarian/Librarian` | narrow extension lists | Broad doc accept (`image/*,application/pdf,.doc,.docx,.txt,.md,.csv`), `multiple` on chat attachments |
+| `SupportChat` | already multiple, narrow-ish accept | Broaden accept |
+| `VerificationGate` | 4-type list | `image/*,application/pdf` |
+| `shop/ProductForm`, `brand/BrandProducts`, `gatekeeper/BannersSection` | `image/*` (fine) | Add `multiple` where a gallery is supported (product/brand images) |
+| `RosterUploader`, `CorporateWhitelistSection` | `.csv,.xlsx,.xls` | Genuine single-format need — keep, but widen to `.csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,...` so Android's file browser doesn't grey out valid files |
 
-### 4 + 5. Persistent chat history
-**Database migration** (new tables):
-```sql
-CREATE TYPE chat_type AS ENUM ('general','librarian');
-CREATE TYPE chat_sender AS ENUM ('user','ai');
+Note: on Android WebView, extension-only `accept` values (`.docx`, `.xls`) frequently grey out files in the system picker. Wherever a filter is kept, MIME types will be paired with extensions.
 
-CREATE TABLE public.chats (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  type chat_type NOT NULL,
-  course_id uuid REFERENCES public.library_courses(id) ON DELETE CASCADE,
-  title text NOT NULL DEFAULT 'New chat',
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON public.chats(user_id, type, updated_at DESC);
-CREATE UNIQUE INDEX chats_user_course_unique ON public.chats(user_id, course_id)
-  WHERE type = 'librarian';
+## Shared helper
 
-CREATE TABLE public.chat_messages (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  chat_id uuid NOT NULL REFERENCES public.chats(id) ON DELETE CASCADE,
-  sender chat_sender NOT NULL,
-  content text NOT NULL,
-  attached_file_url text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON public.chat_messages(chat_id, created_at);
-```
-+ GRANTs to authenticated/service_role, RLS scoped to `auth.uid() = chats.user_id`, plus an `admin_get_student_id` RPC.
+Add `src/lib/uploadAccept.ts` exporting broad, named accept presets (`ANY`, `IMAGES`, `MEDIA`, `DOCUMENTS`, `SPREADSHEETS`) plus a `validateFiles(files, {maxBytes, kinds})` helper so each component validates real MIME/size after selection and shows a toast instead of relying on the picker filter.
 
-**Frontend**:
-- **`src/components/ai/ChatInterface.tsx`** (General Chat tab): Replace single-thread state with a sidebar/dropdown of `chats` rows (type=general). New chat button creates row. On first user message, derive title from first 6-8 words. Rename + delete actions. Load messages from `chat_messages` on select.
-- **`src/components/librarian/Librarian.tsx`**: When a course is opened, upsert a `chats` row (type=librarian, course_id). Persist Q&A to `chat_messages`. Load history on course open. Add delete-history button.
-- Use `useAIChat` to keep streaming logic; wrap with persistence side-effects.
+## Multi-file support
 
-### Technical notes
-- Existing `library_messages` table is per-document and not used as conversational history — leave intact.
-- `handle_new_user()` already supports `nickname` metadata; no trigger change.
-- Cascade deletes handled by `ON DELETE CASCADE` on `chat_messages.chat_id`.
-- Migrations include GRANTs and RLS in the required order.
+`multiple` added where the flow already loops or can be made to loop: post media, story media (first file used, rest queued), support chat attachments, chat/course document uploads, product and brand galleries. Single-file flows (avatar, student ID, roster CSV) stay single.
 
-### Out of scope
-- Re-architecting the librarian RAG pipeline (already fixed in previous turns).
-- Removing `student_id_number` column (kept, just access-controlled).
+## Backend validation
+
+Storage buckets and the ingest/extract edge functions get explicit server-side checks:
+- `supabase/functions/librarian-ingest` and `extract-document`: reject files over size limit and unsupported MIME with a clear 400.
+- Storage bucket configs: set `allowed_mime_types` and `file_size_limit` on `post-media`, `banners`, `course-documents` via migration so a bypassed frontend still fails safely.
+
+## Security findings
+
+1. **Function search path mutable** — migration running `ALTER FUNCTION ... SET search_path = public` for every flagged `public` function.
+2. **Leaked password protection disabled** — this is a Supabase Auth dashboard toggle, not code. I'll point you to the exact setting (Authentication → Policies → leaked password protection) since it can't be flipped from a migration.
+
+## Technical notes
+
+- No `capture` attribute anywhere except a dedicated, clearly labelled "Take photo" button (Student ID capture only).
+- Capacitor: keep `CameraSource.Prompt` for avatars so Android still offers Camera/Gallery; the new "Browse files" option uses the plain input so users reach Drive/Downloads/SD card.
+- No changes to auth, routing, or data models.
