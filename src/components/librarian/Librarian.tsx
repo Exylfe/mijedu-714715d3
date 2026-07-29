@@ -13,6 +13,7 @@ import ReactMarkdown from 'react-markdown';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import { getCached, setCached, detectIntent } from '@/utils/aiCache';
 import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
+import { ACCEPT_DOCUMENTS } from '@/lib/uploadAccept';
 
 interface LibCourse {
   id: string;
@@ -346,7 +347,7 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           </Button>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.txt,.md" className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
+          <input ref={fileRef} type="file" accept={ACCEPT_DOCUMENTS} className="hidden" onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])} />
         </div>
 
         {docs.length > 0 && (

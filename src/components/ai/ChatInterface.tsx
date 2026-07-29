@@ -25,7 +25,9 @@ interface SavedChat {
 }
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const ACCEPT = '.pdf,.docx,.txt,.md';
+import { ACCEPT_ATTACHMENTS } from '@/lib/uploadAccept';
+
+const ACCEPT = ACCEPT_ATTACHMENTS;
 
 const titleFromMessage = (text: string) => {
   const words = text.replace(/\s+/g, ' ').trim().split(' ').slice(0, 8).join(' ');

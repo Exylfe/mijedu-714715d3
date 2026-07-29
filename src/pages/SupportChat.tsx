@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ACCEPT_ATTACHMENTS } from '@/lib/uploadAccept';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 const ALLOWED = /^(image\/|application\/pdf|application\/msword|application\/vnd\.|text\/)/;
@@ -360,7 +361,7 @@ const SupportChat = () => {
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.txt"
+            accept={ACCEPT_ATTACHMENTS}
             className="hidden"
             onChange={handlePickFiles}
           />

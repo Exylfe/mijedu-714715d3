@@ -12,6 +12,9 @@ const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
 const EMBED_MODEL = 'openai/text-embedding-3-small';
 const EMBED_DIMENSIONS = 768;
 const READ_MODEL = 'google/gemini-2.5-flash';
+// Server-side guards (the frontend `accept` attribute is bypassable).
+const MAX_BYTES = 25 * 1024 * 1024;
+const ALLOWED_EXT = ['pdf', 'docx', 'doc', 'txt', 'md'];
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -40,7 +43,10 @@ Deno.serve(async (req) => {
     // Download file
     const fileResp = await fetch(fileUrl);
     if (!fileResp.ok) return json({ error: 'Could not fetch file' }, 400);
+    const declaredSize = Number(fileResp.headers.get('content-length') || 0);
+    if (declaredSize > MAX_BYTES) return json({ error: 'File too large (max 25MB).' }, 400);
     const fileBuffer = new Uint8Array(await fileResp.arrayBuffer());
+    if (fileBuffer.byteLength > MAX_BYTES) return json({ error: 'File too large (max 25MB).' }, 400);
 
     // Detect type from mime or title extension
     const ext = (title.toLowerCase().match(/\.(pdf|docx|doc|txt|md)$/)?.[1]) ||
@@ -48,6 +54,10 @@ Deno.serve(async (req) => {
                  : mimeType.includes('word') ? 'docx'
                  : mimeType.includes('markdown') ? 'md'
                  : mimeType.includes('text') ? 'txt' : 'pdf');
+
+    if (!ALLOWED_EXT.includes(ext)) {
+      return json({ error: 'Unsupported file type. Use PDF, DOCX, DOC, TXT or MD.' }, 400);
+    }
 
     // Hash
     const hashBuf = await crypto.subtle.digest('SHA-256', fileBuffer);

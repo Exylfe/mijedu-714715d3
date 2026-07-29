@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Upload, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { ACCEPT_SPREADSHEETS } from '@/lib/uploadAccept';
 
 interface Props { tribeId: string | null; tribeName: string | null }
 
@@ -219,7 +220,7 @@ const RosterUploader = ({ tribeId, tribeName }: Props) => {
           <div><Label>Academic Year</Label><Input value={year} onChange={(e) => setYear(e.target.value)} placeholder="2025/26" /></div>
         </div>
 
-        <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <input ref={inputRef} type="file" accept={ACCEPT_SPREADSHEETS} className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <button
           type="button"
           onClick={() => inputRef.current?.click()}

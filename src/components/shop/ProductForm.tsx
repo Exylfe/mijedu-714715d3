@@ -11,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { Loader2, Upload, X } from 'lucide-react';
 import imageCompression from 'browser-image-compression';
+import { ACCEPT_IMAGES } from '@/lib/uploadAccept';
 
 interface ProductFormProps {
   shopId?: string;
@@ -211,7 +212,7 @@ const ProductForm = ({ shopId, existingProduct, onSuccess, onCancel }: ProductFo
             <label className="flex flex-col items-center justify-center w-full h-32 rounded-xl border-2 border-dashed border-border cursor-pointer hover:border-primary/50 transition-colors">
               <Upload className="w-6 h-6 text-muted-foreground mb-2" />
               <span className="text-sm text-muted-foreground">Upload image</span>
-              <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+              <input type="file" accept={ACCEPT_IMAGES} className="hidden" onChange={handleImageChange} />
             </label>
           )}
         </div>

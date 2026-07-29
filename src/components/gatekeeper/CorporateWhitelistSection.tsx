@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Upload, Trash2, Building2, Radio, Loader2 } from 'lucide-react';
+import { ACCEPT_SPREADSHEETS } from '@/lib/uploadAccept';
 
 interface Row {
   id: string;
@@ -118,7 +119,7 @@ const CorporateWhitelistSection = () => {
           <h2 className="text-lg font-bold text-foreground">Corporate Whitelist</h2>
           <p className="text-xs text-muted-foreground">Upload pre-approved brand/media emails + 6-char codes</p>
         </div>
-        <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleFile} />
+        <input ref={inputRef} type="file" accept={ACCEPT_SPREADSHEETS} className="hidden" onChange={handleFile} />
         <Button onClick={() => inputRef.current?.click()} disabled={uploading}>
           {uploading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
           Upload CSV / XLSX

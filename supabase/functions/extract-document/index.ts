@@ -12,6 +12,9 @@ const corsHeaders = {
 };
 
 const MAX_CHARS = 60_000;
+// Server-side guard: the frontend `accept` attribute is only a hint and can be
+// bypassed, so size/type are enforced here too.
+const MAX_BYTES = 10 * 1024 * 1024;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -37,7 +40,10 @@ Deno.serve(async (req) => {
 
     const fileResp = await fetch(fileUrl);
     if (!fileResp.ok) return json({ error: 'Could not download file' }, 400);
+    const declaredSize = Number(fileResp.headers.get('content-length') || 0);
+    if (declaredSize > MAX_BYTES) return json({ error: 'File too large (max 10MB).' }, 400);
     const buf = new Uint8Array(await fileResp.arrayBuffer());
+    if (buf.byteLength > MAX_BYTES) return json({ error: 'File too large (max 10MB).' }, 400);
 
     let text = '';
     try {

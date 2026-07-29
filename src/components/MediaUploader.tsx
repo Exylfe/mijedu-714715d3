@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import imageCompression from 'browser-image-compression';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
+import { ACCEPT_MEDIA } from '@/lib/uploadAccept';
 
 interface MediaUploaderProps {
   onMediaUploaded: (url: string, type: string) => void;
@@ -186,7 +187,7 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
     }
   };
 
-  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',') + ',.jpg,.jpeg,.png,.webp,.heic,.heif,.gif';
+  const allAllowedTypes = ACCEPT_MEDIA;
 
   return (
     <div className="space-y-3">

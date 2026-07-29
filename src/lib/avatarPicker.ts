@@ -21,7 +21,9 @@ export type PickedImage = {
   previewUrl: string;
 };
 
-const DEFAULT_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif';
+// Broad on purpose: mobile browsers show the full file browser (Downloads,
+// Drive, SD card) instead of a narrow "recent photos" picker.
+const DEFAULT_ACCEPT = 'image/*,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif';
 
 const dataUrlToFile = (dataUrl: string, filename: string): File => {
   const [meta, b64] = dataUrl.split(',');
