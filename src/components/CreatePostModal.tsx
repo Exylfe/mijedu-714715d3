@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import EmojiPicker from './EmojiPicker';
 import { useNavigate } from 'react-router-dom';
 import { notify } from '@/lib/notifications';
+import { ACCEPT_MEDIA } from '@/lib/uploadAccept';
 
 interface CreatePostModalProps {
   isOpen: boolean;
@@ -308,7 +309,7 @@ const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, de
     return 'You cannot create posts at this time.';
   };
 
-  const allAllowedTypes = Object.values(ALLOWED_TYPES).flat().join(',');
+  const allAllowedTypes = ACCEPT_MEDIA;
 
   return (
     <AnimatePresence>

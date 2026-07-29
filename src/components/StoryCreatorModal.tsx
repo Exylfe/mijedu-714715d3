@@ -122,7 +122,7 @@ const StoryCreatorModal = ({ isOpen, onClose, onStoryCreated }: StoryCreatorModa
     onClose();
   };
 
-  const allAllowedTypes = [...ALLOWED_TYPES.image, ...ALLOWED_TYPES.video].join(',');
+  const allAllowedTypes = 'image/*,video/*,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.mp4,.mov,.webm';
 
   return (
     <AnimatePresence>

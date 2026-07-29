@@ -15,6 +15,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import GlassCard from './GlassCard';
+import { ACCEPT_IMAGES } from '@/lib/uploadAccept';
 
 interface Banner {
   id: string;
@@ -228,7 +229,7 @@ const BannersSection = () => {
                       <span className="text-xs text-muted-foreground">Click to upload</span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={ACCEPT_IMAGES}
                         onChange={handleImageChange}
                         className="hidden"
                       />

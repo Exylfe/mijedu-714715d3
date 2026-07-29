@@ -10,6 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Course } from '@/hooks/useCourses';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
+import { ACCEPT_DOCUMENTS } from '@/lib/uploadAccept';
 
 interface CourseManagerProps {
   courses: Course[];
@@ -169,7 +170,7 @@ const CourseManager = ({
         ref={fileInputRef}
         type="file"
         className="hidden"
-        accept=".pdf,.txt,.md,.doc,.docx,.csv,.json"
+        accept={ACCEPT_DOCUMENTS}
         onChange={handleFileChange}
       />
 

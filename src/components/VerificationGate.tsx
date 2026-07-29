@@ -295,7 +295,7 @@ const VerificationGate = ({ tribe, onClose }: VerificationGateProps) => {
                   type="file"
                   ref={fileInputRef}
                   onChange={handleFileSelect}
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  accept="image/*,application/pdf,.pdf"
                   className="hidden"
                 />
                 
