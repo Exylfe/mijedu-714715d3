@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "923179921832",
+    "project_id": "exylfe",
+    "storage_bucket": "exylfe.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:923179921832:android:4745173cf6f9a12b4fad9d",
+        "android_client_info": {
+          "package_name": "com.mijedu.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRPZbbfJgU01swOJKC6EOx_-l7k8Bf1mY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

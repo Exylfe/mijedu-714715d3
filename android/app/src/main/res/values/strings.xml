@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mijedu</string>
+    <string name="title_activity_main">Mijedu</string>
+    <string name="package_name">com.mijedu.app</string>
+    <string name="custom_url_scheme">com.mijedu.app</string>
+</resources>

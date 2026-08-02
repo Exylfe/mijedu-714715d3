@@ -4,12 +4,21 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
+// Push notifications require a Firebase project wired into the Android app
+// (google-services.json + the firebase deps in android/app/build.gradle).
+// Without it, PushNotifications.register() throws a native
+// "Default FirebaseApp is not initialized" exception on the
+// CapacitorPlugins thread, which crashes the whole app — a JS try/catch
+// cannot intercept it. Keep push dormant until Firebase is configured;
+// enable it with VITE_ENABLE_PUSH=true at build time.
+const PUSH_ENABLED = import.meta.env.VITE_ENABLE_PUSH === 'true';
+
 export const usePushNotifications = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !PUSH_ENABLED) return;
 
     let mounted = true;
     let cleanup: (() => void) | null = null;
