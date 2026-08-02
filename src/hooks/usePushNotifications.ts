@@ -9,9 +9,10 @@ import { useNavigate } from 'react-router-dom';
 // Without it, PushNotifications.register() throws a native
 // "Default FirebaseApp is not initialized" exception on the
 // CapacitorPlugins thread, which crashes the whole app — a JS try/catch
-// cannot intercept it. Keep push dormant until Firebase is configured;
-// enable it with VITE_ENABLE_PUSH=true at build time.
-const PUSH_ENABLED = import.meta.env.VITE_ENABLE_PUSH === 'true';
+// cannot intercept it. Firebase (project "exylfe", com.mijedu.app) is
+// configured since commit f66699b, so push is ON by default; set
+// VITE_ENABLE_PUSH=false only for builds targeting an unconfigured APK.
+const PUSH_ENABLED = import.meta.env.VITE_ENABLE_PUSH !== 'false';
 
 export const usePushNotifications = () => {
   const { user } = useAuth();
