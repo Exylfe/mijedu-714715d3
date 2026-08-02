@@ -86,9 +86,9 @@ const VerificationGate = ({ tribe, onClose }: VerificationGateProps) => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${user.id}/student-id-${Date.now()}.${fileExt}`;
 
-      // Upload to identities bucket
+      // Upload to student-ids bucket (private)
       const { data, error } = await supabase.storage
-        .from('identities')
+        .from('student-ids')
         .upload(fileName, file, {
           cacheControl: '3600',
           upsert: true
@@ -100,7 +100,7 @@ const VerificationGate = ({ tribe, onClose }: VerificationGateProps) => {
 
       // Get signed URL (bucket is private)
       const { data: urlData } = await supabase.storage
-        .from('identities')
+        .from('student-ids')
         .createSignedUrl(fileName, 60 * 60 * 24 * 30); // 30 day expiry
 
       setUploadedFileUrl(urlData?.signedUrl || fileName);

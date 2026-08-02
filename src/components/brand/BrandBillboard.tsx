@@ -37,7 +37,7 @@ const BrandBillboard = () => {
     if (!user) return;
     const { data } = await supabase
       .from('banners')
-      .select('*')
+      .select('id, image_url, link_url, is_active, created_at, status')
       .eq('brand_user_id', user.id)
       .order('created_at', { ascending: false });
     
@@ -165,6 +165,7 @@ const BrandBillboard = () => {
                         src={imageUrl} 
                         alt="Preview" 
                         className="w-full aspect-[2/1] object-cover"
+                        loading="lazy"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = '/placeholder.svg';
                         }}
@@ -206,6 +207,7 @@ const BrandBillboard = () => {
                           src={banner.image_url} 
                           alt="Banner" 
                           className="w-full h-full object-cover"
+                          loading="lazy"
                           onError={(e) => {
                             (e.target as HTMLImageElement).src = '/placeholder.svg';
                           }}

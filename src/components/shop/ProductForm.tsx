@@ -199,7 +199,7 @@ const ProductForm = ({ shopId, existingProduct, onSuccess, onCancel }: ProductFo
         <div className="mt-1.5">
           {imagePreview ? (
             <div className="relative w-full h-40 rounded-xl overflow-hidden border border-border">
-              <img src={imagePreview} alt="" className="w-full h-full object-cover" />
+              <img src={imagePreview} alt="Product preview" className="w-full h-full object-cover" loading="lazy" />
               <button
                 type="button"
                 onClick={() => { setImageFile(null); setImagePreview(''); }}

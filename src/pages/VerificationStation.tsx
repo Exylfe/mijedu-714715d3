@@ -49,10 +49,9 @@ const VerificationStation = () => {
 
     let query = supabase
       .from('profiles')
-      .select('*')
+      .select('id, user_id, nickname, tribe, tribe_type, academic_level, created_at')
       .eq('is_verified', false)
       .eq('tribe_type', 'college')
-      .not('student_id_url', 'is', null)
       .order('created_at', { ascending: true });
 
     if (!isSuperAdmin && adminTribe) {
@@ -65,7 +64,21 @@ const VerificationStation = () => {
       console.error('Error fetching pending students:', error);
       toast.error('Failed to load verification queue');
     } else {
-      setPendingStudents(data as PendingStudent[]);
+      let students = data as PendingStudent[];
+      // student_id_url is column-restricted; fetch it via the admin RPC
+      const ids = students.map(s => s.id);
+      if (ids.length > 0) {
+        const { data: urlRows } = await supabase.rpc('admin_get_student_id_urls' as any, {
+          profile_ids: ids,
+          admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+        });
+        if (urlRows && urlRows.length > 0) {
+          const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url]));
+          students = students.map(s => (urlMap.has(s.id) ? { ...s, student_id_url: urlMap.get(s.id) } : s));
+        }
+      }
+      // Only show students who actually uploaded an ID (previously filtered DB-side)
+      setPendingStudents(students.filter(s => s.student_id_url));
     }
     setLoading(false);
   };
@@ -79,12 +92,12 @@ const VerificationStation = () => {
     // Generate a fresh signed URL for the admin to view the ID
     if (student.student_id_url) {
       // Extract the storage path from the URL
-      const urlParts = student.student_id_url.split('/identities/');
+      const urlParts = student.student_id_url.split('/student-ids/');
       const storagePath = urlParts[urlParts.length - 1]?.split('?')[0];
       
       if (storagePath) {
         const { data } = await supabase.storage
-          .from('identities')
+          .from('student-ids')
           .createSignedUrl(decodeURIComponent(storagePath), 3600); // 1 hour
         
         if (data?.signedUrl) {
@@ -97,10 +110,11 @@ const VerificationStation = () => {
   const handleApprove = async (student: PendingStudent) => {
     setProcessingId(student.id);
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: true })
-      .eq('id', student.id);
+    const { error } = await supabase.rpc('admin_set_verification' as any, {
+      profile_id: student.id,
+      verified: true,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
 
     if (error) {
       toast.error('Failed to approve student');
@@ -125,10 +139,10 @@ const VerificationStation = () => {
   const handleReject = async (student: PendingStudent) => {
     setProcessingId(student.id);
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ student_id_url: null })
-      .eq('id', student.id);
+    const { error } = await supabase.rpc('admin_clear_student_id' as any, {
+      profile_id: student.id,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
 
     if (error) {
       toast.error('Failed to reject student');
@@ -271,6 +285,7 @@ const VerificationStation = () => {
                       src={reviewImageUrl || selectedStudent.student_id_url || ''}
                       alt="Student ID"
                       className="w-full object-contain max-h-[400px]"
+                      loading="lazy"
                       onLoad={() => setImageLoading(false)}
                       onError={() => setImageLoading(false)}
                     />

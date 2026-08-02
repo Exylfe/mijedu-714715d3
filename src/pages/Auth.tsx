@@ -158,11 +158,18 @@ const Auth = () => {
       <Helmet>
         <title>{isLogin ? 'Sign in to Mijedu — Student Super-App' : 'Create your Mijedu account'}</title>
         <meta name="description" content={isLogin ? 'Sign in to Mijedu to access your tribe, feed, marketplace and AI study tools.' : 'Create a verified student account on Mijedu and join your campus tribe.'} />
-        <link rel="canonical" href="/auth" />
+        <link rel="canonical" href="https://mijedumw.pages.dev/auth" />
         <meta property="og:title" content={isLogin ? 'Sign in to Mijedu' : 'Join Mijedu'} />
         <meta property="og:description" content="Mijedu is the student super-app for verified university students." />
-        <meta property="og:url" content="/auth" />
+        <meta property="og:url" content="https://mijedumw.pages.dev/auth" />
       </Helmet>
+
+      {/* Ambient gradient orbs — fixed decorative layer, GPU-composited once */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-primary/20 blur-3xl dark:bg-primary/15" />
+        <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-secondary/15 blur-3xl dark:bg-secondary/15" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-primary/10 blur-3xl" />
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -178,13 +185,13 @@ const Auth = () => {
           <p className="text-muted-foreground text-sm mt-1">
             {isLogin ? 'Welcome back to your tribe' : 'Join the movement'}
           </p>
-          <a href="/portal" className="mt-3 text-xs text-primary underline underline-offset-4">
+          <a href="/portal" className="mt-3 text-xs text-purple-700 dark:text-primary underline underline-offset-4">
             Use the new MIJEDU Portal (Student · Brand · Media)
           </a>
         </div>
 
-        {/* Form card */}
-        <div className="gradient-border rounded-2xl overflow-hidden">
+        {/* Form card — gradient hairline + soft lift */}
+        <div className="gradient-border rounded-2xl overflow-hidden shadow-2xl shadow-primary/10">
           <div className="glass-card p-6 rounded-2xl">
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email */}
@@ -219,7 +226,7 @@ const Auth = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>

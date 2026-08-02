@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { getCached, setCached } from '@/lib/swrCache';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface Profile {
   id: string;
@@ -197,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || isLoading) return;
 
-    const channelName = `profile-changes-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const channelName = uniqueChannelName(`profile-changes-${user.id}`);
     const channel = supabase
       .channel(channelName)
       .on(
@@ -223,11 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
     return () => {
-      try {
-        supabase.removeChannel(channel);
-      } catch (err) {
-        console.warn('[AuthContext] removeChannel failed', err);
-      }
+      safeRemoveChannel(channel);
     };
   }, [user?.id, isLoading]);
 

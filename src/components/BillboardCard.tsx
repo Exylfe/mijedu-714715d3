@@ -47,6 +47,7 @@
            src={imageUrl} 
            alt="Sponsored content"
            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform duration-500"
+          loading="lazy"
          />
        </AspectRatio>
        

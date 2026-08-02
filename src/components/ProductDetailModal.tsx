@@ -158,6 +158,7 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
                     src={product.image_url}
                     alt={product.title}
                     className="w-full h-full object-cover"
+                  loading="lazy"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
@@ -188,6 +189,7 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
                       src={product.brand_logo_url} 
                       alt={product.brand_name || ''} 
                       className="w-6 h-6 rounded-full object-cover"
+                    loading="lazy"
                     />
                   ) : (
                     <Store className="w-6 h-6 text-primary" />

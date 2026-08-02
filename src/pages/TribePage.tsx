@@ -68,7 +68,7 @@ const TribePage = () => {
   const fetchTribe = async () => {
     const { data } = await supabase
       .from('tribes')
-      .select('*')
+      .select('id, name, type, logo_url, is_verified')
       .eq('id', id)
       .single();
     
@@ -179,7 +179,7 @@ const TribePage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 max-w-2xl mx-auto w-full">
       {/* Background effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px]" />

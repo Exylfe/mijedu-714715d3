@@ -14,7 +14,7 @@ const StudentPointsCard = ({ userId, compact = false }: StudentPointsCardProps) 
 
   if (loading) {
     return (
-      <div className="rounded-xl bg-card border border-border p-4 animate-pulse">
+      <div className="rounded-2xl bg-card border border-border p-4 skeleton-shimmer">
         <div className="h-4 bg-muted rounded w-1/3 mb-3" />
         <div className="h-6 bg-muted rounded w-1/2 mb-2" />
         <div className="h-2 bg-muted rounded w-full" />
@@ -41,7 +41,7 @@ const StudentPointsCard = ({ userId, compact = false }: StudentPointsCardProps) 
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl bg-card border border-border overflow-hidden"
+      className="rounded-2xl bg-card border border-border overflow-hidden"
     >
       {/* Header */}
       <div className="p-4 pb-3">
@@ -71,7 +71,7 @@ const StudentPointsCard = ({ userId, compact = false }: StudentPointsCardProps) 
 
       {/* Perks */}
       <div className="px-4 pb-4 pt-2 border-t border-border">
-        <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Perks & Rewards</p>
+        <p className="text-[10px] font-semibold text-primary bg-primary/10 border border-primary/15 inline-flex items-center px-2 py-0.5 rounded-full uppercase tracking-wider mb-2">Perks &amp; Rewards</p>
         <div className="grid grid-cols-3 gap-2">
           {PERKS.map((perk) => {
             const unlocked = points >= perk.threshold;

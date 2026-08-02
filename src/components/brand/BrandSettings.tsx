@@ -125,7 +125,7 @@ const BrandSettings = () => {
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-700">
                 {form.brand_logo_url ? (
-                  <img src={form.brand_logo_url} alt="Brand logo" className="w-full h-full object-cover"
+                  <img src={form.brand_logo_url} alt="Brand logo" className="w-full h-full object-cover" loading="lazy"
                     onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
                 ) : (
                   <Image className="w-8 h-8 text-slate-600" />

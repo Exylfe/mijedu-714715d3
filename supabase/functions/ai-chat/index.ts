@@ -6,6 +6,11 @@ const EMBED_MODEL = "google/gemini-embedding-001";
 const CHAT_MODEL = "google/gemini-2.5-flash";
 const MAX_ATTACHED_CHARS = 30_000;
 
+// Server-side rate limits (backstop for direct API callers — the
+// client caps are cosmetic and bypassable). Limits apply per user.
+const AI_MINUTE_LIMIT = 5; // requests per rolling minute
+const AI_SESSION_LIMIT = 3; // questions per chat session id (24h window)
+
 const MIJEDU_KNOWLEDGE = `
 ## Mijedu Knowledge Base
 Mijedu is a student-focused social platform (founder: Kenneth M. Saukila, contact: mijeduhelp@gmail.com).
@@ -26,13 +31,17 @@ ${MIJEDU_KNOWLEDGE}
 - Be encouraging and supportive of student learning and entrepreneurship.
 `;
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "../_shared/cors.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const headers = corsHeaders(req);
+  if (req.method === "OPTIONS") return new Response(null, { headers });
+
+  const jsonErr = (error: string, status: number) =>
+    new Response(JSON.stringify({ error }), {
+      status,
+      headers: { ...headers, "Content-Type": "application/json" },
+    });
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -45,8 +54,37 @@ serve(async (req) => {
     const { data: userData, error: userErr } = await authClient.auth.getUser(token);
     if (userErr || !userData?.user) return jsonErr("Unauthorized", 401);
 
-    const { query, courseId, history, attachedText, attachedName } = await req.json();
+    // Server-side rate limiting (backstop). Fails OPEN if the RPC is
+    // missing (migration not pushed yet) so the endpoint keeps working.
+    const tickUsage = async (scope: string, limit: number, windowSeconds: number): Promise<boolean> => {
+      try {
+        const { data, error } = await authClient.rpc("ai_usage_tick", {
+          p_scope: scope,
+          p_limit: limit,
+          p_window_seconds: windowSeconds,
+        });
+        if (error) return true;
+        return data?.[0]?.allowed !== false;
+      } catch {
+        return true;
+      }
+    };
+
+    const { query, courseId, history, attachedText, attachedName, sessionId } = await req.json();
     if (!query || typeof query !== "string") return jsonErr("Query is required", 400);
+
+    if (!(await tickUsage("min", AI_MINUTE_LIMIT, 60))) {
+      return jsonErr("AI rate limit reached. Please try again in a moment.", 429);
+    }
+    if (typeof sessionId === "string" && sessionId.trim()) {
+      const allowed = await tickUsage(`session:${sessionId.trim().slice(0, 64)}`, AI_SESSION_LIMIT, 24 * 60 * 60);
+      if (!allowed) {
+        return jsonErr(
+          `You've reached the limit of ${AI_SESSION_LIMIT} questions per session. Clear the chat to start a new session, or contact mijeduhelp@gmail.com.`,
+          429,
+        );
+      }
+    }
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) return jsonErr("AI service not configured", 500);
@@ -120,16 +158,10 @@ serve(async (req) => {
     }
 
     return new Response(response.body, {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
+      headers: { ...headers, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
     });
   } catch (e) {
     console.error("Edge function error:", e);
     return jsonErr("Internal server error", 500);
   }
 });
-
-function jsonErr(error: string, status: number) {
-  return new Response(JSON.stringify({ error }), {
-    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}

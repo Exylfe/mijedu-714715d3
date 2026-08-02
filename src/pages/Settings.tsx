@@ -70,7 +70,7 @@ const Settings = () => {
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden">
               {isVipBrand ? (
                 profile?.brand_logo_url ? (
-                  <img src={profile.brand_logo_url} alt="Brand" className="w-full h-full object-cover" />
+                  <img src={profile.brand_logo_url} alt="Brand" className="w-full h-full object-cover" loading="lazy" />
                 ) : (
                   <Building2 className="w-8 h-8 text-amber-500" />
                 )
@@ -131,10 +131,12 @@ const Settings = () => {
                 {/* Student Shop Section - only show if no approved shop */}
                 {!hasApprovedShop && (
                   <div className="space-y-2">
-                    <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                      <Store className="w-4 h-4 text-primary" />
-                      Student Shop
-                    </h2>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+                        <Store className="w-3.5 h-3.5 text-primary" />
+                        <span className="text-xs font-semibold text-primary">Student Shop</span>
+                      </div>
+                    </div>
                     <p className="text-xs text-muted-foreground mb-2">
                       Request a shop to sell items on Bwalo Market. A super admin must approve your request.
                     </p>

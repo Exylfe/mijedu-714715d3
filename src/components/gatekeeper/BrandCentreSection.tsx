@@ -317,7 +317,7 @@ const BrandCentreSection = () => {
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-xl bg-muted overflow-hidden flex items-center justify-center shrink-0">
                         {brand.logo_url ? (
-                          <img src={brand.logo_url} alt="" className="w-full h-full object-cover" />
+                          <img src={brand.logo_url} alt={brand.brand_name} className="w-full h-full object-cover" loading="lazy" />
                         ) : (
                           <Store className="w-5 h-5 text-muted-foreground" />
                         )}
@@ -362,7 +362,7 @@ const BrandCentreSection = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-11 h-11 rounded-xl bg-muted overflow-hidden flex items-center justify-center shrink-0">
                             {brand.logo_url ? (
-                              <img src={brand.logo_url} alt="" className="w-full h-full object-cover" />
+                              <img src={brand.logo_url} alt={brand.brand_name} className="w-full h-full object-cover" loading="lazy" />
                             ) : (
                               <Store className="w-5 h-5 text-muted-foreground" />
                             )}
@@ -466,7 +466,7 @@ const BrandCentreSection = () => {
             <div className="space-y-4">
               <div className="flex justify-center">
                 {selectedApplicant.brand_logo_url ? (
-                  <img src={selectedApplicant.brand_logo_url} alt="Brand logo" className="w-20 h-20 rounded-xl object-cover border border-border" />
+                  <img src={selectedApplicant.brand_logo_url} alt="Brand logo" className="w-20 h-20 rounded-xl object-cover border border-border" loading="lazy" />
                 ) : (
                   <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center">
                     <Store className="w-8 h-8 text-muted-foreground" />

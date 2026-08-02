@@ -164,7 +164,7 @@ const BrandManagementSection = () => {
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
                     {applicant.brand_logo_url ? (
-                      <img src={applicant.brand_logo_url} alt="" className="w-9 h-9 rounded-full object-cover" />
+                      <img src={applicant.brand_logo_url} alt={applicant.brand_name || 'Brand logo'} className="w-9 h-9 rounded-full object-cover" loading="lazy" />
                     ) : (
                       <Store className="w-4 h-4 text-emerald-600" />
                     )}
@@ -207,6 +207,7 @@ const BrandManagementSection = () => {
                     src={selectedApplicant.brand_logo_url}
                     alt="Brand logo"
                     className="w-20 h-20 rounded-xl object-cover border border-border"
+                  loading="lazy"
                   />
                 ) : (
                   <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center">

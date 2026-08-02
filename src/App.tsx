@@ -20,50 +20,54 @@ import ViewAsSimulator from "@/components/ViewAsSimulator";
 import PendingVerificationOverlay from "@/components/PendingVerificationOverlay";
 import NetworkStatus from "@/components/NetworkStatus";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
+import OnboardingNotification from "@/components/OnboardingNotification";
+import TermsModal from "@/components/TermsModal";
 import MobileAppShell from "@/components/MobileAppShell";
 import { useBackButton } from "@/hooks/useBackButton";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useRetentionReminder } from "@/hooks/useRetentionReminder";
-import Auth from "./pages/Auth";
-import Portal from "./pages/Portal";
-import SocietyFeed from "./pages/SocietyFeed";
-import Gatekeeper from "./pages/Gatekeeper";
-import Market from "./pages/Market";
-import TribeFeed from "./pages/TribeFeed";
-import Rooms from "./pages/Rooms";
-import RoomChat from "./pages/RoomChat";
-import BusinessDashboard from "./pages/BusinessDashboard";
-import Explore from "./pages/Explore";
-import TribePage from "./pages/TribePage";
-import BrandPage from "./pages/BrandPage";
-import About from "./pages/About";
-import Settings from "./pages/Settings";
-import AdminSimulator from "./pages/AdminSimulator";
-import BrandHub from "./pages/BrandHub";
-import CreatorStudio from "./pages/CreatorStudio";
-import ProfilePage from "./pages/ProfilePage";
-import ExecutiveConsole from "./pages/ExecutiveConsole";
-import TribeAdminHub from "./pages/TribeAdminHub";
-import VerificationStation from "./pages/VerificationStation";
-import Leaderboard from "./pages/Leaderboard";
-import OnboardingNotification from "./components/OnboardingNotification";
-import TermsModal from "./components/TermsModal";
-import AzureFinancePage from "./pages/market/AzureFinancePage";
-import VerdeNetworkPage from "./pages/market/VerdeNetworkPage";
-import BeaconBankPage from "./pages/market/BeaconBankPage";
-import ResetPassword from "./pages/ResetPassword";
-import CheckEmail from "./pages/CheckEmail";
-import AuthCallback from "./pages/AuthCallback";
-import NotFound from "./pages/NotFound";
-import AIAssistant from "./pages/AIAssistant";
-import ShopOffice from "./pages/ShopOffice";
-import TribePending from "./pages/TribePending";
-import PostManagement from "./pages/PostManagement";
-import SupportChat from "./pages/SupportChat";
-import QueueDashboard from "./pages/QueueDashboard";
-import ProductPage from "./pages/ProductPage";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { purgeExpired } from "@/lib/swrCache";
+
+// Route pages are code-split: each page is fetched only when its route is
+// first visited, so the initial bundle stays small. (All pages use default
+// exports, which React.lazy requires.)
+const Auth = lazy(() => import("./pages/Auth"));
+const Portal = lazy(() => import("./pages/Portal"));
+const SocietyFeed = lazy(() => import("./pages/SocietyFeed"));
+const Gatekeeper = lazy(() => import("./pages/Gatekeeper"));
+const Market = lazy(() => import("./pages/Market"));
+const TribeFeed = lazy(() => import("./pages/TribeFeed"));
+const Rooms = lazy(() => import("./pages/Rooms"));
+const RoomChat = lazy(() => import("./pages/RoomChat"));
+const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard"));
+const Explore = lazy(() => import("./pages/Explore"));
+const TribePage = lazy(() => import("./pages/TribePage"));
+const BrandPage = lazy(() => import("./pages/BrandPage"));
+const About = lazy(() => import("./pages/About"));
+const Settings = lazy(() => import("./pages/Settings"));
+const AdminSimulator = lazy(() => import("./pages/AdminSimulator"));
+const BrandHub = lazy(() => import("./pages/BrandHub"));
+const CreatorStudio = lazy(() => import("./pages/CreatorStudio"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const ExecutiveConsole = lazy(() => import("./pages/ExecutiveConsole"));
+const TribeAdminHub = lazy(() => import("./pages/TribeAdminHub"));
+const VerificationStation = lazy(() => import("./pages/VerificationStation"));
+const Leaderboard = lazy(() => import("./pages/Leaderboard"));
+const AzureFinancePage = lazy(() => import("./pages/market/AzureFinancePage"));
+const VerdeNetworkPage = lazy(() => import("./pages/market/VerdeNetworkPage"));
+const BeaconBankPage = lazy(() => import("./pages/market/BeaconBankPage"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const CheckEmail = lazy(() => import("./pages/CheckEmail"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AIAssistant = lazy(() => import("./pages/AIAssistant"));
+const ShopOffice = lazy(() => import("./pages/ShopOffice"));
+const TribePending = lazy(() => import("./pages/TribePending"));
+const PostManagement = lazy(() => import("./pages/PostManagement"));
+const SupportChat = lazy(() => import("./pages/SupportChat"));
+const QueueDashboard = lazy(() => import("./pages/QueueDashboard"));
+const ProductPage = lazy(() => import("./pages/ProductPage"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +99,13 @@ const RootRedirect = () => {
   if (!profile?.tribe_id || !profile?.is_verified) return <Navigate to="/pending" replace />;
   return <Navigate to="/feed" replace />;
 };
+
+// Shown while a lazy route chunk is loading.
+const PageFallback = () => (
+  <div className="min-h-screen bg-background flex items-center justify-center">
+    <div className="w-8 h-8 border-2 border-neon-purple border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 
 // Protected route for authenticated users (verified OR unverified — overlay handles the rest)
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -197,7 +208,20 @@ const AppRoutes = () => {
   }
 
   return (
-    <Routes>
+    <>
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-full focus:bg-background focus:text-foreground focus:border focus:border-border focus:shadow-lg"
+      >
+        Skip to content
+      </a>
+      <Suspense fallback={<PageFallback />}>
+      <main id="main" tabIndex={-1} className="outline-none">
+      <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route
         path="/auth"
@@ -316,7 +340,10 @@ const AppRoutes = () => {
       <Route path="/support/:adminId" element={<ProtectedRoute><SupportChat /></ProtectedRoute>} />
       <Route path="/product/:id" element={<ProductPage />} />
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+      </main>
+    </Suspense>
+    </>
   );
 };
 
@@ -328,7 +355,20 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
-          <Sonner />
+          <Sonner
+            richColors
+            closeButton
+            toastOptions={{
+              style: {
+                border: '1px solid hsl(var(--border))',
+                borderRadius: 'var(--radius)',
+                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.08)',
+              },
+              classNames: {
+                toast: 'font-sora',
+              },
+            }}
+          />
           <Router>
             <AuthProvider>
               <ViewAsProvider>

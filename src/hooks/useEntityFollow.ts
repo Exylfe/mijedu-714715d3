@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 export type EntityType = 'tribe' | 'hub' | 'brand' | 'vendor';
 
@@ -50,7 +51,7 @@ export function useEntityFollow({ entityId, entityType }: UseEntityFollowOptions
     if (!entityId) return;
 
     const channel = supabase
-      .channel(`follows-${entityId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName(`follows-${entityId}`))
       .on(
         'postgres_changes',
         {
@@ -66,7 +67,7 @@ export function useEntityFollow({ entityId, entityType }: UseEntityFollowOptions
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, [entityId, fetchStatus]);
 

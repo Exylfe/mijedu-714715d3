@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface MaintenanceSettings {
   enabled: boolean;
@@ -16,7 +17,7 @@ export function useMaintenanceMode() {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel(`maintenance-mode-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('maintenance-mode-changes'))
       .on(
         'postgres_changes',
         {
@@ -36,7 +37,7 @@ export function useMaintenanceMode() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, []);
 

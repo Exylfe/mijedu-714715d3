@@ -11,6 +11,7 @@ import MemberCard from './MemberCard';
 import GlassCard from './GlassCard';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 
 interface Member {
@@ -37,6 +38,7 @@ interface MembersSectionProps {
   onRefresh: () => void;
   showTribe?: boolean;
   isSuperAdmin?: boolean;
+  adminTribe?: string | null;
   filterTribe?: string | null;
   tribes?: Tribe[];
   userRoles?: Record<string, string>;
@@ -51,6 +53,7 @@ const MembersSection = ({
   onRefresh,
   showTribe,
   isSuperAdmin,
+  adminTribe,
   filterTribe,
   tribes = [],
   userRoles = {},
@@ -91,10 +94,11 @@ const MembersSection = ({
 
   const handleApprove = async (member: Member) => {
     setProcessingId(member.id);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: true })
-      .eq('id', member.id);
+    const { error } = await supabase.rpc('admin_set_verification' as any, {
+      profile_id: member.id,
+      verified: true,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
 
     if (error) {
       toast.error('Failed to approve user');
@@ -107,10 +111,11 @@ const MembersSection = ({
 
   const handleBan = async (member: Member) => {
     setProcessingId(member.id);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: false })
-      .eq('id', member.id);
+    const { error } = await supabase.rpc('admin_set_verification' as any, {
+      profile_id: member.id,
+      verified: false,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
 
     if (error) {
       toast.error('Failed to ban user');

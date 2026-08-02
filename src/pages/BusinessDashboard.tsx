@@ -71,12 +71,12 @@ const BusinessDashboard = () => {
     const [productsRes, promosRes] = await Promise.all([
       supabase
         .from('products')
-        .select('*')
+        .select('id, title, description, price, image_url, buy_link, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
       supabase
         .from('promoted_posts')
-        .select('*')
+        .select('id, content, target_link, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
     ]);
@@ -281,7 +281,7 @@ const BusinessDashboard = () => {
                   <div className="flex gap-4">
                     <div className="w-20 h-20 rounded-lg bg-muted/50 flex-shrink-0 flex items-center justify-center overflow-hidden">
                       {product.image_url ? (
-                        <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
+                        <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <Package className="w-8 h-8 text-muted-foreground" />
                       )}

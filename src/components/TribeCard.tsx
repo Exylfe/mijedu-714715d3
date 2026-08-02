@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { GraduationCap, Mic, Users } from 'lucide-react';
+import { GraduationCap, Mic, Users, ChevronRight } from 'lucide-react';
 import VerifiedBadge from '@/components/VerifiedBadge';
+import { EASE } from '@/lib/motion';
 
 export interface Tribe {
   id: string;
@@ -24,12 +25,13 @@ const TribeCard = ({ tribe, index, onClick }: TribeCardProps) => {
   return (
     <motion.button
       initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1, duration: 0.4 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ delay: index * 0.06, duration: 0.4, ease: EASE }}
       whileHover={{ scale: 1.02, y: -4 }}
       whileTap={{ scale: 0.98 }}
       onClick={() => onClick(tribe)}
-      className="group relative w-full p-4 gradient-border rounded-xl overflow-hidden text-left transition-all duration-300 hover:glow-combined"
+      className="group relative w-full p-4 gradient-border rounded-2xl overflow-hidden text-left transition-all duration-300 hover:glow-combined hover:shadow-xl hover:shadow-primary/10"
     >
       {/* Shimmer effect on hover */}
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 animate-shimmer" />
@@ -38,7 +40,7 @@ const TribeCard = ({ tribe, index, onClick }: TribeCardProps) => {
       <div className="relative z-10 flex items-start gap-4">
         {/* Icon container */}
         <div className={`
-          flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center
+          flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center border border-border/40
           ${isCollege 
             ? 'bg-gradient-to-br from-neon-purple/20 to-neon-purple/5' 
             : 'bg-gradient-to-br from-neon-pink/20 to-neon-pink/5'
@@ -67,14 +69,8 @@ const TribeCard = ({ tribe, index, onClick }: TribeCardProps) => {
         </div>
 
         {/* Arrow indicator */}
-        <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-opacity">
-          <motion.div
-            initial={{ x: -4 }}
-            whileHover={{ x: 0 }}
-            className="text-muted-foreground"
-          >
-            →
-          </motion.div>
+        <div className="flex-shrink-0 self-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-0.5">
+          <ChevronRight className="w-5 h-5 text-primary" />
         </div>
       </div>
 

@@ -57,7 +57,7 @@ function NotificationItem({ notification, onRead }: { notification: Notification
       {/* Avatar / Icon */}
       <div className="w-9 h-9 rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden">
         {notification.actor_avatar ? (
-          <img src={notification.actor_avatar} alt="" className="w-full h-full object-cover" />
+          <img src={notification.actor_avatar} alt={notification.actor_nickname || 'User avatar'} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <Icon className={`w-4 h-4 ${color}`} />
         )}

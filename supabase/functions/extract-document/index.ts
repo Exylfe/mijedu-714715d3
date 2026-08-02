@@ -1,23 +1,39 @@
 // Extract plain text from an uploaded document (PDF / DOCX / TXT / MD).
 // POST { fileUrl: string, fileName: string } -> { text: string, chars: number }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-// @ts-ignore deno npm
+// @ts-expect-error deno npm
 import pdfParse from 'npm:pdf-parse@1.1.1';
-// @ts-ignore deno npm
+// @ts-expect-error deno npm
 import mammoth from 'npm:mammoth@1.8.0';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from '../_shared/cors.ts';
 
 const MAX_CHARS = 60_000;
 // Server-side guard: the frontend `accept` attribute is only a hint and can be
 // bypassed, so size/type are enforced here too.
 const MAX_BYTES = 10 * 1024 * 1024;
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+
+// SSRF guard: only allow fetching files from this project's own Supabase
+// Storage (public URLs `/storage/v1/object/public/...` or signed URLs
+// `/storage/v1/object/sign/...`). Blocks arbitrary hosts (metadata endpoints,
+// internal services, external sites) that a client-supplied URL could point at.
+function isAllowedStorageUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl);
+    const supabaseHost = new URL(SUPABASE_URL).hostname;
+    return url.hostname === supabaseHost && url.pathname.startsWith('/storage/v1/object/');
+  } catch {
+    return false;
+  }
+}
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const headers = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Unauthorized' }, 401);
@@ -31,6 +47,7 @@ Deno.serve(async (req) => {
 
     const { fileUrl, fileName } = await req.json();
     if (!fileUrl || !fileName) return json({ error: 'fileUrl and fileName required' }, 400);
+    if (!isAllowedStorageUrl(fileUrl)) return json({ error: 'fileUrl must be a Supabase Storage URL for this project' }, 400);
 
     const lower = String(fileName).toLowerCase();
     const ext = lower.split('.').pop() || '';
@@ -61,6 +78,7 @@ Deno.serve(async (req) => {
       return json({ error: `Could not read ${ext.toUpperCase()} file: ${e?.message || 'parse failed'}` }, 422);
     }
 
+    // eslint-disable-next-line no-control-regex -- strip NUL bytes from parsed document text
     text = text.replace(/\u0000/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     const truncated = text.length > MAX_CHARS;
     if (truncated) text = text.slice(0, MAX_CHARS);
@@ -70,9 +88,3 @@ Deno.serve(async (req) => {
     return json({ error: e?.message || 'Server error' }, 500);
   }
 });
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}

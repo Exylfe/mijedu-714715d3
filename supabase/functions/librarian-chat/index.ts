@@ -1,9 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from '../_shared/cors.ts';
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
 const EMBED_MODEL = 'openai/text-embedding-3-small';
@@ -11,7 +8,11 @@ const EMBED_DIMENSIONS = 768;
 const CHAT_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const headers = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 
   try {
     const authHeader = req.headers.get('Authorization');
@@ -26,6 +27,27 @@ Deno.serve(async (req) => {
     );
     const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (!user) return json({ error: 'Unauthorized' }, 401);
+
+    // Server-side rate limit (backstop): 30 requests/min per user.
+    // Fails OPEN if the RPC is missing (migration not pushed yet).
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    if (anonKey) {
+      const userClient = createClient(Deno.env.get('SUPABASE_URL')!, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      try {
+        const { data, error } = await userClient.rpc('ai_usage_tick', {
+          p_scope: 'min',
+          p_limit: 30,
+          p_window_seconds: 60,
+        });
+        if (!error && data?.[0]?.allowed === false) {
+          return json({ error: 'Rate limited' }, 429);
+        }
+      } catch {
+        // fail open
+      }
+    }
 
     const { courseId, query, history } = await req.json();
     if (!courseId || !query) return json({ error: 'courseId and query required' }, 400);
@@ -90,7 +112,7 @@ ${context || '(no documents indexed yet for this course)'}`;
 
     return new Response(resp.body, {
       headers: {
-        ...corsHeaders,
+        ...headers,
         'Content-Type': 'text/event-stream',
         'X-Sources': encodeURIComponent(JSON.stringify((matches || []).map((m: any, i: number) => ({ idx: i + 1, document_id: m.document_id, snippet: m.content.slice(0, 200) })))),
       },
@@ -99,9 +121,3 @@ ${context || '(no documents indexed yet for this course)'}`;
     return json({ error: e?.message || 'Server error' }, 500);
   }
 });
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}

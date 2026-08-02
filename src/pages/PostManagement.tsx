@@ -66,7 +66,7 @@ const PostManagement = () => {
     setIsLoading(true);
     const { data } = await supabase
       .from('posts')
-      .select('*')
+      .select('id, content, user_id, tribe_id, fire_count, report_count, is_hidden, is_pinned, comments_locked, visibility, media_url, media_type, created_at')
       .order('created_at', { ascending: false })
       .limit(200);
 
@@ -223,7 +223,7 @@ const PostManagement = () => {
                       <p className="text-slate-300 text-sm line-clamp-3">{post.content}</p>
                     </div>
                     {post.media_url && post.media_type === 'image' && (
-                      <img src={post.media_url} alt="" className="w-16 h-16 rounded-lg object-cover flex-shrink-0" />
+                      <img src={post.media_url} alt="Post media" className="w-16 h-16 rounded-lg object-cover flex-shrink-0" loading="lazy" />
                     )}
                   </div>
 

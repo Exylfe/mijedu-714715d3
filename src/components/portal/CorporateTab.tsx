@@ -122,11 +122,12 @@ const CorporateTab = ({ portal }: Props) => {
 
       const userId = signUpData.user?.id;
       if (userId) {
-        await supabase.from('profiles').update({
-          portal_type: portal,
-          student_id_number: cleanedId,
-          is_verified: true,
-        }).eq('user_id', userId);
+        // Activate via SECURITY DEFINER RPC (is_verified is not directly updatable)
+        const { error: activateErr } = await supabase.rpc('corporate_activate_profile' as any, {
+          _portal: portal,
+          _student_id: cleanedId,
+        });
+        if (activateErr) throw activateErr;
         await supabase.from('user_roles').insert({ user_id: userId, role: 'vip_brand' as any })
           .then(() => {}, () => {});
       }

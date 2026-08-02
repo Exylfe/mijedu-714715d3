@@ -46,7 +46,7 @@ const FormatMaskSection = () => {
     const load = async () => {
       const { data } = await supabase
         .from('college_formats' as any)
-        .select('*')
+        .select('id, format_mask')
         .eq('college_id', selectedTribe)
         .order('created_at', { ascending: false });
       setMasks((data as unknown as FormatMask[]) || []);
@@ -66,7 +66,7 @@ const FormatMaskSection = () => {
     if (error) { toast.error(error.message); return; }
     toast.success('Format mask added');
     setNewMask('');
-    const { data } = await supabase.from('college_formats' as any).select('*')
+    const { data } = await supabase.from('college_formats' as any).select('id, format_mask')
       .eq('college_id', selectedTribe).order('created_at', { ascending: false });
     setMasks((data as unknown as FormatMask[]) || []);
   };

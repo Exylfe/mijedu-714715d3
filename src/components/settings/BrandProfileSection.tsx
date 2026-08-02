@@ -97,6 +97,7 @@ const BrandProfileSection = () => {
                   src={form.brand_logo_url}
                   alt="Brand logo"
                   className="w-full h-full object-cover"
+                  loading="lazy"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = '/placeholder.svg';
                   }}

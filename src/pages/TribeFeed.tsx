@@ -13,6 +13,7 @@ import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface PostWithProfile {
   id: string;
@@ -228,14 +229,14 @@ const TribeFeed = () => {
     fetchTribeMemberCount();
 
     const channel = supabase
-      .channel(`tribe-feed-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('tribe-feed'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
         fetchPosts();
       })
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, [user, effectiveTribe, fetchTribeMemberCount]);
 
@@ -284,7 +285,7 @@ const TribeFeed = () => {
         onRefresh={handleRefresh}
       />
 
-      <div style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
+      <div className="lg:hidden" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
 
       {/* Super Admin tribe selector - replaces god view */}
       {realIsSuperAdmin && tribes.length > 0 && (

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { getLevel, getLevelProgress, getUnlockedPerks, getNextPerk } from '@/utils/pointsSystem';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 export function useStudentPoints(userId?: string) {
   const { user } = useAuth();
@@ -26,7 +27,7 @@ export function useStudentPoints(userId?: string) {
 
     // Real-time subscription on profiles table for this user
     const channel = supabase
-      .channel(`points-${targetId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName(`points-${targetId}`))
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
@@ -38,7 +39,7 @@ export function useStudentPoints(userId?: string) {
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => { safeRemoveChannel(channel); };
   }, [targetId]);
 
   const level = getLevel(points);

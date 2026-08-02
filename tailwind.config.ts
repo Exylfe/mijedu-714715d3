@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -65,6 +66,10 @@ export default {
         },
         "brand-orange": "hsl(var(--brand-orange))",
         "accent-info": "hsl(var(--accent-info))",
+        // Legacy neon accents — kept so existing classes render (map to the
+        // app's purple/pink tokens rather than the undefined originals).
+        "neon-purple": "hsl(var(--primary))",
+        "neon-pink": "hsl(var(--secondary))",
 
       },
       borderRadius: {
@@ -96,5 +101,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [animate],
 } satisfies Config;

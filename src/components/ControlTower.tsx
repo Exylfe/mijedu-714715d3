@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface Tribe {
   id: string;
@@ -69,7 +70,7 @@ const ControlTower = () => {
   const fetchTribes = async () => {
     const { data, error } = await supabase
       .from('tribes')
-      .select('*')
+      .select('id, name, type, is_visible, logo_url')
       .order('type', { ascending: true })
       .order('name', { ascending: true });
 
@@ -81,7 +82,7 @@ const ControlTower = () => {
   const fetchBrands = async () => {
     const { data, error } = await supabase
       .from('brands')
-      .select('*')
+      .select('id, user_id, brand_name, is_active, logo_url')
       .order('brand_name', { ascending: true });
 
     if (!error && data) {
@@ -111,22 +112,22 @@ const ControlTower = () => {
 
   const subscribeToChanges = () => {
     const tribesChannel = supabase
-      .channel(`tribes-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('tribes-changes'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tribes' }, () => {
         fetchTribes();
       })
       .subscribe();
 
     const settingsChannel = supabase
-      .channel(`settings-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('settings-changes'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => {
         fetchSettings();
       })
       .subscribe();
 
     return () => {
-      supabase.removeChannel(tribesChannel);
-      supabase.removeChannel(settingsChannel);
+      safeRemoveChannel(tribesChannel);
+      safeRemoveChannel(settingsChannel);
     };
   };
 
@@ -688,6 +689,7 @@ const ControlTower = () => {
                           src={settings.featured_ad.image_url} 
                           alt="Ad Preview" 
                           className="w-full h-32 object-cover"
+                          loading="lazy"
                           onError={(e) => {
                             e.currentTarget.src = 'https://via.placeholder.com/400x120?text=Invalid+Image+URL';
                           }}

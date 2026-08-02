@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
 import { MoreVertical, RefreshCw, Info, Settings, Shield, Crown, Store, LogOut, Sparkles, EyeOff, User, Bot, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +23,9 @@ const ImmersiveHeader = ({ title, subtitle, isVisible, onRefresh }: ImmersiveHea
   const { hasApprovedShop } = useApprovedShop();
   const navigate = useNavigate();
   const [showMenu, setShowMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 8));
 
   const handleNavigation = (path: string) => { setShowMenu(false); navigate(path); };
   const handleSignOut = async () => { setShowMenu(false); await signOut(); navigate('/auth'); };
@@ -45,7 +48,7 @@ const ImmersiveHeader = ({ title, subtitle, isVisible, onRefresh }: ImmersiveHea
     <>
       <AnimatePresence>
         {isVisible && (
-          <motion.header initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -100, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }} className="fixed top-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-lg" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+          <motion.header initial={{ y: -100, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -100, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }} className={`lg:hidden fixed top-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-lg border-b transition-[box-shadow,border-color] duration-300 ${scrolled ? 'border-border/70 shadow-[0_2px_20px_rgba(0,0,0,0.05)]' : 'border-transparent'}`} style={{ paddingTop: 'env(safe-area-inset-top)' }}>
             <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
             <div className="px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-3">

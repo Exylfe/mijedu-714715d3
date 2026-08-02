@@ -135,7 +135,7 @@ const Gatekeeper = () => {
   const fetchMembers = useCallback(async (loadMore: boolean, explicitCursor?: { created_at: string; id: string } | null) => {
     if (loadMore) setIsLoadingMoreMembers(true);
 
-    let query = supabase.from('profiles').select('id, user_id, nickname, tribe, tribe_type, is_verified, created_at, student_id_url');
+    let query = supabase.from('profiles').select('id, user_id, nickname, tribe, tribe_type, is_verified, created_at');
 
     if (!isSuperAdmin && adminTribe) {
       query = query.eq('tribe', adminTribe);
@@ -175,10 +175,24 @@ const Gatekeeper = () => {
     const lastItem = data[data.length - 1];
     setMemberCursor({ created_at: lastItem.created_at, id: lastItem.id });
 
+    let members = data as Member[];
+    // student_id_url is column-restricted; fetch it via the admin RPC for pending members
+    const pendingIds = members.filter(m => !m.is_verified).map(m => m.id);
+    if (pendingIds.length > 0) {
+      const { data: urlRows } = await supabase.rpc('admin_get_student_id_urls' as any, {
+        profile_ids: pendingIds,
+        admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+      });
+      if (urlRows && urlRows.length > 0) {
+        const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url]));
+        members = members.map(m => (urlMap.has(m.id) ? { ...m, student_id_url: urlMap.get(m.id) } : m));
+      }
+    }
+
     if (loadMore) {
-      setAllMembers(prev => [...prev, ...(data as Member[])]);
+      setAllMembers(prev => [...prev, ...members]);
     } else {
-      setAllMembers(data as Member[]);
+      setAllMembers(members);
     }
     setIsLoadingMoreMembers(false);
   }, [isSuperAdmin, adminTribe, filterTribe]);
@@ -186,7 +200,7 @@ const Gatekeeper = () => {
   const fetchTribes = async () => {
     const { data, error } = await supabase
       .from('tribes')
-      .select('*')
+      .select('id, name, type')
       .order('type', { ascending: true })
       .order('name', { ascending: true });
     if (!error && data) setTribes(data as Tribe[]);
@@ -264,6 +278,7 @@ const Gatekeeper = () => {
               onRefresh={() => { setAllMembers([]); setMemberCursor(null); setHasMoreMembers(true); fetchMembers(false); }}
               showTribe={isSuperAdmin}
               isSuperAdmin={isSuperAdmin}
+              adminTribe={adminTribe}
               filterTribe={filterTribe}
               tribes={tribes}
               userRoles={userRoles}

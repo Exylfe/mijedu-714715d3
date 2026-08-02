@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import imageCompression from 'browser-image-compression';
 
 interface StoryCreatorModalProps {
   isOpen: boolean;
@@ -53,11 +54,26 @@ const StoryCreatorModal = ({ isOpen, onClose, onStoryCreated }: StoryCreatorModa
 
     setIsUploading(true);
 
-    const fileName = `stories/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+    // Compress images client-side before upload (stories render at ≤ full width;
+    // keeps egress + storage small). Skip GIFs — canvas re-encode destroys animation.
+    let fileToUpload: File = file;
+    if (mediaCategory === 'image' && file.type !== 'image/gif') {
+      try {
+        fileToUpload = await imageCompression(file, {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 1920,
+          useWebWorker: true,
+        });
+      } catch {
+        // Fall back to the original file — never block the upload on compression failure.
+      }
+    }
+
+    const fileName = `${user?.id || 'anonymous'}/stories/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
 
     const { error: uploadError } = await supabase.storage
       .from('post-media')
-      .upload(fileName, file);
+      .upload(fileName, fileToUpload);
 
     if (uploadError) {
       toast.error(`Upload failed: ${uploadError.message}`);
@@ -220,6 +236,7 @@ const StoryCreatorModal = ({ isOpen, onClose, onStoryCreated }: StoryCreatorModa
                       src={mediaUrl}
                       alt="Story preview"
                       className="w-full h-full object-contain"
+                      loading="lazy"
                     />
                   )}
                 </div>

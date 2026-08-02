@@ -71,7 +71,11 @@ const VerifiedEntitiesSection = () => {
 
   const toggleVerified = async (row: Row, value: boolean) => {
     const table = TABLE_BY_KIND[activeKind];
-    const { error } = await supabase.from(table).update({ is_verified: value }).eq('id', row.id);
+    const { error } = await supabase.rpc('admin_set_entity_verified' as any, {
+      table_name: table,
+      row_id: row.id,
+      value,
+    });
     if (error) {
       toast.error(error.message);
       return;

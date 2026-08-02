@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import ClickableProfile from './ClickableProfile';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface Comment {
   id: string;
@@ -35,7 +36,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
 
     // Subscribe to new comments
     const channel = supabase
-      .channel(`comments-${postId}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName(`comments-${postId}`))
       .on(
         'postgres_changes',
         {
@@ -63,7 +64,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, [postId]);
 
@@ -72,7 +73,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
     
     const { data, error } = await supabase
       .from('post_comments')
-      .select('*')
+      .select('id, content, created_at, user_id')
       .eq('post_id', postId)
       .order('created_at', { ascending: false })
       .limit(20);
@@ -133,25 +134,29 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
     <div className="border-t border-border/50 pt-3 mt-3">
       {/* Comment input */}
       <div className="flex gap-2 mb-3">
-        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-neon-purple/50 to-neon-pink/50 flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/50 to-secondary/50 flex items-center justify-center flex-shrink-0">
           <span className="text-foreground font-bold text-xs">
             {profile?.nickname?.[0]?.toUpperCase() || '?'}
           </span>
         </div>
         <div className="flex-1 flex gap-2">
           <Input
-            placeholder="Write a comment..."
+            placeholder="Write a comment…"
+            aria-label="Write a comment"
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSubmit();
+            }}
             className="flex-1 h-8 text-sm bg-muted/50"
             disabled={isSending || !profile}
           />
           <Button
             size="sm"
+            aria-label="Send comment"
             onClick={handleSubmit}
             disabled={!newComment.trim() || isSending || !profile}
-            className="h-8 px-3 bg-gradient-to-r from-neon-purple to-neon-pink hover:opacity-90"
+            className="h-8 px-3 bg-gradient-to-r from-primary to-secondary hover:opacity-90"
           >
             <Send className="w-3 h-3" />
           </Button>

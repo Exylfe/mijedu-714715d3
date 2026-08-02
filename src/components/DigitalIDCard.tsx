@@ -204,7 +204,7 @@ const DigitalIDCard = ({ nickname, tribe, isVerified, avatarUrl, joinedAt, acade
             <div className="relative">
               <div className="w-20 h-24 rounded-lg border-2 border-white/30 overflow-hidden bg-white/10 shadow-lg">
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt={nickname} className="w-full h-full object-cover" />
+                  <img src={avatarUrl} alt={nickname} className="w-full h-full object-cover" loading="lazy" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <span className="text-3xl font-bold text-white/70">

@@ -8,7 +8,7 @@ const About = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background max-w-2xl mx-auto w-full">
       <Helmet>
         <title>About Mijedu — Verified student communities in Malawi</title>
         <meta name="description" content="Learn how Mijedu connects verified Malawian university students through tribes, stories and a safe campus community." />
@@ -18,7 +18,7 @@ const About = () => {
         <meta property="og:url" content="/about" />
       </Helmet>
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-white border-b border-border">
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
         <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
         <div className="flex items-center gap-3 px-4 py-3">
           <Button

@@ -26,7 +26,7 @@ const ErrorLogsSection = () => {
     setLoading(true);
     let query = supabase
       .from('error_logs')
-      .select('*')
+      .select('id, created_at, error_type, error_message, context, user_agent, url')
       .order('created_at', { ascending: false })
       .limit(100);
 

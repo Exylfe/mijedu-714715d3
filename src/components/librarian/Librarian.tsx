@@ -127,7 +127,7 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
     try {
       const { data, error } = await supabase
         .from('library_courses')
-        .select('*')
+        .select('id, tribe, program, year, semester, course_name, course_code, is_verified')
         .ilike('course_code', code)
         .order('created_at', { ascending: false });
       if (error) throw error;
@@ -309,8 +309,11 @@ const Librarian = ({ initialCourse, onCourseAdded, onClearInitial }: Props) => {
               .insert({ user_id: user.id, type: 'librarian', course_id: course.id, title })
               .select('id')
               .single();
-            if (cErr) throw cErr;
-            chatIdRef.current = created.id;
+            if (cErr) {
+              console.error('Librarian chat create failed', cErr);
+            } else {
+              chatIdRef.current = created.id;
+            }
           } else if (chatIdRef.current) {
             await supabase.from('chats').update({ updated_at: new Date().toISOString() }).eq('id', chatIdRef.current);
           }

@@ -44,7 +44,7 @@ const StudentIdCapture = ({ file, onChange }: StudentIdCaptureProps) => {
       >
         {preview ? (
           <>
-            <img src={preview} alt="Student ID preview" className="max-h-24 rounded-lg object-cover" />
+            <img src={preview} alt="Student ID preview" className="max-h-24 rounded-lg object-cover" loading="lazy" />
             <span className="flex items-center gap-1 text-xs text-emerald-500">
               <CheckCircle2 className="w-3.5 h-3.5" /> Tap to choose a different file
             </span>

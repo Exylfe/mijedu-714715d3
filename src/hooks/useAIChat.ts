@@ -12,10 +12,16 @@ export interface ChatMessage {
 const MAX_QUERIES_PER_SESSION = 3;
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
 
+const createSessionId = () => {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
 export function useAIChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const sessionIdRef = useRef<string>(createSessionId());
   const queryCountRef = useRef(0);
 
   const sendMessage = useCallback(async (
@@ -76,6 +82,7 @@ export function useAIChat() {
             history: messages.slice(-6),
             attachedText: attached?.text || null,
             attachedName: attached?.name || null,
+            sessionId: sessionIdRef.current,
           }),
           signal: controller.signal,
         }),
@@ -181,6 +188,7 @@ export function useAIChat() {
   const clearMessages = useCallback(() => {
     setMessages([]);
     queryCountRef.current = 0;
+    sessionIdRef.current = createSessionId();
   }, []);
 
   return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages };

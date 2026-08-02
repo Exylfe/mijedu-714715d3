@@ -31,6 +31,8 @@ const MediaDisplay = ({ mediaUrl, mediaType, fullWidth = false }: MediaDisplayPr
           src={mediaUrl} 
           alt="Post media" 
           className={imageClass}
+          loading="lazy"
+          decoding="async"
           onClick={() => window.open(mediaUrl, '_blank')}
         />
       )}

@@ -48,7 +48,7 @@ const SponsoredPost = ({ content, brandName, brandLogo, targetLink, brandUserId,
           className={`w-10 h-10 rounded-full bg-neon-gold/20 border-2 border-neon-gold/50 flex items-center justify-center overflow-hidden ${brandUserId ? 'hover:ring-2 hover:ring-neon-gold/50 transition-all cursor-pointer' : ''}`}
         >
           {brandLogo ? (
-            <img src={brandLogo} alt={brandName} className="w-full h-full object-cover" />
+            <img src={brandLogo} alt={brandName} className="w-full h-full object-cover" loading="lazy" />
           ) : (
             <Crown className="w-5 h-5 text-neon-gold" />
           )}

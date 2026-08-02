@@ -8,6 +8,7 @@ import { sharePostWithSignup } from '@/lib/invite';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
 import { formatDistanceToNow } from 'date-fns';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -184,7 +185,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
 
     // Subscribe to comment changes
     const channel = supabase
-      .channel(`comment-count-${post.id}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName(`comment-count-${post.id}`))
       .on(
         'postgres_changes',
         {
@@ -202,7 +203,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, [post.id]);
 
@@ -331,12 +332,12 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
-       className={`rounded-xl overflow-hidden bg-card border-2 card-shadow ${
+       className={`rounded-2xl overflow-hidden bg-card border card-shadow ${
          post.is_hidden ? 'opacity-50' : ''
        } ${
          isAdminPoster 
            ? 'border-amber-400/60 shadow-[0_0_15px_rgba(251,191,36,0.15)]' 
-           : 'border-border'
+           : 'border-border/70'
        }`}
     >
        {/* Admin gold badge on post */}
@@ -484,7 +485,8 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
            {/* Comment button */}
           <button
             onClick={() => setShowComments(!showComments)}
-             className={`flex items-center gap-2 px-3 py-2 min-h-[44px] min-w-[44px] rounded-full transition-all ${
+            aria-label={`Comments (${commentCount})`}
+             className={`flex items-center gap-2 px-3 py-2 min-h-[44px] min-w-[44px] rounded-full transition-all active:scale-[0.95] ${
               showComments 
                  ? 'bg-primary/15 text-primary' 
                  : 'bg-muted/50 text-muted-foreground hover:bg-primary/10 hover:text-primary'
@@ -497,7 +499,8 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
            {/* Share button */}
            <button
              onClick={handleShare}
-             className="flex items-center gap-2 px-3 py-2 min-h-[44px] min-w-[44px] rounded-full bg-muted/50 text-muted-foreground hover:bg-muted transition-all"
+             aria-label="Share post"
+             className="flex items-center gap-2 px-3 py-2 min-h-[44px] min-w-[44px] rounded-full bg-muted/50 text-muted-foreground hover:bg-muted transition-all active:scale-[0.95]"
            >
              <Share2 className="w-5 h-5" />
           </button>
@@ -521,6 +524,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
                 <div className="space-y-4">
                   <Input
                     placeholder="Room title (e.g., 'Hot Takes on This Tea')"
+                    aria-label="Room title"
                     value={roomTitle}
                     onChange={(e) => setRoomTitle(e.target.value)}
                     maxLength={100}
@@ -537,7 +541,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
                       disabled={!roomTitle.trim() || isCreatingRoom}
                       className="bg-gradient-to-r from-primary to-secondary text-white"
                     >
-                      {isCreatingRoom ? 'Creating...' : 'Create Room'}
+                      {isCreatingRoom ? 'Creating…' : 'Create Room'}
                     </Button>
                   </div>
                 </div>
@@ -552,6 +556,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
               disabled={isReporting}
               className="flex items-center gap-2 text-muted-foreground hover:text-destructive transition-colors ml-auto"
               title="Report this post"
+              aria-label="Report this post"
             >
               <Flag className="w-4 h-4" />
             </button>
@@ -568,7 +573,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
               )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="p-1.5 rounded-full hover:bg-muted/50 transition-colors text-muted-foreground">
+                  <button aria-label="Post actions" className="p-1.5 rounded-full hover:bg-muted/50 transition-colors text-muted-foreground">
                     <MoreHorizontal className="w-5 h-5" />
                   </button>
                 </DropdownMenuTrigger>
@@ -616,6 +621,7 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={async () => {
+                      if (!window.confirm('Delete this post permanently? This cannot be undone.')) return;
                       await supabase.from('posts').delete().eq('id', post.id);
                       toast.success('Post deleted');
                       onReactionChange();

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ACCEPT_ATTACHMENTS } from '@/lib/uploadAccept';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 const ALLOWED = /^(image\/|application\/pdf|application\/msword|application\/vnd\.|text\/)/;
@@ -104,7 +105,7 @@ const SupportChat = () => {
     (async () => {
       const { data } = await supabase
         .from('support_messages')
-        .select('*')
+        .select('id, thread_id, sender_id, sender_role, content, created_at, is_read, attachments')
         .eq('thread_id', threadId)
         .order('created_at', { ascending: true });
       if (!cancelled && data) setMessages(data as any as SupportMessage[]);
@@ -116,7 +117,7 @@ const SupportChat = () => {
     })();
 
     const channel = supabase
-      .channel(`support-thread-${threadId}-${Date.now()}`)
+      .channel(uniqueChannelName(`support-thread-${threadId}`))
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'support_messages', filter: `thread_id=eq.${threadId}` },
@@ -132,7 +133,7 @@ const SupportChat = () => {
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, [threadId]);
 

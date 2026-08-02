@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 export interface LeaderboardEntry {
   user_id: string;
@@ -37,17 +38,32 @@ export function useIndividualLeaderboard(limit = 50) {
   useEffect(() => {
     fetch();
 
-    // Refresh leaderboard on profile points changes
+    // Refetch only when a verified user's points actually changed:
+    // the server filter drops unverified-profile events, the payload
+    // guard ignores avatar/nickname/status edits (which don't reshuffle
+    // the board), and the debounce coalesces bursts of points awards
+    // into a single refetch. Keeps realtime-triggered query load flat
+    // as the user base grows.
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
     const channel = supabase
-      .channel(`leaderboard-updates-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('leaderboard-updates'))
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
         table: 'profiles',
-      }, () => { fetch(); })
+        filter: 'is_verified=eq.true',
+      }, (payload: any) => {
+        if (payload?.new?.points === payload?.old?.points) return;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => { fetch(); }, 500);
+      })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      clearTimeout(debounceTimer);
+      safeRemoveChannel(channel);
+    };
   }, [limit]);
 
   return { entries, loading, refetch: fetch };
@@ -59,16 +75,27 @@ export function useTribeLeaderboard(limit = 10) {
 
   useEffect(() => {
     const fetch = async () => {
-      // Aggregate points by tribe using RPC or manual grouping
-      const { data } = await supabase
+      // Prefer server-side aggregation (get_tribe_leaderboard RPC — avoids
+      // pulling every verified profile into the client). Falls back to
+      // client-side grouping if the RPC isn't deployed yet.
+      const { data, error } = await supabase.rpc('get_tribe_leaderboard', { p_limit: limit });
+
+      if (!error && data) {
+        setEntries(data as TribeLeaderboardEntry[]);
+        setLoading(false);
+        return;
+      }
+
+      // Fallback: aggregate points by tribe manually
+      const { data: profiles } = await supabase
         .from('profiles')
         .select('tribe, points')
         .eq('is_verified', true)
         .not('tribe', 'is', null);
 
-      if (data) {
+      if (profiles) {
         const tribeMap = new Map<string, { total: number; count: number }>();
-        data.forEach((p: any) => {
+        profiles.forEach((p: any) => {
           const tribe = p.tribe as string;
           const pts = Number(p.points) || 0;
           const existing = tribeMap.get(tribe) || { total: 0, count: 0 };
@@ -90,6 +117,30 @@ export function useTribeLeaderboard(limit = 10) {
     };
 
     fetch();
+
+    // Same guarded subscription as the individual leaderboard: verified
+    // users only, points-change payload guard, 500ms debounce so bursts
+    // of awards coalesce into one RPC refetch.
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const channel = supabase
+      .channel(uniqueChannelName('tribe-leaderboard-updates'))
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'profiles',
+        filter: 'is_verified=eq.true',
+      }, (payload: any) => {
+        if (payload?.new?.points === payload?.old?.points) return;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => { fetch(); }, 500);
+      })
+      .subscribe();
+
+    return () => {
+      clearTimeout(debounceTimer);
+      safeRemoveChannel(channel);
+    };
   }, [limit]);
 
   return { entries, loading };

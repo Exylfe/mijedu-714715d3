@@ -3,10 +3,7 @@ import { extractText, getDocumentProxy } from 'https://esm.sh/unpdf@0.12.1';
 import mammoth from 'npm:mammoth@1.8.0';
 
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders } from '../_shared/cors.ts';
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
 const EMBED_MODEL = 'openai/text-embedding-3-small';
@@ -15,9 +12,28 @@ const READ_MODEL = 'google/gemini-2.5-flash';
 // Server-side guards (the frontend `accept` attribute is bypassable).
 const MAX_BYTES = 25 * 1024 * 1024;
 const ALLOWED_EXT = ['pdf', 'docx', 'doc', 'txt', 'md'];
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
+
+// SSRF guard: only allow fetching files from this project's own Supabase
+// Storage (public URLs `/storage/v1/object/public/...` or signed URLs
+// `/storage/v1/object/sign/...`). Blocks arbitrary hosts (metadata endpoints,
+// internal services, external sites) that a client-supplied URL could point at.
+function isAllowedStorageUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl);
+    const supabaseHost = new URL(SUPABASE_URL).hostname;
+    return url.hostname === supabaseHost && url.pathname.startsWith('/storage/v1/object/');
+  } catch {
+    return false;
+  }
+}
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const headers = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers });
+
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 
   try {
     const authHeader = req.headers.get('Authorization');
@@ -39,6 +55,7 @@ Deno.serve(async (req) => {
     const title = body.title;
     const mimeType: string = body.mime_type ?? body.mimeType ?? '';
     if (!courseId || !fileUrl || !title) return json({ error: 'course_id, file_url, title required' }, 400);
+    if (!isAllowedStorageUrl(fileUrl)) return json({ error: 'file_url must be a Supabase Storage URL for this project' }, 400);
 
     // Download file
     const fileResp = await fetch(fileUrl);
@@ -235,10 +252,4 @@ function base64Encode(bytes: Uint8Array): string {
     bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(bin);
-}
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
 }

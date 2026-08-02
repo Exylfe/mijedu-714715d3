@@ -20,7 +20,7 @@ const IndividualLeaderboard = () => {
     return (
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="h-14 bg-muted rounded-xl animate-pulse" />
+          <div key={i} className="h-14 bg-muted rounded-2xl skeleton-shimmer" />
         ))}
       </div>
     );
@@ -41,12 +41,12 @@ const IndividualLeaderboard = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.02 }}
             onClick={() => navigate(`/profile/${entry.user_id}`)}
-            className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-colors text-left ${
+            className={`w-full flex items-center gap-3 p-3 rounded-2xl border transition-[border-color,box-shadow] text-left ${
               isCurrentUser
                 ? 'bg-primary/5 border-primary/20'
                 : rankStyle
                   ? `${rankStyle.bg}`
-                  : 'bg-card border-border hover:border-primary/20'
+                  : 'bg-card border-border hover:border-primary/20 hover:shadow-md hover:shadow-primary/5'
             }`}
           >
             {/* Rank */}
@@ -61,7 +61,7 @@ const IndividualLeaderboard = () => {
             {/* Avatar */}
             <div className="w-9 h-9 rounded-full overflow-hidden bg-muted flex-shrink-0">
               {entry.avatar_url ? (
-                <img src={entry.avatar_url} alt={entry.nickname} className="w-full h-full object-cover" />
+                <img src={entry.avatar_url} alt={entry.nickname} className="w-full h-full object-cover" loading="lazy" />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
                   <span className="text-primary-foreground text-xs font-bold">
@@ -97,7 +97,12 @@ const IndividualLeaderboard = () => {
       })}
 
       {entries.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">No leaderboard data yet</p>
+        <div className="flex flex-col items-center justify-center py-10 gap-2">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border flex items-center justify-center">
+            <Trophy className="w-5 h-5 text-primary" />
+          </div>
+          <p className="text-sm text-muted-foreground">No leaderboard data yet</p>
+        </div>
       )}
     </div>
   );

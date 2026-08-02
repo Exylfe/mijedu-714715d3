@@ -104,7 +104,7 @@ const ProductPage = () => {
         <div className="p-6 space-y-4">
           <div className="flex items-center gap-2">
             {product.brand_logo_url ? (
-              <img src={product.brand_logo_url} alt={product.brand_name || ''} className="w-8 h-8 rounded-full object-cover" />
+              <img src={product.brand_logo_url} alt={product.brand_name || ''} className="w-8 h-8 rounded-full object-cover" loading="lazy" />
             ) : (
               <Store className="w-6 h-6 text-primary" />
             )}

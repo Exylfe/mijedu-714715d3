@@ -27,7 +27,7 @@ const CorporateWhitelistSection = () => {
     setLoading(true);
     const { data } = await supabase
       .from('corporate_whitelist' as any)
-      .select('*')
+      .select('id, email, code, company_name, portal, is_used, created_at')
       .order('created_at', { ascending: false })
       .limit(500);
     setRows((data as any) || []);

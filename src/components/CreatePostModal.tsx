@@ -130,7 +130,7 @@ const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, de
     }
 
     const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-    const filePath = `${mediaCategory}/${fileName}`;
+    const filePath = `${user?.id || 'anonymous'}/${mediaCategory}/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from('post-media')
@@ -422,7 +422,7 @@ const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, de
                         )}
 
                         {mediaType === 'image' && (
-                          <img src={mediaUrl} alt="Preview" className="w-full h-full object-cover" />
+                          <img src={mediaUrl} alt="Preview" className="w-full h-full object-cover" loading="lazy" />
                         )}
                         {mediaType === 'video' && (
                           <video src={mediaUrl} controls className="w-full h-full object-cover" />

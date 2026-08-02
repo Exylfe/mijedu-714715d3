@@ -102,7 +102,7 @@ const BrandProducts = () => {
     if (!user) return;
     const { data } = await supabase
       .from('products')
-      .select('*')
+      .select('id, title, description, price, image_url, buy_link, is_active, is_sold_out, is_special_offer, discount_code, status, target_tribe')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
     
@@ -327,7 +327,7 @@ const BrandProducts = () => {
                     {/* Image */}
                     <div className="w-24 h-24 rounded-xl bg-slate-800 flex-shrink-0 overflow-hidden">
                       {product.image_url ? (
-                        <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
+                        <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <Package className="w-8 h-8 text-slate-600" />
@@ -474,7 +474,7 @@ const BrandProducts = () => {
               <div className="mt-1.5">
                 {(imagePreview || form.image_url) ? (
                   <div className="relative w-full h-36 rounded-xl overflow-hidden border border-slate-700">
-                    <img src={imagePreview || form.image_url} alt="" className="w-full h-full object-cover" />
+                    <img src={imagePreview || form.image_url} alt="Product image preview" className="w-full h-full object-cover" loading="lazy" />
                     <button
                       type="button"
                       onClick={() => { setImageFile(null); setImagePreview(''); setForm({ ...form, image_url: '' }); }}

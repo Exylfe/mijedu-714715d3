@@ -128,7 +128,7 @@ const ProfilePage = () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, user_id, nickname, tribe, tribe_type, is_verified, avatar_url, bio, academic_level, brand_name, brand_logo_url, brand_description, social_links, whatsapp_number, website_url, created_at')
       .eq('user_id', id)
       .single();
     
@@ -218,7 +218,7 @@ const ProfilePage = () => {
     
     const { data } = await supabase
       .from('products')
-      .select('*')
+      .select('id, title, description, price, image_url, is_sold_out, is_special_offer')
       .eq('user_id', profile.user_id)
       .eq('is_active', true)
       .order('created_at', { ascending: false });
@@ -294,7 +294,7 @@ const ProfilePage = () => {
   const displayBio = isVipBrand && profile.brand_description ? profile.brand_description : profile.bio;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 max-w-2xl mx-auto w-full">
       {/* Cover Photo */}
       <div className="relative h-32 bg-gradient-to-br from-primary/30 via-secondary/20 to-primary/10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(139,92,246,0.2),transparent)]" />
@@ -470,7 +470,7 @@ const ProfilePage = () => {
              {/* Digital Student ID Card - tap to expand */}
              <button
                onClick={() => setShowIDCard(true)}
-               className="w-full text-left focus:outline-none active:scale-[0.98] transition-transform"
+               className="w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-2xl active:scale-[0.98] transition-transform"
              >
                <DigitalIDCard
                  nickname={profile.nickname}
@@ -517,10 +517,12 @@ const ProfilePage = () => {
         {canSeeBrandStats && brandStats && (
           <Card className="mb-4 bg-card/50 border-border/50">
             <CardContent className="p-4">
-              <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Marketplace Performance
-              </h3>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+                  <TrendingUp className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-xs font-semibold text-primary">Marketplace Performance</span>
+                </div>
+              </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="text-center p-2 rounded-lg bg-muted/50">
                   <div className="flex items-center justify-center gap-1 mb-1">
@@ -564,10 +566,12 @@ const ProfilePage = () => {
         {/* Brand Products Section */}
         {isVipBrand && products.length > 0 && (
           <section className="mb-6">
-            <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              Products & Services
-            </h2>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+                <ShoppingBag className="w-3.5 h-3.5 text-primary" />
+                <span className="text-xs font-semibold text-primary">Products & Services</span>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               {products.slice(0, 4).map((product) => (
                 <Card 
@@ -581,6 +585,7 @@ const ProfilePage = () => {
                         src={product.image_url}
                         alt={product.title}
                         className="w-full h-full object-cover"
+                      loading="lazy"
                       />
                       {product.is_sold_out && (
                         <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
@@ -619,9 +624,12 @@ const ProfilePage = () => {
 
         {/* Posts Section */}
         <section>
-          <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">
-            Posts ({posts.length})
-          </h2>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+              <MessageCircle className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Posts ({posts.length})</span>
+            </div>
+          </div>
           
           {posts.length === 0 ? (
             <motion.div

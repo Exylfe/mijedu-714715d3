@@ -174,7 +174,7 @@ const BrandPerformanceSection = () => {
                       <td className="p-3">
                         <div className="flex items-center gap-2">
                           {brand.logo_url ? (
-                            <img src={brand.logo_url} alt="" className="w-6 h-6 rounded-full object-cover" />
+                            <img src={brand.logo_url} alt={brand.brand_name} className="w-6 h-6 rounded-full object-cover" loading="lazy" />
                           ) : (
                             <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
                               <Store className="w-3 h-3 text-primary" />
@@ -224,7 +224,7 @@ const BrandPerformanceSection = () => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       {brand.logo_url ? (
-                        <img src={brand.logo_url} alt="" className="w-10 h-10 rounded-xl object-cover" />
+                        <img src={brand.logo_url} alt={brand.brand_name} className="w-10 h-10 rounded-xl object-cover" loading="lazy" />
                       ) : (
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center">
                           <Store className="w-5 h-5 text-amber-600" />

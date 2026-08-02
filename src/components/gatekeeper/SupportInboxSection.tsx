@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface Thread {
   id: string;
@@ -51,7 +52,7 @@ const SupportInboxSection = () => {
   const loadThreads = async () => {
     const { data, error } = await supabase
       .from('support_threads')
-      .select('*')
+      .select('id, user_id, admin_id, subject, status, last_message_at, unread_for_admin')
       .order('last_message_at', { ascending: false })
       .limit(200);
 
@@ -85,7 +86,7 @@ const SupportInboxSection = () => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
       channel = supabase
-        .channel(`gatekeeper-support-${activeId || 'all'}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+        .channel(uniqueChannelName(`gatekeeper-support-${activeId || 'all'}`))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'support_threads' }, () => {
           if (cancelled) return;
           loadThreads();
@@ -108,11 +109,8 @@ const SupportInboxSection = () => {
 
     return () => {
       cancelled = true;
-      if (channel) {
-        try { supabase.removeChannel(channel); } catch (e) { console.warn(e); }
-      }
+      safeRemoveChannel(channel);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
   // Load messages for active thread + mark read
@@ -121,7 +119,7 @@ const SupportInboxSection = () => {
     (async () => {
       const { data } = await supabase
         .from('support_messages')
-        .select('*')
+        .select('id, thread_id, sender_role, content, created_at, attachments')
         .eq('thread_id', activeId)
         .order('created_at', { ascending: true });
       if (data) setMessages(data as unknown as Message[]);

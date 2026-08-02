@@ -35,7 +35,7 @@ const FeedbackSection = () => {
     setLoading(true);
     let query = supabase
       .from('feedback' as any)
-      .select('*')
+      .select('id, rating, category, context, message, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
 

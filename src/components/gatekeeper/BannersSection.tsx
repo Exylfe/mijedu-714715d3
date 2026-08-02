@@ -14,6 +14,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import imageCompression from 'browser-image-compression';
 import GlassCard from './GlassCard';
 import { ACCEPT_IMAGES } from '@/lib/uploadAccept';
 
@@ -44,7 +45,7 @@ const BannersSection = () => {
   const fetchBanners = async () => {
     const { data, error } = await supabase
       .from('banners')
-      .select('*')
+      .select('id, image_url, link_url, is_active, expires_at, created_at')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -86,9 +87,24 @@ const BannersSection = () => {
       const fileName = `${Date.now()}.${fileExt}`;
       const filePath = `${fileName}`;
 
+      // Compress images client-side (banners render at container width; keeps
+      // egress + storage small). Skip GIFs — canvas re-encode destroys animation.
+      let fileToUpload: File = imageFile;
+      if (imageFile.type !== 'image/gif') {
+        try {
+          fileToUpload = await imageCompression(imageFile, {
+            maxSizeMB: 1,
+            maxWidthOrHeight: 1920,
+            useWebWorker: true,
+          });
+        } catch {
+          // Fall back to the original file — never block the upload on compression failure.
+        }
+      }
+
       const { error: uploadError } = await supabase.storage
         .from('banners')
-        .upload(filePath, imageFile);
+        .upload(filePath, fileToUpload);
 
       if (uploadError) throw uploadError;
 
@@ -211,6 +227,7 @@ const BannersSection = () => {
                         src={imagePreview}
                         alt="Preview"
                         className="w-full h-28 object-cover rounded-xl"
+                      loading="lazy"
                       />
                       <button
                         type="button"
@@ -321,6 +338,7 @@ const BannersSection = () => {
                     src={banner.image_url}
                     alt="Banner"
                     className="w-full h-full object-cover"
+                  loading="lazy"
                   />
                   <div className="absolute top-1.5 left-1.5">
                     {!banner.is_active ? (
@@ -398,6 +416,7 @@ const BannersSection = () => {
                   src={previewBanner.image_url} 
                   alt="Preview" 
                   className="w-full h-40 object-cover"
+                loading="lazy"
                 />
               </div>
               {previewBanner.link_url && (

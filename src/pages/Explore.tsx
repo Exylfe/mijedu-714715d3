@@ -7,6 +7,8 @@ import { ExploreSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
+import { EASE } from '@/lib/motion';
 
 interface Tribe {
   id: string;
@@ -87,12 +89,12 @@ const Explore = () => {
 
     // Real-time refresh on new follows or posts
     const channel = supabase
-      .channel(`explore-realtime-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('explore-realtime'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'entity_follows' }, () => fetchData())
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, () => fetchData())
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => { safeRemoveChannel(channel); };
   }, []);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
@@ -152,23 +154,27 @@ const Explore = () => {
     <div className="min-h-screen bg-background pb-24" onClick={handleContentTap}>
 
       <ImmersiveHeader title="Explore" subtitle="Discover communities" isVisible={isVisible} />
-      <div className="h-16" />
+      <div className="h-16 lg:hidden" />
 
       {/* Active Tribes Section */}
       {activeTribes.length > 0 && (
         <div className="px-4 pt-4 pb-2">
           <div className="flex items-center gap-2 mb-3">
-            <Flame className="w-4 h-4 text-orange-500" />
-            <h2 className="text-sm font-semibold text-foreground">Active Communities</h2>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/10">
+              <Flame className="w-3.5 h-3.5 text-orange-500" />
+              <span className="text-xs font-semibold text-orange-500">Active Communities</span>
+            </div>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {activeTribes.filter(t => t.id && t.name).map((tribe) => (
               <motion.button
                 key={tribe.id}
                 initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.4, ease: EASE }}
                 onClick={() => navigate(`/tribe/${tribe.id}`)}
-                className="flex-shrink-0 w-28 flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gradient-to-b from-orange-500/10 to-orange-500/5 border border-orange-500/20 hover:scale-105 transition-transform"
+                className="flex-shrink-0 w-28 flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-gradient-to-b from-orange-500/10 to-orange-500/5 border border-orange-500/20 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:scale-105 hover:shadow-[0_8px_20px_rgba(249,115,22,0.12)] transition-all"
               >
                 <div className="w-10 h-10 rounded-full bg-orange-500/20 flex items-center justify-center">
                   <Building2 className="w-5 h-5 text-orange-500" />
@@ -185,17 +191,21 @@ const Explore = () => {
       {trendingTribes.length > 0 && (
         <div className="px-4 pt-2 pb-2">
           <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="w-4 h-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">Recommended for You</h2>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+              <TrendingUp className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Recommended for You</span>
+            </div>
           </div>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {trendingTribes.filter(t => t.id && t.name).map((tribe) => (
               <motion.button
                 key={tribe.id}
                 initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.4, ease: EASE }}
                 onClick={() => navigate(`/tribe/${tribe.id}`)}
-                className="flex-shrink-0 w-28 flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gradient-to-b from-primary/10 to-primary/5 border border-primary/20 hover:scale-105 transition-transform"
+                className="flex-shrink-0 w-28 flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-gradient-to-b from-primary/10 to-primary/5 border border-primary/20 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:scale-105 hover:shadow-[0_8px_20px_rgba(124,58,237,0.12)] transition-all"
               >
                 <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
                   <Users className="w-5 h-5 text-primary" />
@@ -214,8 +224,9 @@ const Explore = () => {
           <motion.div
             key={category.id}
             initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ delay: index * 0.06, duration: 0.4, ease: EASE }}
             className="space-y-2"
           >
             <button
@@ -226,7 +237,7 @@ const Explore = () => {
                   category.onClick();
                 }
               }}
-              className={`w-full flex items-center gap-4 p-4 rounded-xl bg-gradient-to-r ${category.gradient} border ${category.borderColor} hover:scale-[1.02] transition-all`}
+              className={`w-full flex items-center gap-4 p-4 rounded-2xl bg-gradient-to-r ${category.gradient} border ${category.borderColor} shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:scale-[1.02] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all`}
             >
               <div className={`w-12 h-12 rounded-full ${category.iconBg} flex items-center justify-center`}>
                 <category.icon className={`w-6 h-6 ${category.iconColor}`} />
@@ -259,7 +270,7 @@ const Explore = () => {
                       className="w-full flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors group"
                     >
                       {tribe.logo_url ? (
-                        <img src={tribe.logo_url} alt={tribe.name} className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-primary/50 transition-all" />
+                        <img src={tribe.logo_url} alt={tribe.name} className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-primary/50 transition-all" loading="lazy" />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center ring-2 ring-transparent group-hover:ring-primary/50 transition-all">
                           <Users className="w-4 h-4 text-primary" />
@@ -279,7 +290,7 @@ const Explore = () => {
                       className="w-full flex items-center gap-3 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors group"
                     >
                       {brand.logo_url ? (
-                        <img src={brand.logo_url} alt={brand.brand_name} className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-secondary/50 transition-all" />
+                        <img src={brand.logo_url} alt={brand.brand_name} className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-secondary/50 transition-all" loading="lazy" />
                       ) : (
                         <div className="w-8 h-8 rounded-full bg-secondary/20 flex items-center justify-center ring-2 ring-transparent group-hover:ring-secondary/50 transition-all">
                           <Store className="w-4 h-4 text-secondary" />

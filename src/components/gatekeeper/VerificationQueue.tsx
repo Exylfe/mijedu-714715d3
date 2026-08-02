@@ -10,6 +10,7 @@
  } from '@/components/ui/dialog';
  import GlassCard from './GlassCard';
  import { supabase } from '@/integrations/supabase/client';
+ import { useAuth } from '@/contexts/AuthContext';
  import { toast } from 'sonner';
  
  interface PendingMember {
@@ -31,14 +32,16 @@
    const [processingId, setProcessingId] = useState<string | null>(null);
    const [selectedImage, setSelectedImage] = useState<string | null>(null);
    const [showImageModal, setShowImageModal] = useState(false);
- 
+   const { isSuperAdmin, adminTribe } = useAuth();
+
    const handleVerify = async (member: PendingMember) => {
      setProcessingId(member.id);
      
-     const { error } = await supabase
-       .from('profiles')
-       .update({ is_verified: true })
-       .eq('id', member.id);
+     const { error } = await supabase.rpc('admin_set_verification' as any, {
+       profile_id: member.id,
+       verified: true,
+       admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+     });
  
      if (error) {
        toast.error('Failed to verify user');
@@ -53,10 +56,10 @@
      setProcessingId(member.id);
      
      // Clear the student ID URL to prompt re-upload
-     const { error } = await supabase
-       .from('profiles')
-       .update({ student_id_url: null })
-       .eq('id', member.id);
+     const { error } = await supabase.rpc('admin_clear_student_id' as any, {
+       profile_id: member.id,
+       admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+     });
  
      if (error) {
        toast.error('Failed to deny verification');
@@ -188,6 +191,7 @@
                  src={selectedImage}
                  alt="Student ID"
                  className="w-full rounded-lg object-contain max-h-[60vh]"
+                 loading="lazy"
                />
              )}
            </div>

@@ -35,7 +35,7 @@ const StudentShopsAdmin = ({ onRefresh }: StudentShopsAdminProps) => {
   const fetchShops = async () => {
     setLoading(true);
     try {
-      let query = supabase.from('student_shops').select('*').order('created_at', { ascending: false });
+      let query = supabase.from('student_shops').select('id, user_id, shop_name, description, status, is_active, created_at').order('created_at', { ascending: false });
       if (filter === 'pending') query = query.or('status.eq.pending,status.eq.pending_approval');
       if (filter === 'approved') query = query.eq('status', 'approved');
       if (filter === 'suspended') query = query.eq('status', 'suspended');

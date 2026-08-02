@@ -161,7 +161,7 @@ const BrandHub = () => {
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="text-muted-foreground"><ArrowLeft className="w-5 h-5" /></Button>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center overflow-hidden">
-              {brand.logo_url ? <img src={brand.logo_url} alt="" className="w-full h-full object-cover" /> : <Crown className="w-5 h-5 text-amber-600" />}
+              {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} className="w-full h-full object-cover" /> : <Crown className="w-5 h-5 text-amber-600" />}
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Brand Office</h1>
@@ -269,7 +269,7 @@ const BrandHub = () => {
                 <motion.div key={product.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}
                   className={`p-4 rounded-2xl border ${product.is_active ? 'border-border/50 bg-card' : 'border-border/30 bg-muted/30 opacity-70'}`}>
                   <div className="flex items-start gap-3">
-                    {product.image_url ? <img src={product.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" /> :
+                    {product.image_url ? <img src={product.image_url} alt={product.title} className="w-14 h-14 rounded-xl object-cover shrink-0" loading="lazy" /> :
                       <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center shrink-0"><Package className="w-6 h-6 text-muted-foreground" /></div>}
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-foreground truncate">{product.title}</p>

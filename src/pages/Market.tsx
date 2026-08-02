@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Store, Search, ShoppingBag, BadgeCheck, Star, Ban, Sparkles, Filter, Laptop, Home, Book, Shirt, Heart, Pencil, UtensilsCrossed, Wrench, Gamepad2, Dumbbell, BookOpen, Watch, Share2 } from 'lucide-react';
 import { shareProduct } from '@/lib/shareProduct';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { MarketSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
@@ -13,8 +14,10 @@ import { useNavigate } from 'react-router-dom';
 import ProductDetailModal from '@/components/ProductDetailModal';
 import FeaturedPartnerProducts from '@/components/market/FeaturedPartnerProducts';
 import PullToRefresh from '@/components/PullToRefresh';
+import WindowVirtualList from '@/components/WindowVirtualList';
 import { useCategories, type Category } from '@/hooks/useCategories';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { EASE } from '@/lib/motion';
 
 interface Product {
   id: string;
@@ -58,46 +61,11 @@ const Market = () => {
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
   const { categories: dbCategories } = useCategories();
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('market');
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [hasMore, setHasMore] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
-
-  useEffect(() => {
-    fetchBrands();
-    fetchProducts(false);
-  }, []);
-
-  // Reset pagination when filters change
-  useEffect(() => {
-    setProducts([]);
-    setCursor(null);
-    setHasMore(true);
-    fetchProducts(false);
-  }, [selectedCategory, selectedBrand, searchQuery]);
-
-  const fetchBrands = async () => {
-    const { data: rolesData } = await supabase
-      .from('user_roles')
-      .select('user_id')
-      .eq('role', 'vip_brand');
-
-    if (rolesData && rolesData.length > 0) {
-      const userIds = rolesData.map(r => r.user_id);
-      const { data: profilesData } = await supabase
-        .from('profiles')
-        .select('user_id, brand_name, brand_logo_url, brand_description')
-        .in('user_id', userIds);
-      if (profilesData) setBrands(profilesData as Brand[]);
-    }
-  };
 
   const attachBrandInfo = async (productsData: any[]): Promise<Product[]> => {
     if (productsData.length === 0) return [];
@@ -123,88 +91,105 @@ const Market = () => {
     }));
   };
 
-  const fetchProducts = useCallback(async (loadMore: boolean, explicitCursor?: { created_at: string; id: string } | null) => {
-    if (loadMore) setIsLoadingMore(true);
-    else setIsLoading(true);
+  // Featured brands (vip_brand role holders with profiles) — cached 5 min
+  const brandsQuery = useQuery({
+    queryKey: ['market-brands'],
+    queryFn: async (): Promise<Brand[]> => {
+      const { data: rolesData } = await supabase
+        .from('user_roles')
+        .select('user_id')
+        .eq('role', 'vip_brand');
 
-    // If filtering by category, first get product IDs from join table
-    let categoryProductIds: string[] | null = null;
-    if (selectedCategory !== 'all') {
-      const { data: pcData } = await supabase
-        .from('product_categories')
-        .select('product_id')
-        .eq('category_id', selectedCategory);
-      categoryProductIds = pcData?.map(d => d.product_id) || [];
-      if (categoryProductIds.length === 0) {
-        if (!loadMore) setProducts([]);
-        setHasMore(false);
-        setIsLoading(false);
-        setIsLoadingMore(false);
-        return;
+      if (rolesData && rolesData.length > 0) {
+        const userIds = rolesData.map(r => r.user_id);
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('user_id, brand_name, brand_logo_url, brand_description')
+          .in('user_id', userIds);
+        return (profilesData as Brand[]) || [];
       }
-    }
+      return [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
-    let query = supabase
-      .from('products')
-      .select('*')
-      .eq('is_active', true)
-      .eq('status', 'approved');
+  // Product grid — cursor pagination keyed by every active filter, so each
+  // filter combo is cached separately and revisits within staleTime are instant.
+  const productsQuery = useInfiniteQuery({
+    queryKey: ['market-products', selectedCategory, selectedBrand, searchQuery, profile?.tribe ?? ''],
+    queryFn: async ({ pageParam }: { pageParam: { created_at: string; id: string } | null }): Promise<{ items: Product[]; nextCursor: { created_at: string; id: string } | null }> => {
+      // If filtering by category, first get product IDs from join table
+      let categoryProductIds: string[] | null = null;
+      if (selectedCategory !== 'all') {
+        const { data: pcData } = await supabase
+          .from('product_categories')
+          .select('product_id')
+          .eq('category_id', selectedCategory);
+        categoryProductIds = pcData?.map(d => d.product_id) || [];
+        if (categoryProductIds.length === 0) {
+          return { items: [], nextCursor: null };
+        }
+      }
 
-    if (categoryProductIds) {
-      query = query.in('id', categoryProductIds);
-    }
-    if (selectedBrand) {
-      query = query.eq('user_id', selectedBrand);
-    }
-    if (searchQuery) {
-      query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
-    }
-    // Tribe filtering: show global + user's tribe products
-    if (profile?.tribe) {
-      query = query.or(`target_tribe.eq.global,target_tribe.eq.${profile.tribe},target_tribe.is.null`);
-    }
+      let query = supabase
+        .from('products')
+        .select('id, title, description, price, image_url, buy_link, user_id, discount_code, is_sold_out, is_special_offer, target_tribe, is_active, status, created_at')
+        .eq('is_active', true)
+        .eq('status', 'approved');
 
-    query = query
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(PAGE_SIZE);
+      if (categoryProductIds) {
+        query = query.in('id', categoryProductIds);
+      }
+      if (selectedBrand) {
+        query = query.eq('user_id', selectedBrand);
+      }
+      if (searchQuery) {
+        query = query.or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
+      }
+      // Tribe filtering: show global + user's tribe products
+      if (profile?.tribe) {
+        query = query.or(`target_tribe.eq.global,target_tribe.eq.${profile.tribe},target_tribe.is.null`);
+      }
 
-    const activeCursor = loadMore ? (explicitCursor ?? null) : null;
-    if (activeCursor) {
-      query = query.or(`created_at.lt.${activeCursor.created_at},and(created_at.eq.${activeCursor.created_at},id.lt.${activeCursor.id})`);
-    }
+      query = query
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(PAGE_SIZE);
 
-    const { data: productsData, error } = await query;
+      if (pageParam) {
+        query = query.or(`created_at.lt.${pageParam.created_at},and(created_at.eq.${pageParam.created_at},id.lt.${pageParam.id})`);
+      }
 
-    if (error) {
-      console.error('Error fetching products:', error);
-      setIsLoading(false);
-      setIsLoadingMore(false);
-      return;
-    }
+      const { data: productsData, error } = await query;
 
-    if (!productsData || productsData.length === 0) {
-      if (!loadMore) setProducts([]);
-      setHasMore(false);
-      setIsLoading(false);
-      setIsLoadingMore(false);
-      return;
-    }
+      if (error) {
+        console.error('Error fetching products:', error);
+        return { items: [], nextCursor: null };
+      }
 
-    setHasMore(productsData.length === PAGE_SIZE);
-    const lastItem = productsData[productsData.length - 1];
-    setCursor({ created_at: lastItem.created_at, id: lastItem.id });
+      if (!productsData || productsData.length === 0) {
+        return { items: [], nextCursor: null };
+      }
 
-    const withBrands = await attachBrandInfo(productsData);
+      const hasMore = productsData.length === PAGE_SIZE;
+      const lastItem = productsData[productsData.length - 1];
+      const nextCursor = hasMore ? { created_at: lastItem.created_at, id: lastItem.id } : null;
+      const items = await attachBrandInfo(productsData);
+      return { items, nextCursor };
+    },
+    initialPageParam: null as { created_at: string; id: string } | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 2 * 60 * 1000,
+  });
 
-    if (loadMore) {
-      setProducts(prev => [...prev, ...withBrands]);
-    } else {
-      setProducts(withBrands);
-    }
-    setIsLoading(false);
-    setIsLoadingMore(false);
-  }, [selectedCategory, selectedBrand, searchQuery, profile?.tribe]);
+  const products = useMemo(
+    () => productsQuery.data?.pages.flatMap(page => page.items) ?? [],
+    [productsQuery.data]
+  );
+  const brands = brandsQuery.data ?? [];
+  const isLoading = productsQuery.isLoading;
+  const hasMore = productsQuery.hasNextPage;
+  const isLoadingMore = productsQuery.isFetchingNextPage;
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     if (item === 'home') navigate('/feed');
@@ -219,21 +204,31 @@ const Market = () => {
   };
 
   const handleLoadMore = () => {
-    if (!isLoadingMore && hasMore) fetchProducts(true, cursor);
+    if (!isLoadingMore && hasMore) productsQuery.fetchNextPage();
   };
 
   // All filtering is now DB-side; products are already filtered
   const filteredProducts = products;
+
+  // 2-column grid virtualized as rows of two products (WindowVirtualList is
+  // single-column; each virtual row is one grid line).
+  const productRows = useMemo(() => {
+    const rows: Product[][] = [];
+    for (let i = 0; i < filteredProducts.length; i += 2) {
+      rows.push(filteredProducts.slice(i, i + 2));
+    }
+    return rows;
+  }, [filteredProducts]);
 
   const forYouProducts = products.filter(p =>
     p.target_tribe === profile?.tribe
   );
 
   return (
-    <PullToRefresh onRefresh={() => { setProducts([]); setCursor(null); setHasMore(true); fetchProducts(false); }}>
+    <PullToRefresh onRefresh={() => productsQuery.refetch()}>
     <div className="min-h-screen bg-background pb-24" onClick={handleContentTap}>
       <ImmersiveHeader title="Bwalo Market" subtitle="Exclusive student deals" isVisible={isVisible} />
-      <div style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
+      <div className="lg:hidden" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
 
       {/* Search */}
       <div className="px-4 py-4">
@@ -298,14 +293,15 @@ const Market = () => {
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ delay: index * 0.06, duration: 0.4, ease: EASE }}
                 onClick={() => { setSelectedProduct(product); setIsDetailOpen(true); }}
-                className="flex-shrink-0 w-36 rounded-xl border-2 border-primary/40 bg-card overflow-hidden hover:border-primary/60 transition-all cursor-pointer active:scale-[0.98]"
+                className="flex-shrink-0 w-36 rounded-2xl border border-primary/50 bg-card overflow-hidden shadow-[0_4px_14px_rgba(124,58,237,0.10)] hover:shadow-[0_8px_20px_rgba(124,58,237,0.16)] transition-all cursor-pointer active:scale-[0.98]"
               >
                 <div className="aspect-square bg-muted/30 relative">
                   {product.image_url ? (
-                    <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
+                    <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <ShoppingBag className="w-8 h-8 text-muted-foreground" />
@@ -335,16 +331,22 @@ const Market = () => {
       {/* Brands Row */}
       {brands.length > 0 && (
         <div className="px-4 mb-6">
-          <h2 className="text-sm font-medium text-muted-foreground mb-3">Featured Brands</h2>
+          <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+              <Store className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Featured Brands</span>
+            </div>
+          </div>
           <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
             {brands.map((brand, index) => (
               <motion.div
                 key={brand.user_id}
                 initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: index * 0.1 }}
-                className={`flex-shrink-0 p-3 rounded-xl border-2 transition-all ${
-                  selectedBrand === brand.user_id ? 'border-amber-500 bg-amber-500/10' : 'border-border/50 bg-card/50'
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ delay: index * 0.06, duration: 0.4, ease: EASE }}
+                className={`flex-shrink-0 p-3 rounded-2xl border transition-all ${
+                  selectedBrand === brand.user_id ? 'border-amber-500 bg-amber-500/10 shadow-[0_4px_12px_rgba(245,158,11,0.12)]' : 'border-border/70 bg-card/60 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-primary/40 hover:shadow-[0_6px_16px_rgba(0,0,0,0.06)]'
                 }`}
               >
                 <button
@@ -352,7 +354,7 @@ const Market = () => {
                   className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mb-2 mx-auto overflow-hidden hover:ring-2 hover:ring-primary/50 transition-all"
                 >
                   {brand.brand_logo_url ? (
-                    <img src={brand.brand_logo_url} alt={brand.brand_name || ''} className="w-full h-full object-cover" />
+                    <img src={brand.brand_logo_url} alt={brand.brand_name || ''} className="w-full h-full object-cover" loading="lazy" />
                   ) : (
                     <Store className="w-8 h-8 text-primary" />
                   )}
@@ -371,86 +373,102 @@ const Market = () => {
 
       {/* Products Grid */}
       <div className="px-4">
-        <h2 className="text-sm font-medium text-muted-foreground mb-3">
-          {selectedBrand ? 'Brand Products' : 'All Products'}
-        </h2>
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-primary/20 to-secondary/20">
+            <ShoppingBag className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-semibold text-primary">{selectedBrand ? 'Brand Products' : 'All Products'}</span>
+          </div>
+        </div>
 
         {isLoading ? (
           <MarketSkeleton count={4} />
         ) : filteredProducts.length === 0 ? (
-          <div className="text-center py-12">
-            <ShoppingBag className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <div className="flex flex-col items-center py-14 px-6 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/15 to-secondary/15 flex items-center justify-center mb-4 ring-1 ring-primary/10">
+              <ShoppingBag className="w-7 h-7 text-primary/70" />
+            </div>
             <p className="text-foreground font-medium">No products yet</p>
-            <p className="text-muted-foreground text-sm">Partner shops will add products soon!</p>
+            <p className="text-muted-foreground text-sm mt-1">Partner shops will add products soon!</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {(filteredProducts ?? []).map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-                onClick={() => { setSelectedProduct(product); setIsDetailOpen(true); }}
-                className="rounded-xl border-2 border-primary/30 bg-card/50 overflow-hidden hover:border-primary/60 transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <div className="aspect-square bg-muted/30 flex items-center justify-center relative">
-                  {product.image_url ? (
-                    <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <ShoppingBag className="w-12 h-12 text-muted-foreground" />
-                  )}
-                  <div className="absolute top-2 right-2 flex flex-col gap-1">
-                    {product.is_special_offer && (
-                      <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-medium">
-                        <Star className="w-2.5 h-2.5" />
-                        Exclusive
+          <WindowVirtualList
+            items={productRows}
+            estimateSize={290}
+            overscan={2}
+            itemGap={12}
+            getKey={(row) => row[0].id}
+            onEndReached={handleLoadMore}
+            renderItem={(row, rowIndex) => (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                {row.map((product, i) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ delay: (rowIndex * 2 + i) * 0.04, duration: 0.4, ease: EASE }}
+                    onClick={() => { setSelectedProduct(product); setIsDetailOpen(true); }}
+                    className="rounded-2xl border border-border/70 bg-card/60 overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-all cursor-pointer active:scale-[0.98] hover:border-primary/40 hover:shadow-[0_10px_28px_rgba(0,0,0,0.08)]"
+                  >
+                    <div className="aspect-square bg-muted/30 flex items-center justify-center relative">
+                      {product.image_url ? (
+                        <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
+                      ) : (
+                        <ShoppingBag className="w-12 h-12 text-muted-foreground" />
+                      )}
+                      <div className="absolute top-2 right-2 flex flex-col gap-1">
+                        {product.is_special_offer && (
+                          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-medium">
+                            <Star className="w-2.5 h-2.5" />
+                            Exclusive
+                          </div>
+                        )}
+                        {product.is_sold_out ? (
+                          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-destructive/90 text-white text-[10px] font-medium">
+                            <Ban className="w-2.5 h-2.5" />
+                            Sold Out
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/90 text-white text-xs font-medium">
+                            <BadgeCheck className="w-3 h-3" />
+                            Partner
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {product.is_sold_out ? (
-                      <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-destructive/90 text-white text-[10px] font-medium">
-                        <Ban className="w-2.5 h-2.5" />
-                        Sold Out
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-500/90 text-white text-xs font-medium">
-                        <BadgeCheck className="w-3 h-3" />
-                        Partner
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="p-3">
-                  <p className="text-xs text-primary mb-1 flex items-center gap-1">{product.brand_name}</p>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-foreground truncate flex-1">{product.title}</h3>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); shareProduct({ id: product.id, title: product.title, description: product.description }); }}
-                      className="shrink-0 w-7 h-7 -mt-1 -mr-1 rounded-full hover:bg-muted/50 flex items-center justify-center"
-                      aria-label="Share product"
-                    >
-                      <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
-                    </button>
-                  </div>
-                  <p className="text-lg font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mt-1">
-                    MK {product.price.toLocaleString()}
-                  </p>
-                  {profile?.user_id && (
-                    <div className="flex gap-2 mt-2">
-                      <button className="flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-primary/20 to-secondary/20 text-primary text-center text-sm font-medium hover:from-primary/30 hover:to-secondary/30 transition-colors">
-                        View Details
-                      </button>
                     </div>
-                  )}
-                  {!profile?.user_id && (
-                    <button className="block w-full mt-2 py-2 px-3 rounded-lg bg-gradient-to-r from-primary/20 to-secondary/20 text-primary text-center text-sm font-medium hover:from-primary/30 hover:to-secondary/30 transition-colors">
-                      View Details
-                    </button>
-                  )}
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                    <div className="p-3">
+                      <p className="text-xs text-primary mb-1 flex items-center gap-1">{product.brand_name}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm font-medium text-foreground truncate flex-1">{product.title}</h3>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); shareProduct({ id: product.id, title: product.title, description: product.description }); }}
+                          className="shrink-0 w-7 h-7 -mt-1 -mr-1 rounded-full hover:bg-muted/50 flex items-center justify-center"
+                          aria-label="Share product"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-muted-foreground" />
+                        </button>
+                      </div>
+                      <p className="text-lg font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mt-1">
+                        MK {product.price.toLocaleString()}
+                      </p>
+                      {profile?.user_id && (
+                        <div className="flex gap-2 mt-2">
+                          <button className="flex-1 py-2 px-3 rounded-lg bg-gradient-to-r from-primary/20 to-secondary/20 text-primary text-center text-sm font-medium hover:from-primary/30 hover:to-secondary/30 transition-colors">
+                            View Details
+                          </button>
+                        </div>
+                      )}
+                      {!profile?.user_id && (
+                        <button className="block w-full mt-2 py-2 px-3 rounded-lg bg-gradient-to-r from-primary/20 to-secondary/20 text-primary text-center text-sm font-medium hover:from-primary/30 hover:to-secondary/30 transition-colors">
+                          View Details
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          />
         )}
 
         {/* Load More */}
@@ -465,8 +483,10 @@ const Market = () => {
         )}
 
         {!hasMore && products.length > 0 && (
-          <div className="text-center py-6">
-            <p className="text-muted-foreground text-sm">You've seen all products 🛍️</p>
+          <div className="flex items-center justify-center gap-3 py-6">
+            <div className="h-px w-8 bg-gradient-to-r from-transparent to-border" />
+            <p className="text-muted-foreground text-xs uppercase tracking-wider">You're all caught up</p>
+            <div className="h-px w-8 bg-gradient-to-l from-transparent to-border" />
           </div>
         )}
       </div>

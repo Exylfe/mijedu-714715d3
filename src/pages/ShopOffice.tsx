@@ -166,7 +166,7 @@ const ShopOffice = () => {
               <h2 className="text-sm font-semibold text-foreground mb-3">Recent Products</h2>
               {products.slice(0, 3).map(p => (
                 <div key={p.id} className="flex items-center gap-3 p-3 rounded-xl border border-border/50 mb-2">
-                  {p.image_url ? <img src={p.image_url} alt="" className="w-10 h-10 rounded-lg object-cover" /> : <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground" /></div>}
+                  {p.image_url ? <img src={p.image_url} alt={p.title} className="w-10 h-10 rounded-lg object-cover" loading="lazy" /> : <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center"><Package className="w-4 h-4 text-muted-foreground" /></div>}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{p.title}</p>
                     <p className="text-xs text-primary font-semibold">MWK {p.price.toLocaleString()}</p>
@@ -220,7 +220,7 @@ const ShopOffice = () => {
                 >
                   <div className="flex items-start gap-3">
                     {product.image_url ? (
-                      <img src={product.image_url} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" />
+                      <img src={product.image_url} alt={product.title} className="w-14 h-14 rounded-xl object-cover shrink-0" loading="lazy" />
                     ) : (
                       <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center shrink-0">
                         <Package className="w-6 h-6 text-muted-foreground" />

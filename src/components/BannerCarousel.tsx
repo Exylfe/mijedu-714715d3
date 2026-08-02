@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface Banner {
   id: string;
@@ -34,7 +35,7 @@ const BannerCarousel = () => {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel(`banners-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('banners-changes'))
       .on(
         'postgres_changes',
         {
@@ -49,13 +50,14 @@ const BannerCarousel = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, []);
 
-  // Auto-play every 5 seconds
+  // Auto-play every 5 seconds (disabled for users who prefer reduced motion)
   useEffect(() => {
     if (banners.length <= 1) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % banners.length);
@@ -85,7 +87,7 @@ const BannerCarousel = () => {
 
   return (
     <div className="mx-4 mt-4">
-      <div className="relative rounded-xl overflow-hidden shadow-lg shadow-primary/20">
+      <div className="relative rounded-2xl overflow-hidden shadow-lg shadow-primary/20">
         {/* Banner slides */}
         <div className="relative h-32 sm:h-40">
           <AnimatePresence mode="wait">
@@ -103,6 +105,7 @@ const BannerCarousel = () => {
                 src={banners[currentIndex]?.image_url}
                 alt="Advertisement"
                 className="w-full h-full object-cover"
+                loading="lazy"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none';
                 }}

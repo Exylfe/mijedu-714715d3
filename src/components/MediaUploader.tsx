@@ -255,6 +255,7 @@ const MediaUploader = ({ onMediaUploaded, onMediaRemoved, mediaUrl, mediaType }:
               src={mediaUrl} 
               alt="Preview" 
               className="w-full max-h-48 object-cover"
+            loading="lazy"
             />
           )}
 

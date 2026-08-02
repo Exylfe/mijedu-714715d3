@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import BottomNav from '@/components/BottomNav';
 import { notify } from '@/lib/notifications';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface RoomWithDetails {
   id: string;
@@ -39,7 +40,7 @@ const Rooms = () => {
     fetchRooms(false);
 
     const channel = supabase
-      .channel(`rooms-list-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('rooms-list'))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rooms' }, (payload) => {
         const r: any = payload.new;
         // Don't notify the creator about their own room
@@ -60,7 +61,7 @@ const Rooms = () => {
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => { safeRemoveChannel(channel); };
   }, [profile?.tribe, showExpired, user?.id, isSuperAdmin]);
 
   const enrichRooms = async (roomsData: any[]): Promise<RoomWithDetails[]> => {
@@ -209,7 +210,7 @@ const Rooms = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 max-w-2xl mx-auto w-full">
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-neon-purple/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-neon-pink/10 rounded-full blur-[100px]" />
@@ -218,7 +219,7 @@ const Rooms = () => {
       <header className="sticky top-0 z-30 glass border-b border-border/50">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate('/feed')} className="p-2 -ml-2">
+            <button onClick={() => navigate('/feed')} aria-label="Back to feed" className="p-2 -ml-2">
               <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </button>
             <MessageSquare className="w-6 h-6 text-neon-purple" />
@@ -243,7 +244,7 @@ const Rooms = () => {
       <div className="px-4 py-6 space-y-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="w-8 h-8 border-2 border-neon-purple border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : rooms.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-12">
@@ -269,15 +270,25 @@ const Rooms = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                   onClick={() => !isExpired && navigate(`/room/${room.id}`)}
-                  className={`relative p-4 rounded-xl border backdrop-blur-sm transition-all group ${
+                  onKeyDown={(e) => {
+                    if (isExpired) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/room/${room.id}`);
+                    }
+                  }}
+                  role={isExpired ? undefined : 'link'}
+                  tabIndex={isExpired ? -1 : 0}
+                  aria-disabled={isExpired || undefined}
+                  className={`relative p-4 rounded-2xl border backdrop-blur-sm transition-all group ${
                     isExpired
                       ? 'border-border/30 bg-muted/30 opacity-60 cursor-default'
-                      : 'border-border/50 bg-card/50 hover:border-neon-purple/50 cursor-pointer'
+                      : 'border-border/50 bg-card/50 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-primary/50 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] cursor-pointer'
                   }`}
                 >
                   {/* Expired overlay */}
                   {isExpired && (
-                    <div className="absolute inset-0 rounded-xl flex items-center justify-center bg-background/40 z-10">
+                    <div className="absolute inset-0 rounded-2xl flex items-center justify-center bg-background/40 z-10">
                       <span className="text-sm font-medium text-muted-foreground bg-muted px-3 py-1 rounded-full">
                         Room expired
                       </span>
@@ -303,7 +314,7 @@ const Rooms = () => {
                         <span>{room.post_tribe || room.tribe}</span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1 text-xs text-neon-purple bg-neon-purple/10 px-2 py-1 rounded-full">
+                      <div className="flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-1 rounded-full">
                         <Globe className="w-3 h-3" />
                         <span>Public</span>
                       </div>
@@ -314,15 +325,15 @@ const Rooms = () => {
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
                       isExpired
                         ? 'bg-muted/50'
-                        : 'bg-gradient-to-br from-neon-purple/30 to-neon-pink/30'
+                        : 'bg-gradient-to-br from-primary/30 to-secondary/30'
                     }`}>
-                      <MessageSquare className={`w-6 h-6 ${isExpired ? 'text-muted-foreground' : 'text-neon-purple'}`} />
+                      <MessageSquare className={`w-6 h-6 ${isExpired ? 'text-muted-foreground' : 'text-primary'}`} />
                     </div>
                     <div className="flex-1 min-w-0 pr-24">
                       <h3 className={`font-semibold transition-colors truncate ${
                         isExpired
                           ? 'text-muted-foreground line-through'
-                          : 'text-foreground group-hover:text-neon-purple'
+                          : 'text-foreground group-hover:text-primary'
                       }`}>
                         {room.title}
                       </h3>
@@ -344,7 +355,7 @@ const Rooms = () => {
                   </div>
 
                   {!isExpired && (
-                    <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-neon-purple/5 to-neon-pink/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                    <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary/5 to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
                   )}
                 </motion.div>
               );
@@ -363,8 +374,10 @@ const Rooms = () => {
         )}
 
         {!hasMore && rooms.length > 0 && (
-          <div className="text-center py-6">
-            <p className="text-muted-foreground text-sm">You've seen all rooms 🍵</p>
+          <div className="flex items-center justify-center gap-3 py-6">
+            <div className="h-px w-8 bg-gradient-to-r from-transparent to-border" />
+            <p className="text-muted-foreground text-xs uppercase tracking-wider">You've seen all rooms</p>
+            <div className="h-px w-8 bg-gradient-to-l from-transparent to-border" />
           </div>
         )}
       </div>

@@ -4,6 +4,7 @@ import { Plus, Play } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 import StoryCreatorModal from './StoryCreatorModal';
 import StoryViewer from './StoryViewer';
 
@@ -37,7 +38,7 @@ const StoryTray = () => {
   const fetchStories = async () => {
     const { data: storiesData, error } = await supabase
       .from('stories')
-      .select('*')
+      .select('id, user_id, media_type, media_url, text_overlay, link_url, created_at, expires_at, tribe')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
 
@@ -80,7 +81,7 @@ const StoryTray = () => {
 
     // Subscribe to realtime updates
     const channel = supabase
-      .channel(`stories-feed-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('stories-feed'))
       .on(
         'postgres_changes',
         {
@@ -95,7 +96,7 @@ const StoryTray = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, []);
 
@@ -171,6 +172,7 @@ const StoryTray = () => {
                       src={story.media_url}
                       alt="Story"
                       className="w-full h-full rounded-full object-cover"
+                    loading="lazy"
                     />
                   )}
                 </div>

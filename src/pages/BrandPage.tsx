@@ -56,7 +56,7 @@ const BrandPage = () => {
   const fetchBrand = async () => {
     const { data } = await supabase
       .from('brands')
-      .select('*')
+      .select('id, brand_name, logo_url, user_id, is_verified')
       .eq('id', id)
       .single();
     
@@ -67,7 +67,7 @@ const BrandPage = () => {
   const fetchProducts = async () => {
     const { data } = await supabase
       .from('products')
-      .select('*')
+      .select('id, title, description, price, image_url, buy_link')
       .eq('is_active', true)
       .order('created_at', { ascending: false });
 
@@ -83,7 +83,7 @@ const BrandPage = () => {
     
     const { data } = await supabase
       .from('promoted_posts')
-      .select('*')
+      .select('id, content, target_link, created_at')
       .eq('user_id', brand.user_id)
       .eq('is_active', true)
       .order('created_at', { ascending: false });
@@ -130,7 +130,7 @@ const BrandPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-background pb-24 max-w-2xl mx-auto w-full">
       {/* Background with brand accent */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-secondary/10 rounded-full blur-[120px]" />
@@ -244,6 +244,7 @@ const BrandPage = () => {
                           src={product.image_url}
                           alt={product.title}
                           className="w-full h-full object-cover"
+                        loading="lazy"
                         />
                       </div>
                     )}

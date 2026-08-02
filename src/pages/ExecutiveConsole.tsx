@@ -64,7 +64,7 @@ const ExecutiveConsole = () => {
     // Fetch pending products
     const { data: productsData } = await supabase
       .from('products')
-      .select('*')
+      .select('id, title, description, price, image_url, buy_link, user_id, status, created_at')
       .eq('status', 'pending_approval')
       .order('created_at', { ascending: false });
 
@@ -86,7 +86,7 @@ const ExecutiveConsole = () => {
     // Fetch pending banners
     const { data: bannersData } = await supabase
       .from('banners')
-      .select('*')
+      .select('id, image_url, link_url, brand_user_id, status, created_at')
       .eq('status', 'pending_approval')
       .order('created_at', { ascending: false });
 
@@ -268,7 +268,7 @@ const ExecutiveConsole = () => {
                           {/* Product Image */}
                           <div className="w-24 h-24 rounded-xl bg-slate-800 flex-shrink-0 overflow-hidden">
                             {product.image_url ? (
-                              <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" />
+                              <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center">
                                 <Package className="w-8 h-8 text-slate-600" />
@@ -368,6 +368,7 @@ const ExecutiveConsole = () => {
                             src={banner.image_url} 
                             alt="Banner preview" 
                             className="w-full h-full object-cover"
+                            loading="lazy"
                             onError={(e) => {
                               (e.target as HTMLImageElement).src = '/placeholder.svg';
                             }}

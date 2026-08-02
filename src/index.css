@@ -6,6 +6,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* Clean white background with dark text */
     --background: 0 0% 100%;
     --foreground: 220 15% 15%;
@@ -78,13 +79,14 @@
 
 
   .dark {
-    --background: 230 20% 8%;
+    color-scheme: dark;
+    --background: 230 22% 5%;
     --foreground: 220 15% 96%;
 
-    --card: 230 18% 12%;
+    --card: 230 20% 8%;
     --card-foreground: 220 15% 96%;
 
-    --popover: 230 18% 12%;
+    --popover: 230 20% 8%;
     --popover-foreground: 220 15% 96%;
 
     --primary: 270 91% 70%;
@@ -93,31 +95,31 @@
     --secondary: 330 90% 70%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 230 15% 18%;
+    --muted: 230 15% 13%;
     --muted-foreground: 220 10% 70%;
 
-    --accent: 270 50% 22%;
+    --accent: 270 50% 18%;
     --accent-foreground: 270 91% 88%;
 
     --destructive: 0 70% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 230 15% 22%;
-    --input: 230 15% 20%;
+    --border: 230 15% 16%;
+    --input: 230 15% 15%;
     --ring: 270 91% 70%;
 
     --gradient-primary: linear-gradient(135deg, hsl(270, 91%, 70%), hsl(330, 90%, 70%));
     --gradient-glow: linear-gradient(135deg, hsl(270, 91%, 70%, 0.25), hsl(330, 90%, 70%, 0.25));
-    --gradient-card: linear-gradient(145deg, hsl(230, 18%, 12%), hsl(230, 18%, 14%));
+    --gradient-card: linear-gradient(145deg, hsl(230, 20%, 8%), hsl(230, 20%, 10%));
     --gradient-border: linear-gradient(135deg, hsl(270, 91%, 70%), hsl(330, 90%, 70%), hsl(270, 91%, 70%));
 
-    --sidebar-background: 230 20% 10%;
+    --sidebar-background: 230 22% 6%;
     --sidebar-foreground: 220 15% 96%;
     --sidebar-primary: 270 91% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 270 50% 22%;
+    --sidebar-accent: 270 50% 18%;
     --sidebar-accent-foreground: 270 91% 88%;
-    --sidebar-border: 230 15% 22%;
+    --sidebar-border: 230 15% 16%;
     --sidebar-ring: 270 91% 70%;
   }
 }
@@ -155,11 +157,52 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Premium selection color */
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+  }
+
+  /* Visible, on-brand keyboard focus for links and interactive elements
+     (shadcn components keep their own ring utilities). */
+  a:focus-visible,
+  button:focus-visible,
+  [tabindex]:focus-visible,
+  [role="button"]:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid hsl(var(--ring) / 0.6);
+    outline-offset: 2px;
+  }
+
   body {
     touch-action: manipulation;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* Custom scrollbar — slim, themed, subtle on desktop; mobile keeps native. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--muted-foreground) / 0.45);
+  background-clip: padding-box;
 }
 
 @layer utilities {
@@ -223,6 +266,30 @@
     box-shadow: var(--glow-combined);
   }
 
+  /* Ambient glow orb — soft brand-tinted light blob for decorative
+     backgrounds. Pair with a Tailwind size utility (w-* / h-*), a tint
+     (bg-primary/10), and positioning; blurred + non-interactive by default. */
+  .glow-orb {
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(80px);
+  }
+
+  /* Radial mesh-glow backgrounds — layered brand washes for full-bleed
+     sections and page shells. Built on the token HSL vars so they adapt
+     to light/dark automatically. */
+  .radial-glow-primary {
+    background:
+      radial-gradient(ellipse 75% 55% at 12% -5%, hsl(var(--primary) / 0.14), transparent 62%),
+      radial-gradient(ellipse 55% 45% at 92% 8%, hsl(var(--secondary) / 0.10), transparent 60%);
+  }
+
+  .radial-glow-secondary {
+    background:
+      radial-gradient(ellipse 75% 55% at 88% -5%, hsl(var(--secondary) / 0.12), transparent 62%),
+      radial-gradient(ellipse 55% 45% at 8% 12%, hsl(var(--primary) / 0.10), transparent 60%);
+  }
+
   .animate-glow {
     animation: glow-pulse 3s ease-in-out infinite;
   }
@@ -250,6 +317,20 @@
   }
 }
 
+/* Soft opacity pulse for decorative orbs (opacity-only = GPU-safe) */
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3.5s ease-in-out infinite;
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% center;
@@ -270,6 +351,21 @@
   animation: shimmer 3s linear infinite;
 }
 
+/* Self-contained shimmer for loading skeletons: muted base + faint
+   brand-colored sweep. Distinct from .animate-shimmer (transparent
+   overlay sweep used for hover effects). */
+.skeleton-shimmer {
+  background-color: hsl(var(--muted));
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsl(270, 91%, 65%, 0.1) 50%,
+    transparent 100%
+  );
+  background-size: 200% auto;
+  animation: shimmer 3s linear infinite;
+}
+
 /* Card shadow for lifted look */
 .card-shadow {
   box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
@@ -278,6 +374,19 @@
 
 .safe-top {
   padding-top: max(env(safe-area-inset-top, 0px), 0px);
+}
+
+/* Respect users who prefer reduced motion: collapse animations and
+   transitions to a single instant frame. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Multi-line wrap utility for menu / card labels so long institutional names

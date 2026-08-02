@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 const QueueDashboard = () => {
   const navigate = useNavigate();
@@ -47,14 +48,14 @@ const QueueDashboard = () => {
   useEffect(() => {
     if (!user?.id) return;
     const ch = supabase
-      .channel(`queue-${user.id}-${Date.now()}`)
+      .channel(uniqueChannelName(`queue-${user.id}`))
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `user_id=eq.${user.id}` },
         () => { refreshProfile(); }
       )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { safeRemoveChannel(ch); };
   }, [user?.id, refreshProfile]);
 
   const message = useMemo(() => {

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 interface FeaturedAd {
   enabled: boolean;
@@ -18,7 +19,7 @@ const FeaturedAdBanner = () => {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel(`featured-ad-changes-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('featured-ad-changes'))
       .on(
         'postgres_changes',
         {
@@ -34,7 +35,7 @@ const FeaturedAdBanner = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      safeRemoveChannel(channel);
     };
   }, []);
 
@@ -77,6 +78,7 @@ const FeaturedAdBanner = () => {
           src={ad.image_url}
           alt="Featured Advertisement"
           className="w-full h-24 object-cover"
+          loading="lazy"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
           }}

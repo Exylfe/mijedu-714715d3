@@ -105,7 +105,7 @@ const TribeAdminHub = () => {
     if (!targetTribe) return;
     const { data } = await supabase
       .from('tribes')
-      .select('*')
+      .select('id, name, type, logo_url')
       .eq('name', targetTribe)
       .single();
     if (data) setTribe(data);
@@ -115,7 +115,7 @@ const TribeAdminHub = () => {
     if (!targetTribe) return;
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, user_id, nickname, tribe, tribe_type, is_verified, created_at')
       .eq('tribe', targetTribe)
       .order('created_at', { ascending: false });
     if (data) setMembers(data as TribeMember[]);
@@ -184,10 +184,11 @@ const TribeAdminHub = () => {
 
   const handleVerifyStudent = async (memberId: string, userId: string) => {
     setProcessingId(userId);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: true })
-      .eq('user_id', userId);
+    const { error } = await supabase.rpc('admin_set_verification' as any, {
+      profile_id: memberId,
+      verified: true,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
     
     if (error) {
       toast({ title: 'Error', description: 'Failed to verify student', variant: 'destructive' });
@@ -201,10 +202,13 @@ const TribeAdminHub = () => {
 
   const handleFlagStudent = async (userId: string) => {
     setProcessingId(userId);
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_verified: false })
-      .eq('user_id', userId);
+    const { data: flagged } = await supabase.from('profiles').select('id').eq('user_id', userId).maybeSingle();
+    const profileId = flagged?.id;
+    const { error } = await supabase.rpc('admin_set_verification' as any, {
+      profile_id: profileId,
+      verified: false,
+      admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+    });
     
     if (error) {
       toast({ title: 'Error', description: 'Failed to flag student', variant: 'destructive' });
@@ -305,7 +309,7 @@ const TribeAdminHub = () => {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             {tribe?.logo_url ? (
-              <img src={tribe.logo_url} alt={tribe.name} className="w-10 h-10 rounded-full object-cover" />
+              <img src={tribe.logo_url} alt={tribe.name} className="w-10 h-10 rounded-full object-cover" loading="lazy" />
             ) : (
               <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
                 <GraduationCap className="w-5 h-5 text-purple-500" />

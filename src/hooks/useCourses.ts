@@ -35,7 +35,7 @@ export function useCourses() {
     try {
       const { data, error } = await supabase
         .from('course_documents')
-        .select('*')
+        .select('id, title, file_url, course_name, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 

@@ -156,6 +156,7 @@ const StoryViewer = ({ story, onClose, onNext, onPrev, hasNext, hasPrev }: Story
               src={story.media_url}
               alt="Story"
               className="w-full h-full object-contain"
+              loading="lazy"
             />
           )}
 

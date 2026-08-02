@@ -1,15 +1,11 @@
 // Nickname-based login: resolves a nickname to its auth email server-side,
 // then signs the user in with email+password and returns the session tokens.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import { corsHeaders } from "../_shared/cors.ts";
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const headers = corsHeaders(req);
+  if (req.method === "OPTIONS") return new Response("ok", { headers });
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -18,7 +14,7 @@ Deno.serve(async (req) => {
     if (!nickname || !password) {
       return new Response(JSON.stringify({ error: "Nickname and password required" }), {
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...headers, "Content-Type": "application/json" },
       });
     }
 
@@ -33,14 +29,14 @@ Deno.serve(async (req) => {
       console.error("nickname_to_email rpc error", rpcErr);
       return new Response(JSON.stringify({ error: "Lookup failed" }), {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...headers, "Content-Type": "application/json" },
       });
     }
     const email = emailData as string | null;
     if (!email) {
       return new Response(JSON.stringify({ error: "Invalid nickname or password" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...headers, "Content-Type": "application/json" },
       });
     }
 
@@ -50,7 +46,7 @@ Deno.serve(async (req) => {
     if (error || !data?.session) {
       return new Response(JSON.stringify({ error: "Invalid nickname or password" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...headers, "Content-Type": "application/json" },
       });
     }
 
@@ -60,13 +56,13 @@ Deno.serve(async (req) => {
         refresh_token: data.session.refresh_token,
         user: data.user,
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: 200, headers: { ...headers, "Content-Type": "application/json" } },
     );
   } catch (e) {
     console.error("nickname-login error", e);
     return new Response(JSON.stringify({ error: "Server error" }), {
       status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...headers, "Content-Type": "application/json" },
     });
   }
 });

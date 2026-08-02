@@ -14,7 +14,7 @@ const TribeLeaderboard = () => {
     return (
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="h-16 bg-muted rounded-xl animate-pulse" />
+          <div key={i} className="h-16 bg-muted rounded-2xl skeleton-shimmer" />
         ))}
       </div>
     );
@@ -34,13 +34,13 @@ const TribeLeaderboard = () => {
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.03 }}
-            className={`relative overflow-hidden rounded-xl border p-4 ${
-              isUserTribe ? 'bg-primary/5 border-primary/20' : 'bg-card border-border'
+            className={`relative overflow-hidden rounded-2xl border p-4 transition-[border-color,box-shadow] ${
+              isUserTribe ? 'bg-primary/5 border-primary/20' : 'bg-card border-border hover:border-primary/20 hover:shadow-md hover:shadow-primary/5'
             }`}
           >
             {/* Progress bar background */}
             <div
-              className="absolute inset-y-0 left-0 bg-primary/5 transition-all duration-500"
+              className="absolute inset-y-0 left-0 bg-gradient-to-r from-primary/10 to-primary/5 transition-[width] duration-500"
               style={{ width: `${barWidth}%` }}
             />
 
@@ -79,7 +79,12 @@ const TribeLeaderboard = () => {
       })}
 
       {entries.length === 0 && (
-        <p className="text-center text-muted-foreground py-8">No tribe data yet</p>
+        <div className="flex flex-col items-center justify-center py-10 gap-2">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border flex items-center justify-center">
+            <Users className="w-5 h-5 text-primary" />
+          </div>
+          <p className="text-sm text-muted-foreground">No tribe data yet</p>
+        </div>
       )}
     </div>
   );

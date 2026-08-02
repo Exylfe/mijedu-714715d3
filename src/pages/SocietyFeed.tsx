@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Users, Plus, Building2, Store, HelpCircle, BookOpen, MessageSquare } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +12,7 @@ import StoryTray from '@/components/StoryTray';
 import ImmersiveHeader from '@/components/ImmersiveHeader';
 import FeedbackPopup from '@/components/FeedbackPopup';
 import PullToRefresh from '@/components/PullToRefresh';
+import WindowVirtualList from '@/components/WindowVirtualList';
 
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,9 +20,11 @@ import { toast } from 'sonner';
 
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { supabase } from '@/integrations/supabase/client';
+import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { notify, trendingWatermark } from '@/lib/notifications';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 const TRENDING_THRESHOLD = 10;
 
@@ -54,6 +57,11 @@ interface PromotedPost {
   brand_user_id: string | null;
 }
 
+interface FeedPage {
+  items: PostWithProfile[];
+  nextCursor: { created_at: string; id: string } | null;
+}
+
 const PAGE_SIZE = 15;
 const FOLLOWING_MIN = 10;
 
@@ -70,19 +78,11 @@ const SocietyFeed = () => {
   const navigate = useNavigate();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('home');
-  const [posts, setPosts] = useState<PostWithProfile[]>([]);
-  const [promotedPosts, setPromotedPosts] = useState<PromotedPost[]>([]);
-  const [userReactions, setUserReactions] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
   const [activeTab, setActiveTab] = useState<FeedTab>('following');
-  const [hasFollowing, setHasFollowing] = useState(false);
   const [defaultContent, setDefaultContent] = useState<string | undefined>(undefined);
   const [showFeedback, setShowFeedback] = useState(false);
+  const queryClient = useQueryClient();
 
   const canPost = isSuperAdmin || isAdmin || (profile?.is_verified && profile?.tribe_id);
 
@@ -107,12 +107,10 @@ const SocietyFeed = () => {
   };
 
   // Following tab: posts from followed users, backfill with hot posts
-  const fetchFollowingFeed = useCallback(async (loadMore = false) => {
+  const fetchFollowingPage = async (pageParam: { created_at: string; id: string } | null): Promise<FeedPage> => {
     if (!user) {
-      return fetchTribePosts(loadMore);
+      return fetchTribePage(pageParam);
     }
-
-    const activeCursor = loadMore ? cursor : null;
 
     let query = supabase
       .from('following_feed')
@@ -122,19 +120,19 @@ const SocietyFeed = () => {
       .order('created_at', { ascending: false })
       .limit(PAGE_SIZE);
 
-    if (activeCursor) {
-      query = query.lt('created_at', activeCursor.created_at);
+    if (pageParam) {
+      query = query.lt('created_at', pageParam.created_at);
     }
 
     const { data, error } = await query;
     if (error) {
       console.error('Following feed error:', error);
-      return fetchTribePosts(loadMore);
+      return fetchTribePage(pageParam);
     }
 
     const validData = (data || []).filter(p => p.id && p.user_id && p.content);
 
-    if (!loadMore && validData.length < FOLLOWING_MIN) {
+    if (!pageParam && validData.length < FOLLOWING_MIN) {
       const backfillNeeded = FOLLOWING_MIN - validData.length;
       const existingIds = new Set(validData.map(p => p.id));
       const { data: hotData } = await supabase
@@ -157,38 +155,22 @@ const SocietyFeed = () => {
         }));
 
       const combined = [...validData, ...backfill];
-      const postsWithProfiles = await attachProfiles(combined);
-      setPosts(postsWithProfiles);
-      setHasFollowing(validData.length > 0);
-      setHasMore(validData.length === PAGE_SIZE);
-      if (validData.length > 0) {
-        const last = validData[validData.length - 1];
-        setCursor({ created_at: last.created_at, id: last.id! });
-      }
-    } else {
-      setHasMore(validData.length === PAGE_SIZE);
-      if (validData.length > 0) {
-        const last = validData[validData.length - 1];
-        setCursor({ created_at: last.created_at, id: last.id! });
-      }
-      const postsWithProfiles = await attachProfiles(validData);
-      if (loadMore) {
-        setPosts(prev => [...prev, ...postsWithProfiles]);
-      } else {
-        setPosts(postsWithProfiles);
-      }
-      setHasFollowing(true);
+      const items = await attachProfiles(combined);
+      const nextCursor = validData.length === PAGE_SIZE
+        ? { created_at: validData[validData.length - 1].created_at, id: validData[validData.length - 1].id! }
+        : null;
+      return { items, nextCursor };
     }
 
-    setIsLoading(false);
-    setIsRefreshing(false);
-    setIsLoadingMore(false);
-  }, [user, cursor]);
+    const items = await attachProfiles(validData);
+    const nextCursor = validData.length === PAGE_SIZE
+      ? { created_at: validData[validData.length - 1].created_at, id: validData[validData.length - 1].id! }
+      : null;
+    return { items, nextCursor };
+  };
 
   // Tribe tab: posts from user's tribe + all public posts
-  const fetchTribePosts = useCallback(async (loadMore = false) => {
-    const activeCursor = loadMore ? cursor : null;
-
+  const fetchTribePage = async (pageParam: { created_at: string; id: string } | null): Promise<FeedPage> => {
     let query = supabase
       .from('posts')
       .select('id, content, fire_count, report_count, is_hidden, created_at, user_id, visibility, target_tribe, media_url, media_type, tribe_id')
@@ -204,47 +186,29 @@ const SocietyFeed = () => {
       query = query.eq('visibility', 'public');
     }
 
-    if (activeCursor) {
-      query = query.or(`created_at.lt.${activeCursor.created_at},and(created_at.eq.${activeCursor.created_at},id.lt.${activeCursor.id})`);
+    if (pageParam) {
+      query = query.or(`created_at.lt.${pageParam.created_at},and(created_at.eq.${pageParam.created_at},id.lt.${pageParam.id})`);
     }
 
     const { data: postsData, error } = await query;
     if (error) {
       console.error('Error fetching tribe posts:', error);
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-      return;
+      return { items: [], nextCursor: null };
     }
 
     if (!postsData || postsData.length === 0) {
-      if (!loadMore) setPosts([]);
-      setHasMore(false);
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-      return;
+      return { items: [], nextCursor: null };
     }
 
-    setHasMore(postsData.length === PAGE_SIZE);
+    const hasMore = postsData.length === PAGE_SIZE;
     const lastItem = postsData[postsData.length - 1];
-    setCursor({ created_at: lastItem.created_at, id: lastItem.id });
-
-    const postsWithProfiles = await attachProfiles(postsData);
-    if (loadMore) {
-      setPosts(prev => [...prev, ...postsWithProfiles]);
-    } else {
-      setPosts(postsWithProfiles);
-    }
-    setIsLoading(false);
-    setIsRefreshing(false);
-    setIsLoadingMore(false);
-  }, [cursor, profile?.tribe_id]);
+    const nextCursor = hasMore ? { created_at: lastItem.created_at, id: lastItem.id } : null;
+    const items = await attachProfiles(postsData);
+    return { items, nextCursor };
+  };
 
   // Brand tab: posts from users with vip_brand role or brand shops
-  const fetchBrandPosts = useCallback(async (loadMore = false) => {
-    const activeCursor = loadMore ? cursor : null;
-
+  const fetchBrandPage = async (pageParam: { created_at: string; id: string } | null): Promise<FeedPage> => {
     // Get brand user IDs from user_roles and brands tables
     const [rolesResult, brandsResult] = await Promise.all([
       supabase.from('user_roles').select('user_id').eq('role', 'vip_brand'),
@@ -259,12 +223,7 @@ const SocietyFeed = () => {
     ];
 
     if (brandUserIds.length === 0) {
-      if (!loadMore) setPosts([]);
-      setHasMore(false);
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-      return;
+      return { items: [], nextCursor: null };
     }
 
     let query = supabase
@@ -276,100 +235,100 @@ const SocietyFeed = () => {
       .order('id', { ascending: false })
       .limit(PAGE_SIZE);
 
-    if (activeCursor) {
-      query = query.or(`created_at.lt.${activeCursor.created_at},and(created_at.eq.${activeCursor.created_at},id.lt.${activeCursor.id})`);
+    if (pageParam) {
+      query = query.or(`created_at.lt.${pageParam.created_at},and(created_at.eq.${pageParam.created_at},id.lt.${pageParam.id})`);
     }
 
     const { data: postsData, error } = await query;
     if (error) {
       console.error('Error fetching brand posts:', error);
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-      return;
+      return { items: [], nextCursor: null };
     }
 
     if (!postsData || postsData.length === 0) {
-      if (!loadMore) setPosts([]);
-      setHasMore(false);
-      setIsLoading(false);
-      setIsRefreshing(false);
-      setIsLoadingMore(false);
-      return;
+      return { items: [], nextCursor: null };
     }
 
-    setHasMore(postsData.length === PAGE_SIZE);
+    const hasMore = postsData.length === PAGE_SIZE;
     const lastItem = postsData[postsData.length - 1];
-    setCursor({ created_at: lastItem.created_at, id: lastItem.id });
-
-    const postsWithProfiles = await attachProfiles(postsData);
-    if (loadMore) {
-      setPosts(prev => [...prev, ...postsWithProfiles]);
-    } else {
-      setPosts(postsWithProfiles);
-    }
-    setIsLoading(false);
-    setIsRefreshing(false);
-    setIsLoadingMore(false);
-  }, [cursor]);
-
-  const fetchPosts = useCallback(async (loadMore = false) => {
-    if (activeTab === 'following') {
-      return fetchFollowingFeed(loadMore);
-    } else if (activeTab === 'brand') {
-      return fetchBrandPosts(loadMore);
-    } else {
-      return fetchTribePosts(loadMore);
-    }
-  }, [activeTab, fetchFollowingFeed, fetchTribePosts, fetchBrandPosts]);
-
-  const fetchUserReactions = async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from('post_reactions')
-      .select('post_id')
-      .eq('user_id', user.id);
-    if (data) setUserReactions(data.map(r => r.post_id));
+    const nextCursor = hasMore ? { created_at: lastItem.created_at, id: lastItem.id } : null;
+    const items = await attachProfiles(postsData);
+    return { items, nextCursor };
   };
 
-  const fetchPromotedPosts = async () => {
-    const { data: promoted } = await supabase
-      .from('promoted_posts')
-      .select('id, content, target_link, user_id')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(3);
+  // Single infinite query for the active tab — keyed by tab + user + tribe so
+  // each feed view is cached separately and cursor state is managed by react-query.
+  const feedQuery = useInfiniteQuery({
+    queryKey: ['feed-posts', activeTab, user?.id ?? 'anon', profile?.tribe_id ?? 'none'],
+    queryFn: ({ pageParam }: { pageParam: { created_at: string; id: string } | null }) => {
+      if (activeTab === 'following') {
+        return fetchFollowingPage(pageParam);
+      } else if (activeTab === 'brand') {
+        return fetchBrandPage(pageParam);
+      }
+      return fetchTribePage(pageParam);
+    },
+    initialPageParam: null as { created_at: string; id: string } | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 30 * 1000,
+  });
 
-    if (promoted && promoted.length > 0) {
-      const userIds = [...new Set(promoted.map(p => p.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, brand_name, brand_logo_url')
-        .in('user_id', userIds);
-      const profilesMap = new Map(
-        (profiles || []).map(p => [p.user_id, { brand_name: p.brand_name, brand_logo_url: p.brand_logo_url }])
-      );
-      setPromotedPosts(
-        promoted.map(p => ({
+  const posts = useMemo(
+    () => feedQuery.data?.pages.flatMap(page => page.items) ?? [],
+    [feedQuery.data]
+  );
+  const isLoading = feedQuery.isLoading;
+  const hasMore = feedQuery.hasNextPage;
+  const isLoadingMore = feedQuery.isFetchingNextPage;
+
+  const reactionsQuery = useQuery({
+    queryKey: ['my-reactions', user?.id ?? 'anon'],
+    queryFn: async (): Promise<string[]> => {
+      if (!user) return [];
+      const { data } = await supabase
+        .from('post_reactions')
+        .select('post_id')
+        .eq('user_id', user.id);
+      return (data || []).map(r => r.post_id);
+    },
+    enabled: !!user,
+    staleTime: 30 * 1000,
+  });
+  const userReactions = reactionsQuery.data ?? [];
+
+  const promotedQuery = useQuery({
+    queryKey: ['promoted-posts'],
+    queryFn: async (): Promise<PromotedPost[]> => {
+      const { data: promoted } = await supabase
+        .from('promoted_posts')
+        .select('id, content, target_link, user_id')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(3);
+
+      if (promoted && promoted.length > 0) {
+        const userIds = [...new Set(promoted.map(p => p.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, brand_name, brand_logo_url')
+          .in('user_id', userIds);
+        const profilesMap = new Map(
+          (profiles || []).map(p => [p.user_id, { brand_name: p.brand_name, brand_logo_url: p.brand_logo_url }])
+        );
+        return promoted.map(p => ({
           id: p.id,
           content: p.content,
           target_link: p.target_link,
           brand_name: profilesMap.get(p.user_id)?.brand_name || 'VIP Brand',
           brand_logo_url: profilesMap.get(p.user_id)?.brand_logo_url || null,
           brand_user_id: p.user_id
-        }))
-      );
-    }
-  };
-
-  useEffect(() => {
-    setIsLoading(true);
-    setCursor(null);
-    setHasMore(true);
-    fetchPosts();
-    fetchPromotedPosts();
-    fetchUserReactions();
-  }, [activeTab]);
+        }));
+      }
+      return [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const promotedPosts = promotedQuery.data ?? [];
 
   // Trending detector — fires a local notification when a post crosses the threshold
   useEffect(() => {
@@ -386,28 +345,27 @@ const SocietyFeed = () => {
 
   useEffect(() => {
     const postsChannel = supabase
-      .channel(`society-feed-posts-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('society-feed-posts'))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, () => {
-        setCursor(null);
-        fetchPosts();
+        // Background-refresh the active feed so new posts surface without a hard reload
+        queryClient.invalidateQueries({ queryKey: ['feed-posts'] });
       })
       .subscribe();
 
     const followsChannel = supabase
-      .channel(`society-feed-follows-${Date.now()}-${Math.random().toString(36).slice(2,7)}`)
+      .channel(uniqueChannelName('society-feed-follows'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'entity_follows' }, () => {
         if (activeTab === 'following') {
-          setCursor(null);
-          fetchPosts();
+          queryClient.invalidateQueries({ queryKey: ['feed-posts', 'following'] });
         }
       })
       .subscribe();
 
     return () => {
-      supabase.removeChannel(postsChannel);
-      supabase.removeChannel(followsChannel);
+      safeRemoveChannel(postsChannel);
+      safeRemoveChannel(followsChannel);
     };
-  }, [user, activeTab]);
+  }, [user, activeTab, queryClient]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);
@@ -420,23 +378,19 @@ const SocietyFeed = () => {
   };
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
-    setHasMore(true);
-    setCursor(null);
-    fetchPosts();
-    fetchPromotedPosts();
-    fetchUserReactions();
+    feedQuery.refetch();
+    reactionsQuery.refetch();
+    promotedQuery.refetch();
   };
 
   const handleReactionChange = () => {
-    fetchPosts();
-    fetchUserReactions();
+    feedQuery.refetch();
+    reactionsQuery.refetch();
   };
 
   const handleLoadMore = () => {
     if (!isLoadingMore && hasMore) {
-      setIsLoadingMore(true);
-      fetchPosts(true);
+      feedQuery.fetchNextPage();
     }
   };
 
@@ -472,7 +426,7 @@ const SocietyFeed = () => {
     <PullToRefresh onRefresh={handleRefresh}>
     <div className="min-h-screen bg-background pb-24" onClick={handleContentTap}>
       <ImmersiveHeader title="Global Bwalo" subtitle="Public Feed" isVisible={isVisible} onRefresh={handleRefresh} />
-      <div style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
+      <div className="lg:hidden" style={{ height: 'calc(env(safe-area-inset-top, 0px) + 4rem)' }} />
 
       {/* Guided Posting Prompt Bar */}
       {canPost && (
@@ -563,15 +517,22 @@ const SocietyFeed = () => {
             <p className="text-muted-foreground text-sm">{getEmptyState().subtitle}</p>
           </div>
         ) : (
-          (posts ?? []).map((post, index) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              index={index}
-              userReactions={userReactions}
-              onReactionChange={handleReactionChange}
-            />
-          ))
+          <WindowVirtualList
+            items={posts}
+            estimateSize={220}
+            overscan={4}
+            itemGap={16}
+            getKey={(post) => post.id}
+            onEndReached={handleLoadMore}
+            renderItem={(post, index) => (
+              <PostCard
+                post={post}
+                index={index}
+                userReactions={userReactions}
+                onReactionChange={handleReactionChange}
+              />
+            )}
+          />
         )}
 
         {hasMore && !isLoading && posts.length > 0 && (
@@ -585,8 +546,10 @@ const SocietyFeed = () => {
         )}
 
         {!hasMore && posts.length > 0 && (
-          <div className="text-center py-6">
-            <p className="text-muted-foreground text-sm">You're all caught up ✨</p>
+          <div className="flex items-center justify-center gap-3 py-6">
+            <div className="h-px w-8 bg-gradient-to-r from-transparent to-border" />
+            <p className="text-muted-foreground text-xs uppercase tracking-wider">You're all caught up</p>
+            <div className="h-px w-8 bg-gradient-to-l from-transparent to-border" />
           </div>
         )}
       </div>
@@ -599,6 +562,7 @@ const SocietyFeed = () => {
             setDefaultContent(undefined);
             setShowCreateModal(true);
           }}
+          aria-label="Create post"
           className="fixed bottom-24 right-4 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center z-40 active:scale-95 transition-transform"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}

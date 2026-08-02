@@ -3,7 +3,7 @@ interface AdaptiveLogoProps {
   className?: string;
 }
 
-import mijeduLogo from '@/assets/mijedu-logo.png';
+import mijeduLogo from '@/assets/mijedu-logo.webp';
 
 const AdaptiveLogo = ({ size = 'w-10 h-10', className = '' }: AdaptiveLogoProps) => {
   return (

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { notify } from '@/lib/notifications';
+import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
 export interface Notification {
   id: string;
@@ -29,7 +30,7 @@ export function useNotifications() {
     try {
       const { data, error } = await supabase
         .from('notifications')
-        .select('*')
+        .select('id, user_id, actor_id, type, entity_id, entity_type, message, is_read, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -74,7 +75,7 @@ export function useNotifications() {
 
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
-      const channelName = `user-notifications-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+      const channelName = uniqueChannelName(`user-notifications-${user.id}`);
       channel = supabase
         .channel(channelName)
         .on(
@@ -139,9 +140,7 @@ export function useNotifications() {
     }
 
     return () => {
-      if (channel) {
-        try { supabase.removeChannel(channel); } catch (e) { console.warn(e); }
-      }
+      safeRemoveChannel(channel);
     };
   }, [user?.id, fetchNotifications]);
 
