@@ -184,8 +184,10 @@ const Gatekeeper = () => {
         admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
       });
       if (urlRows && urlRows.length > 0) {
-        const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url]));
-        members = members.map(m => (urlMap.has(m.id) ? { ...m, student_id_url: urlMap.get(m.id) } : m));
+        const urlMap = new Map<string, string | null>(
+          urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url] as const)
+        );
+        members = members.map(m => (urlMap.has(m.id) ? { ...m, student_id_url: urlMap.get(m.id) ?? null } : m));
       }
     }
 
