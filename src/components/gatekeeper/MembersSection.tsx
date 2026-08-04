@@ -33,6 +33,10 @@ interface Tribe {
 interface MembersSectionProps {
   allMembers: Member[];
   pendingMembers: Member[];
+  /** Live database counts (not just the loaded page). */
+  totalCount?: number;
+  verifiedTotal?: number;
+  pendingTotal?: number;
   processingId: string | null;
   setProcessingId: (id: string | null) => void;
   onRefresh: () => void;
@@ -48,6 +52,9 @@ interface MembersSectionProps {
 const MembersSection = ({ 
   allMembers, 
   pendingMembers, 
+  totalCount,
+  verifiedTotal,
+  pendingTotal,
   processingId, 
   setProcessingId,
   onRefresh,
@@ -76,6 +83,12 @@ const MembersSection = ({
   const filteredPendingMembers = visibleMembers.filter(m => !m.is_verified);
 
   const verifiedMembers = filteredAllMembers.filter(m => m.is_verified);
+
+  // Tab counts use the live database totals when provided, so they agree with
+  // the dashboard and Explore instead of counting only the loaded page.
+  const allTabCount = totalCount ?? filteredAllMembers.length;
+  const pendingTabCount = pendingTotal ?? filteredPendingMembers.length;
+  const verifiedTabCount = verifiedTotal ?? verifiedMembers.length;
 
   const filterMembers = (members: Member[]) => {
     if (!searchQuery) return members;
@@ -278,21 +291,21 @@ const MembersSection = ({
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <Users className="w-4 h-4 mr-1.5" />
-            All ({filteredAllMembers.length})
+            All ({allTabCount})
           </TabsTrigger>
           <TabsTrigger 
             value="pending"
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <Clock className="w-4 h-4 mr-1.5" />
-            Pending ({filteredPendingMembers.length})
+            Pending ({pendingTabCount})
           </TabsTrigger>
           <TabsTrigger 
             value="verified"
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
-            Verified ({verifiedMembers.length})
+            Verified ({verifiedTabCount})
           </TabsTrigger>
         </TabsList>
 

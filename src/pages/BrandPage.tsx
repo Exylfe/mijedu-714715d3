@@ -67,7 +67,7 @@ const BrandPage = () => {
   const fetchProducts = async () => {
     const { data } = await supabase
       .from('products')
-      .select('id, title, description, price, image_url, buy_link')
+      .select('id, title, description, price, image_url, buy_link, user_id')
       .eq('is_active', true)
       .order('created_at', { ascending: false });
 

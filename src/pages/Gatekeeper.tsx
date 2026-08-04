@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, ArrowLeft, Crown, Menu, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +64,8 @@ const Gatekeeper = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userRoles, setUserRoles] = useState<Record<string, string>>({});
   const [showVerificationQueue, setShowVerificationQueue] = useState(false);
+  // Real database counts (NOT derived from the loaded page of members)
+  const [memberStats, setMemberStats] = useState({ total: 0, verified: 0, pending: 0 });
 
   // Cursor pagination state for members
   const [memberCursor, setMemberCursor] = useState<{ created_at: string; id: string } | null>(null);
@@ -81,6 +84,7 @@ const Gatekeeper = () => {
       setMemberCursor(null);
       setHasMoreMembers(true);
       fetchMembers(false);
+      fetchMemberStats();
     }
   }, [filterTribe]);
 
@@ -98,9 +102,38 @@ const Gatekeeper = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    await Promise.all([fetchMembers(false), fetchTribes(), fetchFlaggedCount()]);
+    await Promise.all([fetchMembers(false), fetchMemberStats(), fetchTribes(), fetchFlaggedCount()]);
     setLoadingData(false);
   };
+
+  /**
+   * Live counts straight from the database (head-only), scoped the same way the
+   * member list is. Previously the dashboard counted the 20 rows it happened to
+   * have loaded, so any hiccup in that one query showed "0" everywhere.
+   */
+  const fetchMemberStats = useCallback(async () => {
+    const scope = <T extends { eq: (c: string, v: string) => T }>(q: T): T => {
+      let out = q;
+      if (!isSuperAdmin && adminTribe) out = out.eq('tribe', adminTribe);
+      if (filterTribe) out = out.eq('tribe', filterTribe);
+      return out;
+    };
+
+    const [totalRes, verifiedRes] = await Promise.all([
+      scope(supabase.from('profiles').select('id', { count: 'exact', head: true }) as any),
+      scope(supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_verified', true as any) as any),
+    ]);
+
+    if (totalRes.error || verifiedRes.error) {
+      console.error('Error fetching member stats:', totalRes.error || verifiedRes.error);
+      toast.error('Could not load community counts');
+      return;
+    }
+
+    const total = totalRes.count ?? 0;
+    const verified = verifiedRes.count ?? 0;
+    setMemberStats({ total, verified, pending: Math.max(total - verified, 0) });
+  }, [isSuperAdmin, adminTribe, filterTribe]);
 
   const fetchUserRoles = async () => {
     const { data, error } = await supabase
@@ -159,7 +192,9 @@ const Gatekeeper = () => {
     const { data, error } = await query;
 
     if (error) {
+      // Surface it — a silent failure here is what made the dashboard read "0".
       console.error('Error fetching members:', error);
+      toast.error(`Could not load members: ${error.message}`);
       setIsLoadingMoreMembers(false);
       return;
     }
@@ -184,8 +219,10 @@ const Gatekeeper = () => {
         admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
       });
       if (urlRows && urlRows.length > 0) {
-        const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url]));
-        members = members.map(m => (urlMap.has(m.id) ? { ...m, student_id_url: urlMap.get(m.id) } : m));
+        const urlMap = new Map<string, string | null>(
+          urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url] as const)
+        );
+        members = members.map(m => (urlMap.has(m.id) ? { ...m, student_id_url: urlMap.get(m.id) ?? null } : m));
       }
     }
 
@@ -246,9 +283,9 @@ const Gatekeeper = () => {
           </div>
         ) : (
           <OverviewSection
-            pendingCount={pendingMembers.length}
-            verifiedCount={verifiedCount}
-            totalUsers={allMembers.length}
+            pendingCount={memberStats.pending}
+            verifiedCount={memberStats.verified}
+            totalUsers={memberStats.total}
             flaggedCount={flaggedCount}
             tribesCount={tribes.length}
             showBrandPerformance={isSuperAdmin}
@@ -273,9 +310,12 @@ const Gatekeeper = () => {
             <MembersSection
               allMembers={allMembers}
               pendingMembers={pendingMembers}
+              totalCount={memberStats.total}
+              verifiedTotal={memberStats.verified}
+              pendingTotal={memberStats.pending}
               processingId={processingId}
               setProcessingId={setProcessingId}
-              onRefresh={() => { setAllMembers([]); setMemberCursor(null); setHasMoreMembers(true); fetchMembers(false); }}
+              onRefresh={() => { setAllMembers([]); setMemberCursor(null); setHasMoreMembers(true); fetchMembers(false); fetchMemberStats(); }}
               showTribe={isSuperAdmin}
               isSuperAdmin={isSuperAdmin}
               adminTribe={adminTribe}

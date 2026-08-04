@@ -34,6 +34,12 @@ interface Profile {
   updated_at: string;
 }
 
+/** Columns `authenticated` is actually granted on public.profiles. */
+export const PROFILE_COLUMNS =
+  'id, user_id, nickname, tribe, tribe_id, tribe_type, is_verified, status, queue_position, ' +
+  'academic_level, brand_name, brand_logo_url, brand_description, avatar_url, bio, social_links, ' +
+  'whatsapp_number, website_url, points, role, terms_accepted_at, created_at, updated_at';
+
 type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand';
 
 // Platform admin roles (NOT business ownership roles)
@@ -81,13 +87,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      // Explicit column list: private columns (student_id_number, student_id_url,
+      // verification_code, push_token, full_name, faculty, program...) are NOT
+      // readable by `authenticated`, so `select('*')` fails with permission denied.
+      // Those fields are only reachable through the self-only / admin-only RPCs.
+      .select(PROFILE_COLUMNS)
       .eq('user_id', userId)
       .maybeSingle();
 
     if (!error && data) {
-      setProfile(data as Profile);
-      setCached(`profile:${userId}`, data as Profile);
+      setProfile(data as unknown as Profile);
+      setCached(`profile:${userId}`, data as unknown as Profile);
     } else if (!cached) {
       setProfile(null);
     }

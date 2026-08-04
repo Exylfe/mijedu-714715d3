@@ -73,8 +73,8 @@ const VerificationStation = () => {
           admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
         });
         if (urlRows && urlRows.length > 0) {
-          const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url]));
-          students = students.map(s => (urlMap.has(s.id) ? { ...s, student_id_url: urlMap.get(s.id) } : s));
+          const urlMap = new Map(urlRows.map((u: { id: string; student_id_url: string | null }) => [u.id, u.student_id_url] as const));
+          students = students.map(s => (urlMap.has(s.id) ? { ...s, student_id_url: urlMap.get(s.id) as string } : s));
         }
       }
       // Only show students who actually uploaded an ID (previously filtered DB-side)

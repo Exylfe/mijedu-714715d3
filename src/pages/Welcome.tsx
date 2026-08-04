@@ -9,6 +9,8 @@ import {
   Sparkles,
   ShieldCheck,
   ChevronDown,
+  GraduationCap,
+  MessagesSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -51,12 +53,25 @@ const features = [
     gradient: 'from-neon-violet to-neon-pink',
   },
   {
+    icon: GraduationCap,
+    title: 'Your AI Tutor',
+    body: 'A study companion that never sleeps. Ask it to unpack a lecture, break down a past paper, or turn your uploaded course notes into plain-language answers — grounded in your own material, not guesswork.',
+    gradient: 'from-neon-purple to-neon-pink',
+  },
+  {
+    icon: MessagesSquare,
+    title: 'Posts That Become Conversations',
+    body: 'Every post can open into a live room. Tap through from the feed and you are talking — a study group, a deal, a debate — instead of shouting into a timeline.',
+    gradient: 'from-neon-pink to-neon-violet',
+  },
+  {
     icon: Compass,
     title: 'Explore & Connect',
-    body: 'Discover tribes, friends and trending moments, and get AI study help when the assignments pile up.',
+    body: 'Discover tribes, follow classmates and brands, and surface the moments trending across every campus on the network.',
     gradient: 'from-neon-purple to-neon-pink',
   },
 ];
+
 
 const steps = [
   {
@@ -349,7 +364,7 @@ const Welcome = () => {
 
           {/* Features */}
           <section className="mx-auto max-w-6xl px-5 pb-20">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {features.map((f, i) => (
                 <motion.div
                   key={f.title}

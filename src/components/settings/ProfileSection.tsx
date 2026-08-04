@@ -51,8 +51,10 @@ const ProfileSection = () => {
     if (!user) return;
     supabase
       .rpc('get_my_student_id' as any)
-      .then(({ data }) => setStudentId((data as string) || ''))
-      .catch(() => setStudentId(''));
+      .then(
+        ({ data }) => setStudentId((data as string) || ''),
+        () => setStudentId(''),
+      );
   }, [user]);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
