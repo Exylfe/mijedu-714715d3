@@ -84,6 +84,7 @@ const Gatekeeper = () => {
       setMemberCursor(null);
       setHasMoreMembers(true);
       fetchMembers(false);
+      fetchMemberStats();
     }
   }, [filterTribe]);
 
@@ -191,7 +192,9 @@ const Gatekeeper = () => {
     const { data, error } = await query;
 
     if (error) {
+      // Surface it — a silent failure here is what made the dashboard read "0".
       console.error('Error fetching members:', error);
+      toast.error(`Could not load members: ${error.message}`);
       setIsLoadingMoreMembers(false);
       return;
     }
