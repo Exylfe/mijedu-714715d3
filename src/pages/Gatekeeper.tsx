@@ -310,9 +310,12 @@ const Gatekeeper = () => {
             <MembersSection
               allMembers={allMembers}
               pendingMembers={pendingMembers}
+              totalCount={memberStats.total}
+              verifiedTotal={memberStats.verified}
+              pendingTotal={memberStats.pending}
               processingId={processingId}
               setProcessingId={setProcessingId}
-              onRefresh={() => { setAllMembers([]); setMemberCursor(null); setHasMoreMembers(true); fetchMembers(false); }}
+              onRefresh={() => { setAllMembers([]); setMemberCursor(null); setHasMoreMembers(true); fetchMembers(false); fetchMemberStats(); }}
               showTribe={isSuperAdmin}
               isSuperAdmin={isSuperAdmin}
               adminTribe={adminTribe}
