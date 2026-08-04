@@ -84,6 +84,12 @@ const MembersSection = ({
 
   const verifiedMembers = filteredAllMembers.filter(m => m.is_verified);
 
+  // Tab counts use the live database totals when provided, so they agree with
+  // the dashboard and Explore instead of counting only the loaded page.
+  const allTabCount = totalCount ?? filteredAllMembers.length;
+  const pendingTabCount = pendingTotal ?? filteredPendingMembers.length;
+  const verifiedTabCount = verifiedTotal ?? verifiedMembers.length;
+
   const filterMembers = (members: Member[]) => {
     if (!searchQuery) return members;
     const query = searchQuery.toLowerCase();
