@@ -149,7 +149,7 @@ const TribeAdminHub = () => {
     
     const { count } = await supabase
       .from('profiles')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('tribe', targetTribe)
       .gte('created_at', weekAgo.toISOString());
     
