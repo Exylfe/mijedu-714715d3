@@ -67,7 +67,10 @@ const StudentTab = () => {
     e.preventDefault();
     setFormError(null);
 
-    if (!su.email.trim() || !su.password || !su.nickname.trim() || !su.tribe_id || !su.year_of_study || !su.student_id.trim()) {
+    // ID number is now optional — a student can sign up without one and add
+    // it later from Profile settings. Mask/duplicate validation only runs
+    // when a non-empty ID number is provided.
+    if (!su.email.trim() || !su.password || !su.nickname.trim() || !su.tribe_id || !su.year_of_study) {
       toast.error('All fields are required'); return;
     }
     if (su.password.length < 6) { toast.error('Password must be at least 6 characters'); return; }
@@ -79,27 +82,29 @@ const StudentTab = () => {
 
     setLoading(true);
     try {
-      // 1. Mask validation
-      const { data: ok, error: maskErr } = await supabase.rpc('validate_id_against_masks' as any, {
-        _tribe_id: su.tribe_id,
-        _student_id: cleanedId,
-      });
-      if (maskErr) throw maskErr;
-      if (!ok) {
-        setFormError(FORMAT_MISMATCH);
-        setLoading(false);
-        return;
-      }
+      if (cleanedId) {
+        // 1. Mask validation
+        const { data: ok, error: maskErr } = await supabase.rpc('validate_id_against_masks' as any, {
+          _tribe_id: su.tribe_id,
+          _student_id: cleanedId,
+        });
+        if (maskErr) throw maskErr;
+        if (!ok) {
+          setFormError(FORMAT_MISMATCH);
+          setLoading(false);
+          return;
+        }
 
-      // 2. Pre-check duplicate
-      const { data: taken } = await supabase.rpc('profile_id_taken', {
-        _tribe_id: su.tribe_id,
-        _student_id: cleanedId,
-      });
-      if (taken) {
-        setFormError(DUPLICATE_ID);
-        setLoading(false);
-        return;
+        // 2. Pre-check duplicate
+        const { data: taken } = await supabase.rpc('profile_id_taken', {
+          _tribe_id: su.tribe_id,
+          _student_id: cleanedId,
+        });
+        if (taken) {
+          setFormError(DUPLICATE_ID);
+          setLoading(false);
+          return;
+        }
       }
 
       // 3. Sign up
@@ -226,14 +231,15 @@ const StudentTab = () => {
             </Select>
           </div>
           <div>
-            <Label>Student ID Number</Label>
+            <Label>Student ID Number (optional)</Label>
             <Input
               value={su.student_id}
               onChange={(e) => setSu(s => ({ ...s, student_id: e.target.value.toUpperCase() }))}
-              placeholder="e.g. ABCD1234"
+              placeholder="e.g. ABCD1234 — you can add this later in Settings"
               autoCapitalize="characters"
               className="font-mono tracking-wider"
             />
+            <p className="text-[11px] text-muted-foreground mt-1">Only visible to you, your Tribe Admin and Super Admins.</p>
           </div>
           <Button type="submit" disabled={loading} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Student Account'}

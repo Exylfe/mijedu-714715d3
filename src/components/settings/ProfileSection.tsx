@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { User, Camera, Save, Facebook, Youtube, Instagram, Link as LinkIcon, Loader2, Palette } from 'lucide-react';
+import { User, Camera, Save, Facebook, Youtube, Instagram, Link as LinkIcon, Loader2, Palette, IdCard } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,6 +42,18 @@ const ProfileSection = () => {
     avatar_url: profile?.avatar_url || '',
     social_links: (profile?.social_links || {}) as SocialLinks
   });
+
+  // Student ID number is a private field: the current value is only reachable
+  // via the get_my_student_id() RPC (the column itself has no SELECT grant).
+  const [studentId, setStudentId] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .rpc('get_my_student_id' as any)
+      .then(({ data }) => setStudentId((data as string) || ''))
+      .catch(() => setStudentId(''));
+  }, [user]);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -158,7 +170,8 @@ const ProfileSection = () => {
           nickname: form.nickname,
           bio: form.bio,
           avatar_url: form.avatar_url,
-          social_links: form.social_links
+          social_links: form.social_links,
+          student_id_number: studentId.trim() ? studentId.trim().toUpperCase() : null,
         })
         .eq('user_id', user.id);
 
@@ -250,6 +263,23 @@ const ProfileSection = () => {
               onChange={(e) => setForm({ ...form, bio: e.target.value })}
               className="bg-muted/50 border-border min-h-[100px]"
             />
+          </div>
+
+          {/* Student ID Number (private field) */}
+          <div className="space-y-2">
+            <Label className="text-muted-foreground flex items-center gap-2">
+              <IdCard className="w-4 h-4 text-primary" />
+              Student ID Number
+            </Label>
+            <Input
+              placeholder="Optional — e.g. ABCD1234"
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value.toUpperCase())}
+              className="bg-muted/50 border-border font-mono tracking-wider"
+            />
+            <p className="text-xs text-muted-foreground">
+              Only visible to you, your Tribe Admin and Super Admins. Leave blank to remove.
+            </p>
           </div>
         </CardContent>
       </Card>

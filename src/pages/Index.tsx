@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import SplashScreen from '@/components/SplashScreen';
 import TribeCard, { Tribe } from '@/components/TribeCard';
 import BottomNav from '@/components/BottomNav';
-import VerificationGate from '@/components/VerificationGate';
 import { useAuth } from '@/contexts/AuthContext';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { LogIn, Shield, Sparkles, ShieldCheck, GraduationCap, Mic } from 'lucide-react';
@@ -32,7 +31,6 @@ const formatCompact = (n: number) =>
 const Index = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('home');
-  const [selectedTribe, setSelectedTribe] = useState<Tribe | null>(null);
   const { user, profile, isLoading, isAdmin, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
 
@@ -59,12 +57,10 @@ const Index = () => {
     );
   }
 
-  const handleTribeClick = (tribe: Tribe) => {
-    setSelectedTribe(tribe);
-  };
-
-  const handleCloseGate = () => {
-    setSelectedTribe(null);
+  const handleTribeClick = () => {
+    // The mandatory-ID "Request Entry" gate was removed. Tribe memberships
+    // are set during the normal sign-up / profile flow; this directory page
+    // is legacy and kept only for reference.
   };
 
   return (
@@ -248,11 +244,6 @@ const Index = () => {
       {/* Bottom Navigation */}
       {!showSplash && (
         <BottomNav activeItem={activeNav} onItemClick={setActiveNav} />
-      )}
-
-      {/* Verification Gate Modal */}
-      {selectedTribe && (
-        <VerificationGate tribe={selectedTribe} onClose={handleCloseGate} />
       )}
     </div>
   );

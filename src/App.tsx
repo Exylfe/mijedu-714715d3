@@ -17,7 +17,6 @@ import { useMaintenanceMode } from "@/hooks/useMaintenanceMode";
 import { InteractionFeedbackProvider } from "@/components/InteractionFeedback";
 import MaintenanceScreen from "@/components/MaintenanceScreen";
 import ViewAsSimulator from "@/components/ViewAsSimulator";
-import PendingVerificationOverlay from "@/components/PendingVerificationOverlay";
 import NetworkStatus from "@/components/NetworkStatus";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import OnboardingNotification from "@/components/OnboardingNotification";
@@ -33,6 +32,7 @@ import { purgeExpired } from "@/lib/swrCache";
 // first visited, so the initial bundle stays small. (All pages use default
 // exports, which React.lazy requires.)
 const Auth = lazy(() => import("./pages/Auth"));
+const Welcome = lazy(() => import("./pages/Welcome"));
 const Portal = lazy(() => import("./pages/Portal"));
 const SocietyFeed = lazy(() => import("./pages/SocietyFeed"));
 const Gatekeeper = lazy(() => import("./pages/Gatekeeper"));
@@ -92,11 +92,11 @@ const RootRedirect = () => {
     );
   }
 
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to="/welcome" replace />;
   if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
   if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
-  // If no tribe or not verified, go to pending
-  if (!profile?.tribe_id || !profile?.is_verified) return <Navigate to="/pending" replace />;
+  // Accepted immediately on signup; only still need a tribe selected
+  if (!profile?.tribe_id) return <Navigate to="/pending" replace />;
   return <Navigate to="/feed" replace />;
 };
 
@@ -128,8 +128,8 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     return <Navigate to="/queue" replace />;
   }
 
-  // Super admins bypass verification
-  if (!isSuperAdmin && (!profile?.tribe_id || !profile?.is_verified)) {
+  // New users are accepted immediately; they just need a tribe
+  if (!isSuperAdmin && !profile?.tribe_id) {
     return <Navigate to="/pending" replace />;
   }
 
@@ -151,7 +151,8 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   if (user) {
     if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
     if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
-    if (!profile?.tribe_id || !profile?.is_verified) return <Navigate to="/pending" replace />;
+    // Accepted immediately on signup; only still need a tribe selected
+    if (!profile?.tribe_id) return <Navigate to="/pending" replace />;
     return <Navigate to="/feed" replace />;
   }
 
@@ -223,6 +224,7 @@ const AppRoutes = () => {
       <main id="main" tabIndex={-1} className="outline-none">
       <Routes>
       <Route path="/" element={<RootRedirect />} />
+      <Route path="/welcome" element={<Welcome />} />
       <Route
         path="/auth"
         element={

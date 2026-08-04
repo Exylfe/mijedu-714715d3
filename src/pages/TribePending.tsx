@@ -22,12 +22,10 @@ const TribePending = () => {
   const [loadingTribes, setLoadingTribes] = useState(true);
 
   const needsTribeSelection = profile && !profile.tribe_id;
-  const awaitingVerification = profile && profile.tribe_id && !profile.is_verified;
 
-  // Redirect verified users to feed
+  // Redirect users who already have a tribe straight to the feed.
   useEffect(() => {
-    if (!isLoading && profile?.is_verified) {
-      console.log('[TribePending] User verified, redirecting to /feed');
+    if (!isLoading && profile?.tribe_id) {
       navigate('/feed', { replace: true });
     }
     if (!isLoading && isSuperAdmin) {
@@ -67,7 +65,6 @@ const TribePending = () => {
         tribe_id: selectedTribe,
         tribe: tribe?.name || null,
         tribe_type: tribe?.type || 'college',
-        is_verified: false,
       })
       .eq('user_id', user.id);
 
@@ -119,7 +116,7 @@ const TribePending = () => {
               Select Your Tribe
             </h1>
             <p className="text-muted-foreground text-sm mb-6">
-              Choose the tribe you belong to. A tribe admin will verify your membership.
+              Choose the tribe you belong to to start exploring.
             </p>
 
             {loadingTribes ? (
@@ -157,53 +154,6 @@ const TribePending = () => {
             >
               {saving ? 'Saving...' : 'Join Tribe'}
             </Button>
-          </>
-        )}
-
-        {/* === AWAITING VERIFICATION STATE === */}
-        {awaitingVerification && (
-          <>
-            <motion.div
-              animate={{ scale: [1, 1.08, 1] }}
-              transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-16 h-16 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto mb-5"
-            >
-              <Clock className="w-8 h-8 text-amber-500" />
-            </motion.div>
-
-            <h1 className="text-2xl font-bold text-foreground mb-2">
-              Waiting for Approval
-            </h1>
-            <p className="text-muted-foreground text-sm mb-6">
-              Your request to join{' '}
-              <span className="text-primary font-semibold">
-                {profile?.tribe || 'your tribe'}
-              </span>{' '}
-              is being reviewed by the Tribe Admin.
-            </p>
-
-            <div className="rounded-xl border border-border bg-card p-5 mb-6">
-              <div className="flex items-center justify-center gap-2.5 mb-3">
-                <Shield className="w-5 h-5 text-primary" />
-                <span className="text-foreground font-medium text-sm">Verification Pending</span>
-              </div>
-              <div className="flex items-center justify-center gap-2">
-                <motion.div
-                  animate={{ opacity: [0.4, 1, 0.4] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                  className="w-2 h-2 rounded-full bg-amber-500"
-                />
-                <span className="text-muted-foreground text-xs">
-                  Tribe: <span className="text-foreground font-medium">{profile?.tribe || '—'}</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2 text-muted-foreground text-xs mb-6">
-              <Sparkles className="w-3.5 h-3.5 text-secondary" />
-              <span>This page updates automatically when approved</span>
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
-            </div>
           </>
         )}
 

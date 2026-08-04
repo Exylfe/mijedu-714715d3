@@ -157,10 +157,10 @@ const Auth = () => {
     <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center p-4 overflow-y-auto">
       <Helmet>
         <title>{isLogin ? 'Sign in to Mijedu — Student Super-App' : 'Create your Mijedu account'}</title>
-        <meta name="description" content={isLogin ? 'Sign in to Mijedu to access your tribe, feed, marketplace and AI study tools.' : 'Create a verified student account on Mijedu and join your campus tribe.'} />
+        <meta name="description" content={isLogin ? 'Sign in to Mijedu to access your tribe, feed, marketplace and AI study tools.' : 'Create your Mijedu account and join your campus tribe.'} />
         <link rel="canonical" href="https://mijedumw.pages.dev/auth" />
         <meta property="og:title" content={isLogin ? 'Sign in to Mijedu' : 'Join Mijedu'} />
-        <meta property="og:description" content="Mijedu is the student super-app for verified university students." />
+        <meta property="og:description" content="Mijedu is the student super-app for university students." />
         <meta property="og:url" content="https://mijedumw.pages.dev/auth" />
       </Helmet>
 
