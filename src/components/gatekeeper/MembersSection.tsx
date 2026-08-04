@@ -291,21 +291,21 @@ const MembersSection = ({
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <Users className="w-4 h-4 mr-1.5" />
-            All ({filteredAllMembers.length})
+            All ({allTabCount})
           </TabsTrigger>
           <TabsTrigger 
             value="pending"
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <Clock className="w-4 h-4 mr-1.5" />
-            Pending ({filteredPendingMembers.length})
+            Pending ({pendingTabCount})
           </TabsTrigger>
           <TabsTrigger 
             value="verified"
             className="rounded-lg data-[state=active]:bg-card data-[state=active]:shadow-sm"
           >
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
-            Verified ({verifiedMembers.length})
+            Verified ({verifiedTabCount})
           </TabsTrigger>
         </TabsList>
 
