@@ -364,7 +364,7 @@ const Welcome = () => {
 
           {/* Features */}
           <section className="mx-auto max-w-6xl px-5 pb-20">
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {features.map((f, i) => (
                 <motion.div
                   key={f.title}
