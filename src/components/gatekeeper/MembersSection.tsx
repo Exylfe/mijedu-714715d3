@@ -33,6 +33,10 @@ interface Tribe {
 interface MembersSectionProps {
   allMembers: Member[];
   pendingMembers: Member[];
+  /** Live database counts (not just the loaded page). */
+  totalCount?: number;
+  verifiedTotal?: number;
+  pendingTotal?: number;
   processingId: string | null;
   setProcessingId: (id: string | null) => void;
   onRefresh: () => void;
@@ -48,6 +52,9 @@ interface MembersSectionProps {
 const MembersSection = ({ 
   allMembers, 
   pendingMembers, 
+  totalCount,
+  verifiedTotal,
+  pendingTotal,
   processingId, 
   setProcessingId,
   onRefresh,
