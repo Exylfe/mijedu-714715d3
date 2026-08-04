@@ -283,9 +283,9 @@ const Gatekeeper = () => {
           </div>
         ) : (
           <OverviewSection
-            pendingCount={pendingMembers.length}
-            verifiedCount={verifiedCount}
-            totalUsers={allMembers.length}
+            pendingCount={memberStats.pending}
+            verifiedCount={memberStats.verified}
+            totalUsers={memberStats.total}
             flaggedCount={flaggedCount}
             tribesCount={tribes.length}
             showBrandPerformance={isSuperAdmin}
