@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, ArrowLeft, Crown, Menu, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +64,8 @@ const Gatekeeper = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userRoles, setUserRoles] = useState<Record<string, string>>({});
   const [showVerificationQueue, setShowVerificationQueue] = useState(false);
+  // Real database counts (NOT derived from the loaded page of members)
+  const [memberStats, setMemberStats] = useState({ total: 0, verified: 0, pending: 0 });
 
   // Cursor pagination state for members
   const [memberCursor, setMemberCursor] = useState<{ created_at: string; id: string } | null>(null);
