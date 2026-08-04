@@ -41,6 +41,42 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_usage: {
+        Row: {
+          count: number
+          scope: string
+          user_id: string
+          window_start: string
+        }
+        Insert: {
+          count?: number
+          scope: string
+          user_id: string
+          window_start?: string
+        }
+        Update: {
+          count?: number
+          scope?: string
+          user_id?: string
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           created_at: string
@@ -2014,7 +2050,25 @@ export type Database = {
       }
     }
     Functions: {
+      admin_clear_student_id: {
+        Args: { admin_tribe?: string; profile_id: string }
+        Returns: undefined
+      }
       admin_get_student_id: { Args: { _user_id: string }; Returns: string }
+      admin_get_student_id_numbers: {
+        Args: { admin_tribe?: string; profile_ids: string[] }
+        Returns: {
+          id: string
+          student_id_number: string
+        }[]
+      }
+      admin_get_student_id_urls: {
+        Args: { admin_tribe?: string; profile_ids: string[] }
+        Returns: {
+          id: string
+          student_id_url: string
+        }[]
+      }
       admin_lookup_student_id: {
         Args: { _student_id: string }
         Returns: {
@@ -2031,17 +2085,41 @@ export type Database = {
           year_of_study: number
         }[]
       }
+      admin_set_entity_verified: {
+        Args: { row_id: string; table_name: string; value: boolean }
+        Returns: undefined
+      }
+      admin_set_verification: {
+        Args: { admin_tribe?: string; profile_id: string; verified: boolean }
+        Returns: undefined
+      }
+      ai_usage_tick: {
+        Args: { p_limit: number; p_scope: string; p_window_seconds: number }
+        Returns: {
+          allowed: boolean
+          current_count: number
+        }[]
+      }
       award_points: {
         Args: { _points: number; _reason: string; _user_id: string }
         Returns: undefined
+      }
+      can_access_room: {
+        Args: { _room_id: string; _uid: string }
+        Returns: boolean
       }
       can_admin_modify: {
         Args: { _admin_id: string; _target_user_id: string }
         Returns: boolean
       }
+      can_write_content: { Args: never; Returns: boolean }
       consume_corporate_code: {
         Args: { _code: string; _email: string }
         Returns: Json
+      }
+      corporate_activate_profile: {
+        Args: { _portal: string; _student_id: string }
+        Returns: undefined
       }
       corporate_id_taken: {
         Args: { _portal: string; _student_id: string }
@@ -2067,6 +2145,14 @@ export type Database = {
         Returns: {
           message_count: number
           room_id: string
+        }[]
+      }
+      get_tribe_leaderboard: {
+        Args: { p_limit?: number }
+        Returns: {
+          member_count: number
+          total_points: number
+          tribe: string
         }[]
       }
       has_role: {
