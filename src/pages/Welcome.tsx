@@ -9,6 +9,8 @@ import {
   Sparkles,
   ShieldCheck,
   ChevronDown,
+  GraduationCap,
+  MessagesSquare,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate, useLocation } from 'react-router-dom';
