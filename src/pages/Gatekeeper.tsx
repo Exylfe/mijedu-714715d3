@@ -101,9 +101,38 @@ const Gatekeeper = () => {
 
   const fetchData = async () => {
     setLoadingData(true);
-    await Promise.all([fetchMembers(false), fetchTribes(), fetchFlaggedCount()]);
+    await Promise.all([fetchMembers(false), fetchMemberStats(), fetchTribes(), fetchFlaggedCount()]);
     setLoadingData(false);
   };
+
+  /**
+   * Live counts straight from the database (head-only), scoped the same way the
+   * member list is. Previously the dashboard counted the 20 rows it happened to
+   * have loaded, so any hiccup in that one query showed "0" everywhere.
+   */
+  const fetchMemberStats = useCallback(async () => {
+    const scope = <T extends { eq: (c: string, v: string) => T }>(q: T): T => {
+      let out = q;
+      if (!isSuperAdmin && adminTribe) out = out.eq('tribe', adminTribe);
+      if (filterTribe) out = out.eq('tribe', filterTribe);
+      return out;
+    };
+
+    const [totalRes, verifiedRes] = await Promise.all([
+      scope(supabase.from('profiles').select('id', { count: 'exact', head: true }) as any),
+      scope(supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_verified', true as any) as any),
+    ]);
+
+    if (totalRes.error || verifiedRes.error) {
+      console.error('Error fetching member stats:', totalRes.error || verifiedRes.error);
+      toast.error('Could not load community counts');
+      return;
+    }
+
+    const total = totalRes.count ?? 0;
+    const verified = verifiedRes.count ?? 0;
+    setMemberStats({ total, verified, pending: Math.max(total - verified, 0) });
+  }, [isSuperAdmin, adminTribe, filterTribe]);
 
   const fetchUserRoles = async () => {
     const { data, error } = await supabase
