@@ -96,8 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .maybeSingle();
 
     if (!error && data) {
-      setProfile(data as Profile);
-      setCached(`profile:${userId}`, data as Profile);
+      setProfile(data as unknown as Profile);
+      setCached(`profile:${userId}`, data as unknown as Profile);
     } else if (!cached) {
       setProfile(null);
     }

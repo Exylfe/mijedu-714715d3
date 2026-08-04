@@ -80,7 +80,7 @@ const ExecutiveConsole = () => {
       setPendingProducts(productsData.map(p => ({
         ...p,
         brand_name: brandMap.get(p.user_id) || 'Unknown Brand'
-      })));
+      })) as any);
     }
 
     // Fetch pending banners

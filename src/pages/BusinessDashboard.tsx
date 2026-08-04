@@ -71,12 +71,12 @@ const BusinessDashboard = () => {
     const [productsRes, promosRes] = await Promise.all([
       supabase
         .from('products')
-        .select('id, title, description, price, image_url, buy_link, created_at')
+        .select('id, title, description, price, image_url, buy_link, is_active, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false }),
       supabase
         .from('promoted_posts')
-        .select('id, content, target_link, created_at')
+        .select('id, content, target_link, is_active, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
     ]);
