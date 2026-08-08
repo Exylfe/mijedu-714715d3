@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Image, Upload, Trash2, Eye, Smartphone, ExternalLink, Clock, CheckCircle2, XCircle } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,11 +29,7 @@ const BrandBillboard = () => {
   const [linkUrl, setLinkUrl] = useState('');
   const [showPreview, setShowPreview] = useState(false);
 
-  useEffect(() => {
-    if (user) fetchBanners();
-  }, [user]);
-
-  const fetchBanners = async () => {
+  const fetchBanners = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('banners')
@@ -43,7 +39,11 @@ const BrandBillboard = () => {
     
     if (data) setBanners(data);
     setIsLoading(false);
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) fetchBanners();
+  }, [user, fetchBanners]);
 
   const uploadBanner = async () => {
     if (!user || !imageUrl) {

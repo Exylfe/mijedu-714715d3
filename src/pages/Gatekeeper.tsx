@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, ArrowLeft, Crown, Menu, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -78,40 +78,6 @@ const Gatekeeper = () => {
     setActiveSection('members');
   };
 
-  // Re-fetch members when filterTribe changes
-  useEffect(() => {
-    if (user && isAdmin) {
-      setAllMembers([]);
-      setMemberCursor(null);
-      setHasMoreMembers(true);
-      fetchMembers(false);
-      fetchMemberStats();
-    }
-  }, [filterTribe]);
-
-  useEffect(() => {
-    if (!isLoading && (!user || !isAdmin)) {
-      navigate('/');
-      return;
-    }
-
-    if (user && isAdmin) {
-      fetchData();
-      fetchUserRoles();
-    }
-  }, [user, isAdmin, isLoading, navigate]);
-
-  const fetchData = async () => {
-    setLoadingData(true);
-    await Promise.all([fetchMembers(false), fetchMemberStats(), fetchTribes(), fetchFlaggedCount()]);
-    setLoadingData(false);
-  };
-
-  /**
-   * Live counts straight from the database (head-only), scoped the same way the
-   * member list is. Previously the dashboard counted the 20 rows it happened to
-   * have loaded, so any hiccup in that one query showed "0" everywhere.
-   */
   const fetchMemberStats = useCallback(async () => {
     const scope = <T extends { eq: (c: string, v: string) => T }>(q: T): T => {
       let out = q;
@@ -136,7 +102,7 @@ const Gatekeeper = () => {
     setMemberStats({ total, verified, pending: Math.max(total - verified, 0) });
   }, [isSuperAdmin, adminTribe, filterTribe]);
 
-  const fetchUserRoles = async () => {
+  const fetchUserRoles = useCallback(async () => {
     const { data, error } = await supabase
       .from('user_roles')
       .select('user_id, role');
@@ -155,7 +121,7 @@ const Gatekeeper = () => {
 
       setUserRoles(rolesMap);
     }
-  };
+  }, []);
 
   const handleRoleChange = () => {
     fetchUserRoles();
@@ -235,26 +201,55 @@ const Gatekeeper = () => {
     setIsLoadingMoreMembers(false);
   }, [isSuperAdmin, adminTribe, filterTribe]);
 
-  const fetchTribes = async () => {
+  const fetchTribes = useCallback(async () => {
     const { data, error } = await supabase
       .from('tribes')
       .select('id, name, type')
       .order('type', { ascending: true })
       .order('name', { ascending: true });
     if (!error && data) setTribes(data as Tribe[]);
-  };
+  }, []);
 
-  const fetchFlaggedCount = async () => {
+  const fetchFlaggedCount = useCallback(async () => {
     const { count } = await supabase
       .from('posts')
       .select('*', { count: 'exact', head: true })
       .gt('report_count', 0);
     setFlaggedCount(count || 0);
-  };
+  }, []);
 
   const handleLoadMoreMembers = () => {
     if (!isLoadingMoreMembers && hasMoreMembers) fetchMembers(true, memberCursor);
   };
+
+  const fetchData = useCallback(async () => {
+    setLoadingData(true);
+    await Promise.all([fetchMembers(false), fetchMemberStats(), fetchTribes(), fetchFlaggedCount()]);
+    setLoadingData(false);
+  }, [fetchMembers, fetchMemberStats, fetchTribes, fetchFlaggedCount]);
+
+  // Re-fetch members when filterTribe changes
+  useEffect(() => {
+    if (user && isAdmin) {
+      setAllMembers([]);
+      setMemberCursor(null);
+      setHasMoreMembers(true);
+      fetchMembers(false);
+      fetchMemberStats();
+    }
+  }, [filterTribe, user, isAdmin, fetchMembers, fetchMemberStats]);
+
+  useEffect(() => {
+    if (!isLoading && (!user || !isAdmin)) {
+      navigate('/');
+      return;
+    }
+
+    if (user && isAdmin) {
+      fetchData();
+      fetchUserRoles();
+    }
+  }, [user, isAdmin, isLoading, navigate, fetchData, fetchUserRoles]);
 
   const pendingMembers = allMembers.filter(m => !m.is_verified);
   const verifiedCount = allMembers.filter(m => m.is_verified).length;

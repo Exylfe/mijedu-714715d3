@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
@@ -21,7 +21,7 @@ export function useIndividualLeaderboard(limit = 50) {
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const fetch = async () => {
+  const fetch = useCallback(async () => {
     const { data } = await supabase
       .from('profiles')
       .select('user_id, nickname, tribe, points, avatar_url, academic_level')
@@ -33,7 +33,7 @@ export function useIndividualLeaderboard(limit = 50) {
       setEntries(data.map(d => ({ ...d, points: Number(d.points) || 0 })) as LeaderboardEntry[]);
     }
     setLoading(false);
-  };
+  }, [limit]);
 
   useEffect(() => {
     fetch();
@@ -64,7 +64,7 @@ export function useIndividualLeaderboard(limit = 50) {
       clearTimeout(debounceTimer);
       safeRemoveChannel(channel);
     };
-  }, [limit]);
+  }, [limit, fetch]);
 
   return { entries, loading, refetch: fetch };
 }

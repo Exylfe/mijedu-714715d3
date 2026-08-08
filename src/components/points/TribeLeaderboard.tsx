@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Trophy, Users } from 'lucide-react';
 import { useTribeLeaderboard } from '@/hooks/useLeaderboard';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 
 const MEDAL_COLORS = ['text-yellow-500', 'text-gray-400', 'text-amber-700'];
 

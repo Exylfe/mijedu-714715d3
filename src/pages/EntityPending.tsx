@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Clock, LogOut, Home } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { Button } from '@/components/ui/button';
 

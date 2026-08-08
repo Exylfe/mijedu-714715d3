@@ -4,7 +4,7 @@ import {
   ArrowLeft, Trash2, EyeOff, Eye, Pin, Lock, Unlock, 
   Search, Filter, MessageSquare, Flame, AlertTriangle, Clock
 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -54,15 +54,7 @@ const PostManagement = () => {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!authLoading && (!user || !isSuperAdmin)) {
-      navigate('/');
-      return;
-    }
-    if (user && isSuperAdmin) fetchPosts();
-  }, [user, isSuperAdmin, authLoading]);
-
-  const fetchPosts = async () => {
+  const fetchPosts = useCallback(async () => {
     setIsLoading(true);
     const { data } = await supabase
       .from('posts')
@@ -91,7 +83,15 @@ const PostManagement = () => {
       })) as unknown as ManagedPost[]);
     }
     setIsLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading && (!user || !isSuperAdmin)) {
+      navigate('/');
+      return;
+    }
+    if (user && isSuperAdmin) fetchPosts();
+  }, [user, isSuperAdmin, authLoading, navigate, fetchPosts]);
 
   const toggleHidden = async (post: ManagedPost) => {
     setProcessingId(post.id);

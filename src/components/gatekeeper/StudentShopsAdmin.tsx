@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Store, CheckCircle2, Clock, XCircle, Search, Ban, Power, Package } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -32,7 +32,7 @@ const StudentShopsAdmin = ({ onRefresh }: StudentShopsAdminProps) => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'suspended'>('all');
 
-  const fetchShops = async () => {
+  const fetchShops = useCallback(async () => {
     setLoading(true);
     try {
       let query = supabase.from('student_shops').select('id, user_id, shop_name, description, status, is_active, created_at').order('created_at', { ascending: false });
@@ -61,9 +61,9 @@ const StudentShopsAdmin = ({ onRefresh }: StudentShopsAdminProps) => {
       await logError('fetch_shops', err.message);
     }
     setLoading(false);
-  };
+  }, [filter]);
 
-  useEffect(() => { fetchShops(); }, [filter]);
+  useEffect(() => { fetchShops(); }, [filter, fetchShops]);
 
   const handleApprove = async (shop: StudentShop) => {
     try {

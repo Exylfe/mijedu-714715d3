@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { UserPlus, UserCheck, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useEntityFollow, EntityType } from '@/hooks/useEntityFollow';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
 interface FollowButtonProps {

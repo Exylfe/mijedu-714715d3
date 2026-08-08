@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Users, Lock, Globe, Building2, Crown } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import PostCard from '@/components/PostCard';
 import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
@@ -55,17 +55,7 @@ const TribePage = () => {
   // Can current user open tribe admin hub?
   const canOpenTribeAdminHub = tribe && (isSuperAdmin || (isAdmin && adminTribe === tribe.name));
 
-  useEffect(() => {
-    if (id) {
-      fetchTribe();
-      fetchPosts();
-      if (user) {
-        fetchUserReactions();
-      }
-    }
-  }, [id, user]);
-
-  const fetchTribe = async () => {
+  const fetchTribe = useCallback(async () => {
     const { data } = await supabase
       .from('tribes')
       .select('id, name, type, logo_url, is_verified')
@@ -73,9 +63,9 @@ const TribePage = () => {
       .single();
     
     if (data) setTribe(data);
-  };
+  }, [id]);
 
-  const fetchPosts = async () => {
+  const fetchPosts = useCallback(async () => {
     setLoading(true);
     
     // Fetch public posts for this tribe
@@ -99,9 +89,9 @@ const TribePage = () => {
     }
 
     setLoading(false);
-  };
+  }, [tribe]);
 
-  const fetchPrivatePosts = async () => {
+  const fetchPrivatePosts = useCallback(async () => {
     if (!tribe || !isMember) return;
 
     const { data: privateData } = await supabase
@@ -119,18 +109,9 @@ const TribePage = () => {
     if (privateData) {
       setPrivatePosts(privateData as unknown as PostWithProfile[]);
     }
-  };
-
-  useEffect(() => {
-    if (tribe) {
-      fetchPosts();
-      if (isMember) {
-        fetchPrivatePosts();
-      }
-    }
   }, [tribe, isMember]);
 
-  const fetchUserReactions = async () => {
+  const fetchUserReactions = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('post_reactions')
@@ -140,7 +121,25 @@ const TribePage = () => {
     if (data) {
       setUserReactions(data.map(r => r.post_id));
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (id) {
+      fetchTribe();
+      if (user) {
+        fetchUserReactions();
+      }
+    }
+  }, [id, user, fetchTribe, fetchUserReactions]);
+
+  useEffect(() => {
+    if (tribe) {
+      fetchPosts();
+      if (isMember) {
+        fetchPrivatePosts();
+      }
+    }
+  }, [tribe, isMember, fetchPosts, fetchPrivatePosts]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);

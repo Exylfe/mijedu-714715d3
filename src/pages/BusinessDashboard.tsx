@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Crown, Plus, Edit, Trash2, ExternalLink, Megaphone, Package } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,11 +61,7 @@ const BusinessDashboard = () => {
     target_link: ''
   });
 
-  useEffect(() => {
-    fetchData();
-  }, [user]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
 
     const [productsRes, promosRes] = await Promise.all([
@@ -84,7 +80,11 @@ const BusinessDashboard = () => {
     if (productsRes.data) setProducts(productsRes.data);
     if (promosRes.data) setPromotedPosts(promosRes.data);
     setIsLoading(false);
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchData();
+  }, [user, fetchData]);
 
   const handleProductSubmit = async () => {
     if (!user || !productForm.title || !productForm.price) {

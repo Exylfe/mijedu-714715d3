@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   MessageSquare, Send, ArrowLeft, Lock, Globe, Timer, Check, CheckCheck, AlertCircle, Loader2,
 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,6 +99,73 @@ const RoomChat = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
+  const fetchRoomAndMessages = useCallback(async () => {
+    if (!roomId || !profile?.tribe) { setIsLoading(false); return; }
+
+    const { data: roomData, error: roomError } = await supabase
+      .from('rooms').select('id, title, tribe, post_id, is_active, last_activity_at').eq('id', roomId).single();
+
+    if (roomError || !roomData) { setAccessDenied(true); setIsLoading(false); return; }
+
+    const roomTribe = roomData.tribe;
+    if (!isSuperAdmin && roomTribe && roomTribe !== 'global' && roomTribe !== profile.tribe) {
+      setAccessDenied(true); setIsLoading(false); return;
+    }
+
+    let postVisibility = 'public';
+    let postTribe: string | null = null;
+
+    if (roomData.post_id) {
+      const { data: postData } = await supabase.from('posts').select('visibility, target_tribe').eq('id', roomData.post_id).single();
+      if (postData) { postVisibility = postData.visibility; postTribe = postData.target_tribe; }
+    }
+
+    if (postVisibility === 'private' && !isSuperAdmin) {
+      if (postTribe !== profile.tribe && roomTribe !== profile.tribe) {
+        setAccessDenied(true); setIsLoading(false); return;
+      }
+    }
+
+    setRoom({
+      id: roomData.id,
+      title: roomData.title,
+      tribe: roomData.tribe,
+      is_active: roomData.is_active,
+      last_activity_at: roomData.last_activity_at,
+      post_visibility: postVisibility,
+      post_tribe: postTribe,
+    });
+
+    const { data: messagesData } = await supabase
+      .from('room_messages')
+      .select('id, room_id, user_id, content, created_at')
+      .eq('room_id', roomId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(MESSAGE_PAGE_SIZE);
+
+    if (messagesData && messagesData.length > 0) {
+      setHasOlderMessages(messagesData.length === MESSAGE_PAGE_SIZE);
+      const oldest = messagesData[messagesData.length - 1];
+      setOldestCursor({ created_at: oldest.created_at, id: oldest.id });
+
+      const userIds = [...new Set(messagesData.map((m) => m.user_id))];
+      const { data: profiles } = await supabase.from('profiles').select('user_id, nickname, tribe').in('user_id', userIds);
+      const profileMap = new Map(profiles?.map((p) => [p.user_id, { nickname: p.nickname, tribe: p.tribe }]));
+
+      setMessages(messagesData.reverse().map((m) => ({
+        ...m,
+        status: 'delivered' as const,
+        nickname: profileMap.get(m.user_id)?.nickname || undefined,
+        tribe: profileMap.get(m.user_id)?.tribe || undefined,
+      })));
+    } else {
+      setHasOlderMessages(false);
+    }
+
+    setIsLoading(false);
+  }, [roomId, profile?.tribe, isSuperAdmin]);
+
   // ---------- Initial load + Realtime subscription ----------
   useEffect(() => {
     // Wait for confirmed session before subscribing — prevents RLS errors.
@@ -179,7 +246,7 @@ const RoomChat = () => {
       safeRemoveChannel(channel);
       channelRef.current = null;
     };
-  }, [roomId, user?.id, authLoading]);
+  }, [roomId, user?.id, authLoading, fetchRoomAndMessages]);
 
   // Sweep expired typing entries every second
   useEffect(() => {
@@ -197,74 +264,7 @@ const RoomChat = () => {
     const lastActivity = room.last_activity_at ? new Date(room.last_activity_at) : new Date();
     const expiresAt = new Date(lastActivity.getTime() + ROOM_TTL_HOURS * 60 * 60 * 1000);
     notify.roomExpiring(room.title, room.id, expiresAt);
-  }, [room?.id, room?.last_activity_at, room?.is_active]);
-
-  const fetchRoomAndMessages = async () => {
-    if (!roomId || !profile?.tribe) { setIsLoading(false); return; }
-
-    const { data: roomData, error: roomError } = await supabase
-      .from('rooms').select('id, title, tribe, post_id, is_active, last_activity_at').eq('id', roomId).single();
-
-    if (roomError || !roomData) { setAccessDenied(true); setIsLoading(false); return; }
-
-    const roomTribe = roomData.tribe;
-    if (!isSuperAdmin && roomTribe && roomTribe !== 'global' && roomTribe !== profile.tribe) {
-      setAccessDenied(true); setIsLoading(false); return;
-    }
-
-    let postVisibility = 'public';
-    let postTribe: string | null = null;
-
-    if (roomData.post_id) {
-      const { data: postData } = await supabase.from('posts').select('visibility, target_tribe').eq('id', roomData.post_id).single();
-      if (postData) { postVisibility = postData.visibility; postTribe = postData.target_tribe; }
-    }
-
-    if (postVisibility === 'private' && !isSuperAdmin) {
-      if (postTribe !== profile.tribe && roomTribe !== profile.tribe) {
-        setAccessDenied(true); setIsLoading(false); return;
-      }
-    }
-
-    setRoom({
-      id: roomData.id,
-      title: roomData.title,
-      tribe: roomData.tribe,
-      is_active: roomData.is_active,
-      last_activity_at: roomData.last_activity_at,
-      post_visibility: postVisibility,
-      post_tribe: postTribe,
-    });
-
-    const { data: messagesData } = await supabase
-      .from('room_messages')
-      .select('id, room_id, user_id, content, created_at')
-      .eq('room_id', roomId)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(MESSAGE_PAGE_SIZE);
-
-    if (messagesData && messagesData.length > 0) {
-      setHasOlderMessages(messagesData.length === MESSAGE_PAGE_SIZE);
-      const oldest = messagesData[messagesData.length - 1];
-      setOldestCursor({ created_at: oldest.created_at, id: oldest.id });
-
-      const userIds = [...new Set(messagesData.map((m) => m.user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, nickname, tribe').in('user_id', userIds);
-      const profileMap = new Map(profiles?.map((p) => [p.user_id, { nickname: p.nickname, tribe: p.tribe }]));
-
-      setMessages(messagesData.reverse().map((m) => ({
-        ...m,
-        status: 'delivered' as const,
-        nickname: profileMap.get(m.user_id)?.nickname || undefined,
-        tribe: profileMap.get(m.user_id)?.tribe || undefined,
-      })));
-    } else {
-      setHasOlderMessages(false);
-    }
-
-    setIsLoading(false);
-  };
+  }, [room]);
 
   const loadOlderMessages = useCallback(async () => {
     if (isLoadingOlder || !hasOlderMessages || !roomId) return;

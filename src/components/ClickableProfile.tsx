@@ -1,4 +1,4 @@
-import { useProfileCard } from '@/contexts/ProfileCardContext';
+import { useProfileCard } from '@/hooks/useProfileCard';
 
 interface ClickableProfileProps {
   userId?: string;

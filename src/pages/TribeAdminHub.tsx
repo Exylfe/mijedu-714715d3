@@ -7,7 +7,7 @@ import {
   CheckCircle, XCircle, Crown, GraduationCap, Menu
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -73,35 +73,7 @@ const TribeAdminHub = () => {
   // Access control
   const hasAccess = isSuperAdmin || (isAdmin && adminTribe === targetTribe);
 
-  useEffect(() => {
-    if (!user || !isAdmin) {
-      navigate('/');
-      return;
-    }
-    
-    if (!hasAccess) {
-      toast({ title: 'Access denied', description: 'You do not have permission to manage this tribe', variant: 'destructive' });
-      navigate('/gatekeeper');
-      return;
-    }
-
-    if (targetTribe) {
-      fetchData();
-    }
-  }, [user, isAdmin, hasAccess, targetTribe]);
-
-  const fetchData = async () => {
-    setLoading(true);
-    await Promise.all([
-      fetchTribeInfo(),
-      fetchMembers(),
-      fetchFlaggedPosts(),
-      fetchAnalytics()
-    ]);
-    setLoading(false);
-  };
-
-  const fetchTribeInfo = async () => {
+  const fetchTribeInfo = useCallback(async () => {
     if (!targetTribe) return;
     const { data } = await supabase
       .from('tribes')
@@ -109,9 +81,9 @@ const TribeAdminHub = () => {
       .eq('name', targetTribe)
       .single();
     if (data) setTribe(data);
-  };
+  }, [targetTribe]);
 
-  const fetchMembers = async () => {
+  const fetchMembers = useCallback(async () => {
     if (!targetTribe) return;
     const { data } = await supabase
       .from('profiles')
@@ -119,9 +91,9 @@ const TribeAdminHub = () => {
       .eq('tribe', targetTribe)
       .order('created_at', { ascending: false });
     if (data) setMembers(data as TribeMember[]);
-  };
+  }, [targetTribe]);
 
-  const fetchFlaggedPosts = async () => {
+  const fetchFlaggedPosts = useCallback(async () => {
     if (!targetTribe) return;
     const { data } = await supabase
       .from('posts')
@@ -138,9 +110,9 @@ const TribeAdminHub = () => {
       const tribePosts = data.filter(p => (p.profiles as any)?.[0]?.tribe === targetTribe);
       setFlaggedPosts(tribePosts as unknown as FlaggedPost[]);
     }
-  };
+  }, [targetTribe]);
 
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     if (!targetTribe) return;
     
     // New members this week
@@ -170,7 +142,35 @@ const TribeAdminHub = () => {
       });
       setActivityByHour(hourCounts);
     }
-  };
+  }, [targetTribe]);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    await Promise.all([
+      fetchTribeInfo(),
+      fetchMembers(),
+      fetchFlaggedPosts(),
+      fetchAnalytics()
+    ]);
+    setLoading(false);
+  }, [fetchTribeInfo, fetchMembers, fetchFlaggedPosts, fetchAnalytics]);
+
+  useEffect(() => {
+    if (!user || !isAdmin) {
+      navigate('/');
+      return;
+    }
+    
+    if (!hasAccess) {
+      toast({ title: 'Access denied', description: 'You do not have permission to manage this tribe', variant: 'destructive' });
+      navigate('/gatekeeper');
+      return;
+    }
+
+    if (targetTribe) {
+      fetchData();
+    }
+  }, [user, isAdmin, hasAccess, targetTribe, fetchData, navigate, toast]);
 
   const logAdminAction = async (actionType: string, targetType: string, targetId?: string, details?: object) => {
     if (!user?.id) return;

@@ -3,7 +3,7 @@ import { ArrowLeft, User, Lock, Building2, LogOut, Store, MessageCircle } from '
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import ProfileSection from '@/components/settings/ProfileSection';
 import BrandProfileSection from '@/components/settings/BrandProfileSection';
 import SecuritySection from '@/components/settings/SecuritySection';

@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Trophy, Medal, Award } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useIndividualLeaderboard } from '@/hooks/useLeaderboard';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { getLevel } from '@/utils/pointsSystem';
 
 const RANK_STYLES = [

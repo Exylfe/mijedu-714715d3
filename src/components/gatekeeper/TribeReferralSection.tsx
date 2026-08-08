@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { UserPlus, Loader2, Copy, RefreshCw, Ban, Building2 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 
 interface TribeOption { id: string; name: string; type: string }
 interface PendingInvite {

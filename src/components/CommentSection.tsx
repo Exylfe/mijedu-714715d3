@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -30,6 +30,42 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [showAll, setShowAll] = useState(false);
+
+  const fetchComments = useCallback(async () => {
+    setIsLoading(true);
+    
+    const { data, error } = await supabase
+      .from('post_comments')
+      .select('id, content, created_at, user_id')
+      .eq('post_id', postId)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error) {
+      console.error('Error fetching comments:', error);
+      setIsLoading(false);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      // Fetch profiles for all commenters
+      const userIds = [...new Set(data.map(c => c.user_id))];
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, nickname, tribe')
+        .in('user_id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, { nickname: p.nickname, tribe: p.tribe }]));
+
+      setComments(data.map(c => ({
+        ...c,
+        nickname: profileMap.get(c.user_id)?.nickname,
+        tribe: profileMap.get(c.user_id)?.tribe
+      })));
+    }
+
+    setIsLoading(false);
+  }, [postId]);
 
   useEffect(() => {
     fetchComments();
@@ -66,43 +102,7 @@ const CommentSection = ({ postId }: CommentSectionProps) => {
     return () => {
       safeRemoveChannel(channel);
     };
-  }, [postId]);
-
-  const fetchComments = async () => {
-    setIsLoading(true);
-    
-    const { data, error } = await supabase
-      .from('post_comments')
-      .select('id, content, created_at, user_id')
-      .eq('post_id', postId)
-      .order('created_at', { ascending: false })
-      .limit(20);
-
-    if (error) {
-      console.error('Error fetching comments:', error);
-      setIsLoading(false);
-      return;
-    }
-
-    if (data && data.length > 0) {
-      // Fetch profiles for all commenters
-      const userIds = [...new Set(data.map(c => c.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, nickname, tribe')
-        .in('user_id', userIds);
-
-      const profileMap = new Map(profiles?.map(p => [p.user_id, { nickname: p.nickname, tribe: p.tribe }]));
-
-      setComments(data.map(c => ({
-        ...c,
-        nickname: profileMap.get(c.user_id)?.nickname,
-        tribe: profileMap.get(c.user_id)?.tribe
-      })));
-    }
-
-    setIsLoading(false);
-  };
+  }, [postId, fetchComments]);
 
   const handleSubmit = async () => {
     if (!newComment.trim() || !user || !profile) return;

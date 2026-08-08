@@ -3,7 +3,7 @@ import { ArrowLeft, Send, ShieldCheck, Loader2, Paperclip, FileText, X } from 'l
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import AdaptiveLogo from '@/components/AdaptiveLogo';

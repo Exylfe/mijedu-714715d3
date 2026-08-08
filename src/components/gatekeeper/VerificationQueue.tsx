@@ -10,7 +10,7 @@
  } from '@/components/ui/dialog';
  import GlassCard from './GlassCard';
  import { supabase } from '@/integrations/supabase/client';
- import { useAuth } from '@/contexts/AuthContext';
+ import { useAuth } from '@/hooks/useAuth';
  import { toast } from 'sonner';
  
  interface PendingMember {

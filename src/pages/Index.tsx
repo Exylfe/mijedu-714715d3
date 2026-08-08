@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import SplashScreen from '@/components/SplashScreen';
 import TribeCard, { Tribe } from '@/components/TribeCard';
 import BottomNav from '@/components/BottomNav';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import { LogIn, Shield, Sparkles, ShieldCheck, GraduationCap, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';

@@ -1,5 +1,5 @@
-import { useAuth } from '@/contexts/AuthContext';
-import { useViewAs } from '@/contexts/ViewAsContext';
+import { useAuth } from '@/hooks/useAuth';
+import { useViewAs } from '@/hooks/useViewAs';
 
 /**
  * Hook that returns auth values with View-As simulation applied.

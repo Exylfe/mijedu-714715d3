@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { notify } from '@/lib/notifications';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import imageCompression from 'browser-image-compression';
 import GlassCard from './GlassCard';
 import { ACCEPT_IMAGES } from '@/lib/uploadAccept';

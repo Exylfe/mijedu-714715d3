@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,7 +6,7 @@ import {
   Image, User, Loader2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -36,15 +36,7 @@ const VerificationStation = () => {
   const [imageLoading, setImageLoading] = useState(false);
   const [reviewImageUrl, setReviewImageUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!user || !isAdmin) {
-      navigate('/');
-      return;
-    }
-    fetchPendingStudents();
-  }, [user, isAdmin]);
-
-  const fetchPendingStudents = async () => {
+  const fetchPendingStudents = useCallback(async () => {
     setLoading(true);
 
     let query = supabase
@@ -81,7 +73,15 @@ const VerificationStation = () => {
       setPendingStudents(students.filter(s => s.student_id_url));
     }
     setLoading(false);
-  };
+  }, [isSuperAdmin, adminTribe]);
+
+  useEffect(() => {
+    if (!user || !isAdmin) {
+      navigate('/');
+      return;
+    }
+    fetchPendingStudents();
+  }, [user, isAdmin, navigate, fetchPendingStudents]);
 
   const handleReview = async (student: PendingStudent) => {
     setSelectedStudent(student);

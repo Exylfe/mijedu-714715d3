@@ -5,7 +5,7 @@ import { shareProduct } from '@/lib/shareProduct';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 
 interface Product {
   id: string;
@@ -32,20 +32,14 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
   const { profile } = useAuth();
   const [copied, setCopied] = useState(false);
 
-  // Track product view when modal opens
+  // Track product view when modal opens (once per open / per product)
   useEffect(() => {
-    if (isOpen && product) {
-      trackView();
-    }
-  }, [isOpen, product?.id]);
-
-  const trackView = async () => {
-    if (!product) return;
-    await supabase.from('product_views').insert({
+    if (!isOpen || !product) return;
+    void supabase.from('product_views').insert({
       product_id: product.id,
       viewer_tribe: profile?.tribe || null
     });
-  };
+  }, [isOpen, product, profile?.tribe]);
 
   const trackClick = async (clickType: 'whatsapp' | 'website' | 'details') => {
     if (!product) return;

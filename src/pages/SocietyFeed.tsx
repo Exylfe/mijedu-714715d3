@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Users, Plus, Building2, Store, HelpCircle, BookOpen, MessageSquare } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
 import { FeedSkeleton } from '@/components/FeedSkeleton';
 import PostCard from '@/components/PostCard';

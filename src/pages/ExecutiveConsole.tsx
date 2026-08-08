@@ -4,7 +4,7 @@ import {
   Shield, ArrowLeft, CheckCircle2, XCircle, Package, Image, 
   Clock, Eye, Building2, Globe, Users, Filter, UserPlus, Crown, Trash2, Loader2, Mail
 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -68,18 +68,7 @@ const ExecutiveConsole = () => {
   const [adminInviteEmail, setAdminInviteEmail] = useState('');
   const [adminInviteBusy, setAdminInviteBusy] = useState(false);
 
-  useEffect(() => {
-    if (!authLoading && (!user || !isSuperAdmin)) {
-      navigate('/');
-      toast({ title: 'Access denied', description: 'Executive Console is for super admins only', variant: 'destructive' });
-      return;
-    }
-    if (user && isSuperAdmin) {
-      fetchPendingItems();
-    }
-  }, [user, isSuperAdmin, authLoading, navigate]);
-
-  const fetchPendingItems = async () => {
+  const fetchPendingItems = useCallback(async () => {
     setIsLoading(true);
     
     // Fetch pending products
@@ -156,7 +145,18 @@ const ExecutiveConsole = () => {
     }
 
     setIsLoading(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!authLoading && (!user || !isSuperAdmin)) {
+      navigate('/');
+      toast({ title: 'Access denied', description: 'Executive Console is for super admins only', variant: 'destructive' });
+      return;
+    }
+    if (user && isSuperAdmin) {
+      fetchPendingItems();
+    }
+  }, [user, isSuperAdmin, authLoading, navigate, toast, fetchPendingItems]);
 
   const approveProduct = async (id: string) => {
     setProcessingId(id);

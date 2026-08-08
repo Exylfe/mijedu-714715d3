@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { notify } from '@/lib/notifications';
 
 /**
@@ -10,7 +10,7 @@ export const useRetentionReminder = () => {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user) {
+    if (!user?.id) {
       notify.cancelRetention();
       return;
     }

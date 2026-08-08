@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Crown, ArrowLeft, Package, Eye, MousePointer, Users, TrendingUp, MapPin, Plus, Pencil, Trash2, EyeOff, LayoutDashboard, Store, BarChart3, Settings, Megaphone, Tag, Gift, Loader2 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,12 +26,36 @@ const BrandHub = () => {
   const [activeSection, setActiveSection] = useState<Section>('dashboard');
   const [editingProduct, setEditingProduct] = useState<ProductData | null>(null);
 
-  useEffect(() => {
-    if (!user) { navigate('/auth'); return; }
-    initBrand();
+  const fetchProducts = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('products')
+      .select('id, title, description, price, image_url, is_active, status, is_sold_out, buy_link')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+    setProducts(data || []);
   }, [user]);
 
-  const initBrand = async () => {
+  const fetchStats = useCallback(async (brandId: string) => {
+    if (!user) return;
+    const { data: prods } = await supabase.from('products').select('id').eq('user_id', user.id);
+    const pIds = prods?.map(p => p.id) || [];
+    let views = 0, clicks = 0, whatsapp = 0, website = 0;
+    if (pIds.length > 0) {
+      const [{ count: vc }, { data: cl }] = await Promise.all([
+        supabase.from('product_views').select('*', { count: 'exact', head: true }).in('product_id', pIds),
+        supabase.from('product_clicks').select('click_type').in('product_id', pIds),
+      ]);
+      views = vc || 0;
+      clicks = cl?.length || 0;
+      whatsapp = cl?.filter(c => c.click_type === 'whatsapp').length || 0;
+      website = cl?.filter(c => c.click_type === 'website').length || 0;
+    }
+    const { count: fc } = await supabase.from('entity_follows').select('*', { count: 'exact', head: true }).eq('entity_type', 'brand').eq('entity_id', brandId);
+    setStats({ views, clicks, whatsapp, website, followers: fc || 0 });
+  }, [user]);
+
+  const initBrand = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
 
@@ -73,36 +97,12 @@ const BrandHub = () => {
       await Promise.all([fetchProducts(), fetchStats(data.id)]);
     }
     setIsLoading(false);
-  };
+  }, [user, fetchProducts, fetchStats]);
 
-  const fetchProducts = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
-      .from('products')
-      .select('id, title, description, price, image_url, is_active, status, is_sold_out, buy_link')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
-    setProducts(data || []);
-  }, [user]);
-
-  const fetchStats = async (brandId: string) => {
-    if (!user) return;
-    const { data: prods } = await supabase.from('products').select('id').eq('user_id', user.id);
-    const pIds = prods?.map(p => p.id) || [];
-    let views = 0, clicks = 0, whatsapp = 0, website = 0;
-    if (pIds.length > 0) {
-      const [{ count: vc }, { data: cl }] = await Promise.all([
-        supabase.from('product_views').select('*', { count: 'exact', head: true }).in('product_id', pIds),
-        supabase.from('product_clicks').select('click_type').in('product_id', pIds),
-      ]);
-      views = vc || 0;
-      clicks = cl?.length || 0;
-      whatsapp = cl?.filter(c => c.click_type === 'whatsapp').length || 0;
-      website = cl?.filter(c => c.click_type === 'website').length || 0;
-    }
-    const { count: fc } = await supabase.from('entity_follows').select('*', { count: 'exact', head: true }).eq('entity_type', 'brand').eq('entity_id', brandId);
-    setStats({ views, clicks, whatsapp, website, followers: fc || 0 });
-  };
+  useEffect(() => {
+    if (!user) { navigate('/auth'); return; }
+    initBrand();
+  }, [user, navigate, initBrand]);
 
   const toggleVisibility = async (p: ProductData) => {
     const { error } = await supabase.from('products').update({ is_active: !p.is_active }).eq('id', p.id);

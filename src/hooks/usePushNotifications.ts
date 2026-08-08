@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -19,7 +19,7 @@ export const usePushNotifications = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user || !PUSH_ENABLED) return;
+    if (!user?.id || !PUSH_ENABLED) return;
 
     let mounted = true;
     let cleanup: (() => void) | null = null;

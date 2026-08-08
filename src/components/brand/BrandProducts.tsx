@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Package, Plus, Edit, Trash2, Star, Ban, Eye, EyeOff, Clock, CheckCircle2, XCircle, Globe, Users, Upload, X, Loader2, Share2 } from 'lucide-react';
 import { shareProduct } from '@/lib/shareProduct';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,14 +91,7 @@ const BrandProducts = () => {
     target_tribe: 'global'
   });
 
-  useEffect(() => {
-    if (user) {
-      fetchProducts();
-      fetchTribes();
-    }
-  }, [user]);
-
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('products')
@@ -118,16 +111,23 @@ const BrandProducts = () => {
       setProducts(productsWithDefaults);
     }
     setIsLoading(false);
-  };
+  }, [user]);
 
-  const fetchTribes = async () => {
+  const fetchTribes = useCallback(async () => {
     const { data } = await supabase
       .from('tribes')
       .select('id, name, type')
       .eq('is_visible', true)
       .order('name');
     if (data) setTribes(data);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      fetchProducts();
+      fetchTribes();
+    }
+  }, [user, fetchProducts, fetchTribes]);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

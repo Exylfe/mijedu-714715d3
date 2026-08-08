@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Store, ShoppingBag, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/BottomNav';
 import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
@@ -45,15 +45,7 @@ const BrandPage = () => {
   const [loading, setLoading] = useState(true);
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('market');
 
-  useEffect(() => {
-    if (id) {
-      fetchBrand();
-      fetchProducts();
-      fetchPromotedPosts();
-    }
-  }, [id]);
-
-  const fetchBrand = async () => {
+  const fetchBrand = useCallback(async () => {
     const { data } = await supabase
       .from('brands')
       .select('id, brand_name, logo_url, user_id, is_verified')
@@ -62,9 +54,15 @@ const BrandPage = () => {
     
     if (data) setBrand(data);
     setLoading(false);
-  };
+  }, [id]);
 
-  const fetchProducts = async () => {
+  useEffect(() => {
+    if (id) {
+      fetchBrand();
+    }
+  }, [id, fetchBrand]);
+
+  const fetchProducts = useCallback(async () => {
     const { data } = await supabase
       .from('products')
       .select('id, title, description, price, image_url, buy_link, user_id')
@@ -76,9 +74,9 @@ const BrandPage = () => {
       const brandProducts = data.filter(p => p.user_id === brand.user_id);
       setProducts(brandProducts);
     }
-  };
+  }, [brand]);
 
-  const fetchPromotedPosts = async () => {
+  const fetchPromotedPosts = useCallback(async () => {
     if (!brand) return;
     
     const { data } = await supabase
@@ -89,14 +87,14 @@ const BrandPage = () => {
       .order('created_at', { ascending: false });
 
     if (data) setPromotedPosts(data);
-  };
+  }, [brand]);
 
   useEffect(() => {
     if (brand) {
       fetchProducts();
       fetchPromotedPosts();
     }
-  }, [brand]);
+  }, [brand, fetchProducts, fetchPromotedPosts]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);

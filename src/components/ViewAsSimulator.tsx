@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useViewAs } from '@/contexts/ViewAsContext';
+import { useAuth } from '@/hooks/useAuth';
+import { useViewAs } from '@/hooks/useViewAs';
 import { useNavigate } from 'react-router-dom';
 
 const ViewAsSimulator = () => {

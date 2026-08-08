@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Star, Bug, Lightbulb, MessageSquare, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,7 @@ const FeedbackSection = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
 
-  const fetchFeedback = async () => {
+  const fetchFeedback = useCallback(async () => {
     setLoading(true);
     let query = supabase
       .from('feedback' as any)
@@ -46,9 +46,9 @@ const FeedbackSection = () => {
     const { data } = await query;
     setEntries((data as any as FeedbackEntry[]) || []);
     setLoading(false);
-  };
+  }, [filter]);
 
-  useEffect(() => { fetchFeedback(); }, [filter]);
+  useEffect(() => { fetchFeedback(); }, [filter, fetchFeedback]);
 
   const avgRating = entries.length > 0
     ? (entries.reduce((sum, e) => sum + (e.rating || 0), 0) / entries.length).toFixed(1)

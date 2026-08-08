@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Users, ArrowLeft, Clock, Flame, Lock, Globe, Timer } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -36,35 +36,7 @@ const Rooms = () => {
   const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
   const [showExpired, setShowExpired] = useState(false);
 
-  useEffect(() => {
-    fetchRooms(false);
-
-    const channel = supabase
-      .channel(uniqueChannelName('rooms-list'))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rooms' }, (payload) => {
-        const r: any = payload.new;
-        // Don't notify the creator about their own room
-        if (r?.user_id && user?.id && r.user_id !== user.id && r?.title) {
-          // Only if room is in user's tribe (or global)
-          if (isSuperAdmin || !r.tribe || r.tribe === profile?.tribe || r.tribe === 'global') {
-            notify.newRoom(r.title, r.id);
-          }
-        }
-        setCursor(null);
-        setHasMore(true);
-        fetchRooms(false);
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms' }, () => {
-        setCursor(null);
-        setHasMore(true);
-        fetchRooms(false);
-      })
-      .subscribe();
-
-    return () => { safeRemoveChannel(channel); };
-  }, [profile?.tribe, showExpired, user?.id, isSuperAdmin]);
-
-  const enrichRooms = async (roomsData: any[]): Promise<RoomWithDetails[]> => {
+  const enrichRooms = useCallback(async (roomsData: any[]): Promise<RoomWithDetails[]> => {
     if ((!profile?.tribe && !isSuperAdmin) || roomsData.length === 0) return [];
 
     const postIds = roomsData.filter(r => r.post_id).map(r => r.post_id);
@@ -110,7 +82,7 @@ const Rooms = () => {
         }
         return false;
       });
-  };
+  }, [profile?.tribe, isSuperAdmin]);
 
   const fetchRooms = useCallback(async (loadMore: boolean, explicitCursor?: { created_at: string; id: string } | null) => {
     if (!profile?.tribe && !isSuperAdmin) { setIsLoading(false); return; }
@@ -172,7 +144,35 @@ const Rooms = () => {
     }
     setIsLoading(false);
     setIsLoadingMore(false);
-  }, [profile?.tribe, showExpired, isSuperAdmin]);
+  }, [profile?.tribe, showExpired, isSuperAdmin, enrichRooms]);
+
+  useEffect(() => {
+    fetchRooms(false);
+
+    const channel = supabase
+      .channel(uniqueChannelName('rooms-list'))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rooms' }, (payload) => {
+        const r: any = payload.new;
+        // Don't notify the creator about their own room
+        if (r?.user_id && user?.id && r.user_id !== user.id && r?.title) {
+          // Only if room is in user's tribe (or global)
+          if (isSuperAdmin || !r.tribe || r.tribe === profile?.tribe || r.tribe === 'global') {
+            notify.newRoom(r.title, r.id);
+          }
+        }
+        setCursor(null);
+        setHasMore(true);
+        fetchRooms(false);
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms' }, () => {
+        setCursor(null);
+        setHasMore(true);
+        fetchRooms(false);
+      })
+      .subscribe();
+
+    return () => { safeRemoveChannel(channel); };
+  }, [profile?.tribe, showExpired, user?.id, isSuperAdmin, fetchRooms]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     if (item === 'home') navigate('/feed');

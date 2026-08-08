@@ -2,9 +2,9 @@ import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-
 import { MoreVertical, RefreshCw, Info, Settings, Shield, Crown, Store, LogOut, Sparkles, EyeOff, User, Bot, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
-import { useViewAs } from '@/contexts/ViewAsContext';
+import { useViewAs } from '@/hooks/useViewAs';
 import { useApprovedShop } from '@/hooks/useApprovedShop';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import NotificationBell from '@/components/NotificationBell';

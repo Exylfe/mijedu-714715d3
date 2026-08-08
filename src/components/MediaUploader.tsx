@@ -3,7 +3,7 @@ import { Image, Video, Music, FileText, X, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import imageCompression from 'browser-image-compression';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { fetchWithBackoff } from '@/utils/fetchWithBackoff';
 import { ACCEPT_MEDIA } from '@/lib/uploadAccept';
 

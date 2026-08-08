@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Shield, Sparkles, GraduationCap } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import WaitingRoomTips from '@/components/WaitingRoomTips';

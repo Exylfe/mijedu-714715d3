@@ -33,18 +33,7 @@ const CreatorStudio = () => {
   const [totalViews, setTotalViews] = useState(0);
   const [totalEngagement, setTotalEngagement] = useState(0);
 
-  useEffect(() => {
-    if (!isLoading && (!user || !isAdmin)) {
-      navigate('/');
-      return;
-    }
-
-    if (user && isAdmin) {
-      fetchData();
-    }
-  }, [user, isAdmin, isLoading, navigate]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
 
     // Fetch user's posts with stats
@@ -87,7 +76,18 @@ const CreatorStudio = () => {
     }
 
     setLoading(false);
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (!isLoading && (!user || !isAdmin)) {
+      navigate('/');
+      return;
+    }
+
+    if (user && isAdmin) {
+      fetchData();
+    }
+  }, [user, isAdmin, isLoading, navigate, fetchData]);
 
   if (isLoading || loading) {
     return (

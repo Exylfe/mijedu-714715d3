@@ -11,7 +11,7 @@ import MemberCard from './MemberCard';
 import GlassCard from './GlassCard';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 
 
 interface Member {

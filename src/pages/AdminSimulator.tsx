@@ -13,8 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAuth } from '@/contexts/AuthContext';
-import { useViewAs, SimulatedRole } from '@/contexts/ViewAsContext';
+import { useAuth } from '@/hooks/useAuth';
+import { SimulatedRole } from '@/contexts/ViewAsContext';
+import { useViewAs } from '@/hooks/useViewAs';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import AdaptiveLogo from '@/components/AdaptiveLogo';

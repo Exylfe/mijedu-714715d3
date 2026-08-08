@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Building2, Store, Settings, Plus, Eye, EyeOff, 
@@ -56,18 +56,13 @@ const ControlTower = () => {
   const [newBrandEmail, setNewBrandEmail] = useState('');
   const [addingBrand, setAddingBrand] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-    subscribeToChanges();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     await Promise.all([fetchTribes(), fetchBrands(), fetchSettings()]);
     setIsLoading(false);
-  };
+  }, [fetchTribes, fetchBrands, fetchSettings]);
 
-  const fetchTribes = async () => {
+  const fetchTribes = useCallback(async () => {
     const { data, error } = await supabase
       .from('tribes')
       .select('id, name, type, is_visible, logo_url')
@@ -77,9 +72,9 @@ const ControlTower = () => {
     if (!error && data) {
       setTribes(data as Tribe[]);
     }
-  };
+  }, []);
 
-  const fetchBrands = async () => {
+  const fetchBrands = useCallback(async () => {
     const { data, error } = await supabase
       .from('brands')
       .select('id, user_id, brand_name, is_active, logo_url')
@@ -88,9 +83,9 @@ const ControlTower = () => {
     if (!error && data) {
       setBrands(data as unknown as Brand[]);
     }
-  };
+  }, []);
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     const { data, error } = await supabase
       .from('app_settings')
       .select('key, value');
@@ -108,9 +103,9 @@ const ControlTower = () => {
           { enabled: false, image_url: null, target_url: null }
       });
     }
-  };
+  }, []);
 
-  const subscribeToChanges = () => {
+  const subscribeToChanges = useCallback(() => {
     const tribesChannel = supabase
       .channel(uniqueChannelName('tribes-changes'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tribes' }, () => {
@@ -129,7 +124,12 @@ const ControlTower = () => {
       safeRemoveChannel(tribesChannel);
       safeRemoveChannel(settingsChannel);
     };
-  };
+  }, [fetchTribes, fetchSettings]);
+
+  useEffect(() => {
+    fetchData();
+    subscribeToChanges();
+  }, [fetchData, subscribeToChanges]);
 
   const toggleTribeVisibility = async (tribe: Tribe) => {
     setProcessingId(tribe.id);

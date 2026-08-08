@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { shareInvite } from '@/lib/invite';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import PostCard from '@/components/PostCard';
@@ -103,28 +103,7 @@ const ProfilePage = () => {
   // Can current viewer open tribe admin hub for this profile's tribe?
   const canOpenTribeAdminHub = profile && (isSuperAdmin || (isAdmin && adminTribe === profile.tribe));
 
-  useEffect(() => {
-    if (id) {
-      fetchProfile();
-    }
-  }, [id]);
-  useEffect(() => {
-    if (profile) {
-      fetchUserPosts();
-      fetchTribeInfo();
-      if (user) {
-        fetchUserReactions();
-      }
-      if (isVipBrand) {
-        fetchProducts();
-        if (canSeeBrandStats) {
-          fetchBrandStats();
-        }
-      }
-    }
-  }, [profile, user, isVipBrand, canSeeBrandStats]);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('profiles')
@@ -136,9 +115,9 @@ const ProfilePage = () => {
       setProfile(data as Profile);
     }
     setLoading(false);
-  };
+  }, [id]);
 
-  const fetchTribeInfo = async () => {
+  const fetchTribeInfo = useCallback(async () => {
     if (!profile) return;
     const { data } = await supabase
       .from('tribes')
@@ -146,9 +125,9 @@ const ProfilePage = () => {
       .eq('name', profile.tribe)
       .single();
     if (data) setTribeInfo(data);
-  };
+  }, [profile]);
 
-  const fetchBrandStats = async () => {
+  const fetchBrandStats = useCallback(async () => {
     if (!profile) return;
     
     // Get product count
@@ -188,9 +167,9 @@ const ProfilePage = () => {
       totalClicks,
       productCount: productCount || 0
     });
-  };
+  }, [profile]);
 
-  const fetchUserPosts = async () => {
+  const fetchUserPosts = useCallback(async () => {
     if (!profile) return;
     
     const { data } = await supabase
@@ -211,9 +190,9 @@ const ProfilePage = () => {
       }));
       setPosts(postsWithProfile);
     }
-  };
+  }, [profile]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
     if (!profile) return;
     
     const { data } = await supabase
@@ -224,9 +203,9 @@ const ProfilePage = () => {
       .order('created_at', { ascending: false });
 
     if (data) setProducts(data);
-  };
+  }, [profile]);
 
-  const fetchUserReactions = async () => {
+  const fetchUserReactions = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('post_reactions')
@@ -236,7 +215,29 @@ const ProfilePage = () => {
     if (data) {
       setUserReactions(data.map(r => r.post_id));
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (id) {
+      fetchProfile();
+    }
+  }, [id, fetchProfile]);
+
+  useEffect(() => {
+    if (profile) {
+      fetchUserPosts();
+      fetchTribeInfo();
+      if (user) {
+        fetchUserReactions();
+      }
+      if (isVipBrand) {
+        fetchProducts();
+        if (canSeeBrandStats) {
+          fetchBrandStats();
+        }
+      }
+    }
+  }, [profile, user, isVipBrand, canSeeBrandStats, fetchUserPosts, fetchTribeInfo, fetchUserReactions, fetchProducts, fetchBrandStats]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);

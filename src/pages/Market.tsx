@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Store, Search, ShoppingBag, BadgeCheck, Star, Ban, Sparkles, Filter, Laptop, Home, Book, Shirt, Heart, Pencil, UtensilsCrossed, Wrench, Gamepad2, Dumbbell, BookOpen, Watch, Share2 } from 'lucide-react';
 import { shareProduct } from '@/lib/shareProduct';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query';
 import { MarketSkeleton } from '@/components/FeedSkeleton';
 import ImmersiveHeader from '@/components/ImmersiveHeader';

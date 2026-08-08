@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Users, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
 import { FeedSkeleton } from '@/components/FeedSkeleton';
 import PostCard from '@/components/PostCard';
@@ -62,7 +62,7 @@ const TribeFeed = () => {
   const [billboards, setBillboards] = useState<Billboard[]>([]);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [cursor, setCursor] = useState<{ created_at: string; id: string } | null>(null);
+  const cursorRef = useRef<{ created_at: string; id: string } | null>(null);
   const [tribeMemberCount, setTribeMemberCount] = useState<number | null>(null);
   const PAGE_SIZE = 15;
 
@@ -72,25 +72,26 @@ const TribeFeed = () => {
   const effectiveTribe = (realIsSuperAdmin && selectedTribe) ? selectedTribe : userTribe;
 
   // Fetch tribes for super admin tribe selector
+  const fetchTribes = useCallback(async () => {
+    const { data } = await supabase
+      .from('tribes')
+      .select('id, name')
+      .eq('is_visible', true)
+      .order('name');
+    if (data) {
+      setTribes(data);
+      if (data.length > 0) {
+        // Default to user's own tribe if available
+        setSelectedTribe(prev => prev || userTribe || data[0].name);
+      }
+    }
+  }, [userTribe]);
+
   useEffect(() => {
     if (realIsSuperAdmin) {
-      const fetchTribes = async () => {
-        const { data } = await supabase
-          .from('tribes')
-          .select('id, name')
-          .eq('is_visible', true)
-          .order('name');
-        if (data) {
-          setTribes(data);
-          if (data.length > 0 && !selectedTribe) {
-            // Default to user's own tribe if available
-            setSelectedTribe(userTribe || data[0].name);
-          }
-        }
-      };
       fetchTribes();
     }
-  }, [realIsSuperAdmin]);
+  }, [realIsSuperAdmin, fetchTribes]);
 
   // Fetch approved billboards
   useEffect(() => {
@@ -143,7 +144,7 @@ const TribeFeed = () => {
       .order('id', { ascending: false })
       .limit(PAGE_SIZE);
 
-    const activeCursor = loadMore ? cursor : null;
+    const activeCursor = loadMore ? cursorRef.current : null;
     if (activeCursor) {
       query = query.or(`created_at.lt.${activeCursor.created_at},and(created_at.eq.${activeCursor.created_at},id.lt.${activeCursor.id})`);
     }
@@ -169,7 +170,7 @@ const TribeFeed = () => {
 
     setHasMore(postsData.length === PAGE_SIZE);
     const lastItem = postsData[postsData.length - 1];
-    setCursor({ created_at: lastItem.created_at, id: lastItem.id });
+    cursorRef.current = { created_at: lastItem.created_at, id: lastItem.id };
 
     const userIds = [...new Set(postsData.map(p => p.user_id))];
     const { data: profilesData } = await supabase
@@ -192,7 +193,7 @@ const TribeFeed = () => {
     setIsLoading(false);
     setIsRefreshing(false);
     setIsLoadingMore(false);
-  }, [effectiveTribe, cursor]);
+  }, [effectiveTribe]);
 
   const fetchTribeMemberCount = useCallback(async () => {
     if (!effectiveTribe) {
@@ -212,7 +213,7 @@ const TribeFeed = () => {
     }
   }, [effectiveTribe]);
 
-  const fetchUserReactions = async () => {
+  const fetchUserReactions = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
       .from('post_reactions')
@@ -221,7 +222,7 @@ const TribeFeed = () => {
     if (data) {
       setUserReactions(data.map(r => r.post_id));
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     fetchPosts();
@@ -238,7 +239,7 @@ const TribeFeed = () => {
     return () => {
       safeRemoveChannel(channel);
     };
-  }, [user, effectiveTribe, fetchTribeMemberCount]);
+  }, [user, effectiveTribe, fetchPosts, fetchUserReactions, fetchTribeMemberCount]);
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);
@@ -253,7 +254,7 @@ const TribeFeed = () => {
   const handleRefresh = () => {
     setIsRefreshing(true);
     setHasMore(true);
-    setCursor(null);
+    cursorRef.current = null;
     fetchPosts();
     fetchUserReactions();
   };

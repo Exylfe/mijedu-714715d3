@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Store, Plus, Package, Eye, BarChart3, Pencil, Trash2, EyeOff, LayoutDashboard, List, ShoppingBag, ClipboardList } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -35,32 +35,6 @@ const ShopOffice = () => {
   const [activeSection, setActiveSection] = useState<Section>('dashboard');
   const [editingProduct, setEditingProduct] = useState<ShopProduct | null>(null);
 
-  useEffect(() => {
-    if (!user) { navigate('/auth'); return; }
-    fetchShop();
-  }, [user]);
-
-  const fetchShop = async () => {
-    if (!user) return;
-    setLoading(true);
-    const { data: shopData } = await supabase
-      .from('student_shops')
-      .select('id, shop_name, status')
-      .eq('user_id', user.id)
-      .eq('status', 'approved')
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (!shopData) {
-      navigate('/settings');
-      toast.error('No approved shop found');
-      return;
-    }
-    setShop(shopData);
-    await fetchProducts();
-    setLoading(false);
-  };
-
   const fetchProducts = useCallback(async () => {
     if (!user) return;
     const { data } = await supabase
@@ -81,6 +55,32 @@ const ShopOffice = () => {
       setStats({ views: vc || 0, clicks: cc || 0 });
     }
   }, [user]);
+
+  const fetchShop = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const { data: shopData } = await supabase
+      .from('student_shops')
+      .select('id, shop_name, status')
+      .eq('user_id', user.id)
+      .eq('status', 'approved')
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!shopData) {
+      navigate('/settings');
+      toast.error('No approved shop found');
+      return;
+    }
+    setShop(shopData);
+    await fetchProducts();
+    setLoading(false);
+  }, [user, navigate, fetchProducts]);
+
+  useEffect(() => {
+    if (!user) { navigate('/auth'); return; }
+    fetchShop();
+  }, [user, fetchShop, navigate]);
 
   const toggleVisibility = async (p: ShopProduct) => {
     const { error } = await supabase.from('products').update({ is_active: !p.is_active } as any).eq('id', p.id);

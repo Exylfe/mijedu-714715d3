@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { AlertTriangle, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ const ErrorLogsSection = () => {
   const [filterType, setFilterType] = useState<string>('all');
   const [errorTypes, setErrorTypes] = useState<string[]>([]);
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     setLoading(true);
     let query = supabase
       .from('error_logs')
@@ -39,12 +39,12 @@ const ErrorLogsSection = () => {
       const typedLogs = data as unknown as ErrorLog[];
       setLogs(typedLogs);
       const types = [...new Set(typedLogs.map(l => l.error_type))];
-      if (types.length > errorTypes.length) setErrorTypes(types);
+      setErrorTypes(prev => (types.length > prev.length ? types : prev));
     }
     setLoading(false);
-  };
+  }, [filterType]);
 
-  useEffect(() => { fetchLogs(); }, [filterType]);
+  useEffect(() => { fetchLogs(); }, [filterType, fetchLogs]);
 
   const clearOldLogs = async () => {
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();

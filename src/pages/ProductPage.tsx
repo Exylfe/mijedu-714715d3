@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Loader2, Store, Share2, ArrowLeft } from 'lucide-react';
 import { shareProduct } from '@/lib/shareProduct';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 
 interface PublicProduct {
   id: string;
