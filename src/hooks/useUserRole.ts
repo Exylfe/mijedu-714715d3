@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
-type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand';
+type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand' | 'media_house';
 
 interface UserRoleInfo {
   role: AppRole;
@@ -39,10 +39,11 @@ export const useUserRole = (userId: string | undefined) => {
         .order('role');
 
       if (data && data.length > 0) {
-        // Priority: super_admin > tribe_admin > vip_brand > user
+        // Priority: super_admin > tribe_admin > vip_brand > media_house > user
         const highestRole = data.find(r => r.role === 'super_admin')?.role ||
                            data.find(r => r.role === 'tribe_admin')?.role ||
                            data.find(r => r.role === 'vip_brand')?.role ||
+                           data.find(r => r.role === 'media_house')?.role ||
                            'user';
         
         setRole(highestRole as AppRole);
@@ -94,7 +95,8 @@ export const fetchUserRoles = async (userIds: string[]): Promise<Map<string, App
       userRoles.forEach((roles, userId) => {
         const highestRole = roles.includes('super_admin') ? 'super_admin' :
                            roles.includes('tribe_admin') ? 'tribe_admin' :
-                           roles.includes('vip_brand') ? 'vip_brand' : 'user';
+                           roles.includes('vip_brand') ? 'vip_brand' :
+                           roles.includes('media_house') ? 'media_house' : 'user';
         roleMap.set(userId, highestRole);
         roleCache.set(userId, { role: highestRole, timestamp: Date.now() });
       });

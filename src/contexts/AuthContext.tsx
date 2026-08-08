@@ -17,6 +17,9 @@ interface Profile {
   year_of_study?: number | null;
   student_id_number?: string | null;
   portal_type?: string | null;
+  entity_application?: 'brand_pending' | 'media_pending' | null;
+  entity_application_name?: string | null;
+  is_platform_owner?: boolean;
   verification_code?: string;
   student_id_url?: string;
   academic_level?: string;
@@ -38,9 +41,10 @@ interface Profile {
 export const PROFILE_COLUMNS =
   'id, user_id, nickname, tribe, tribe_id, tribe_type, is_verified, status, queue_position, ' +
   'academic_level, brand_name, brand_logo_url, brand_description, avatar_url, bio, social_links, ' +
-  'whatsapp_number, website_url, points, role, terms_accepted_at, created_at, updated_at';
+  'whatsapp_number, website_url, points, role, terms_accepted_at, created_at, updated_at, ' +
+  'entity_application, entity_application_name, is_platform_owner';
 
-type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand';
+type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand' | 'media_house';
 
 // Platform admin roles (NOT business ownership roles)
 const PLATFORM_ADMIN_ROLES: AppRole[] = ['super_admin', 'tribe_admin'];
@@ -60,7 +64,10 @@ interface AuthContextType {
   isLoading: boolean;
   isAdmin: boolean; // true only for super_admin and tribe_admin (platform authority)
   isVipBrand: boolean;
+  isMediaHouse: boolean;
   isSuperAdmin: boolean;
+  isPlatformOwner: boolean;
+  entityApplication: 'brand_pending' | 'media_pending' | null;
   adminTribe: string | null;
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -78,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [isVipBrand, setIsVipBrand] = useState(false);
+  const [isMediaHouse, setIsMediaHouse] = useState(false);
   const [adminTribe, setAdminTribe] = useState<string | null>(null);
 
   const fetchProfile = async (userId: string) => {
@@ -116,12 +124,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const superAdminRole = roles.find(r => r.role === 'super_admin');
       const tribeAdminRole = roles.find(r => r.role === 'tribe_admin');
       const vipBrandRole = roles.find(r => r.role === 'vip_brand');
+      const mediaHouseRole = roles.find(r => r.role === 'media_house');
       
-      // isVipBrand = has vip_brand role (brand ownership marker)
+      // isVipBrand / isMediaHouse = entity ownership markers (brand / page)
       setIsVipBrand(!!vipBrandRole);
+      setIsMediaHouse(!!mediaHouseRole);
       
       // isAdmin = platform authority ONLY (super_admin or tribe_admin)
-      // vip_brand is NOT a platform admin role — it's an entity ownership marker
+      // vip_brand / media_house are NOT platform admin roles — entity ownership markers
       if (superAdminRole) {
         setIsSuperAdmin(true);
         setIsAdmin(true);
@@ -139,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSuperAdmin(false);
       setIsAdmin(false);
       setIsVipBrand(false);
+      setIsMediaHouse(false);
       setAdminTribe(null);
     }
   };
@@ -168,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsAdmin(false);
           setIsSuperAdmin(false);
           setIsVipBrand(false);
+          setIsMediaHouse(false);
           setAdminTribe(null);
         }
       }
@@ -289,6 +301,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(false);
     setIsSuperAdmin(false);
     setIsVipBrand(false);
+    setIsMediaHouse(false);
     setAdminTribe(null);
   };
 
@@ -301,7 +314,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isLoading,
         isAdmin,
         isVipBrand,
+        isMediaHouse,
         isSuperAdmin,
+        isPlatformOwner: !!profile?.is_platform_owner,
+        entityApplication: profile?.entity_application ?? null,
         adminTribe,
         signUp,
         signIn,

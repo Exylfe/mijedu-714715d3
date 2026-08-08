@@ -31,10 +31,12 @@ import { purgeExpired } from "@/lib/swrCache";
 // Route pages are code-split: each page is fetched only when its route is
 // first visited, so the initial bundle stays small. (All pages use default
 // exports, which React.lazy requires.)
-const Auth = lazy(() => import("./pages/Auth"));
 const Welcome = lazy(() => import("./pages/Welcome"));
 const SectionDetailPage = lazy(() => import("@/components/marketing/SectionDetailPage"));
 const Portal = lazy(() => import("./pages/Portal"));
+const EntityPending = lazy(() => import("./pages/EntityPending"));
+const Invite = lazy(() => import("./pages/Invite"));
+const PageHub = lazy(() => import("./pages/PageHub"));
 const SocietyFeed = lazy(() => import("./pages/SocietyFeed"));
 const Gatekeeper = lazy(() => import("./pages/Gatekeeper"));
 const Market = lazy(() => import("./pages/Market"));
@@ -96,6 +98,9 @@ const RootRedirect = () => {
   if (!user) return <Navigate to="/welcome" replace />;
   if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
   if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
+  // Pending Brand/Media applicants get a locked review screen, not the app.
+  // (Checked before tribe_id — applicants may not have a tribe.)
+  if (profile?.entity_application) return <Navigate to="/entity-pending" replace />;
   // Accepted immediately on signup; only still need a tribe selected
   if (!profile?.tribe_id) return <Navigate to="/pending" replace />;
   return <Navigate to="/feed" replace />;
@@ -121,12 +126,17 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/portal" replace />;
   }
 
   // Queued users are blocked from main app
   if (!isSuperAdmin && (profile as any)?.status === 'queued') {
     return <Navigate to="/queue" replace />;
+  }
+
+  // Pending Brand/Media applicants are locked to the review screen.
+  if (!isSuperAdmin && profile?.entity_application) {
+    return <Navigate to="/entity-pending" replace />;
   }
 
   // New users are accepted immediately; they just need a tribe
@@ -152,6 +162,8 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   if (user) {
     if (isSuperAdmin) return <Navigate to="/gatekeeper" replace />;
     if ((profile as any)?.status === 'queued') return <Navigate to="/queue" replace />;
+    // Pending Brand/Media applicants are locked to the review screen.
+    if (profile?.entity_application) return <Navigate to="/entity-pending" replace />;
     // Accepted immediately on signup; only still need a tribe selected
     if (!profile?.tribe_id) return <Navigate to="/pending" replace />;
     return <Navigate to="/feed" replace />;
@@ -198,6 +210,26 @@ const BrandRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// Media house route - for media_house role holders (page ownership marker)
+// — also allow super_admin access for management
+const MediaRoute = ({ children }: { children: React.ReactNode }) => {
+  const { user, isMediaHouse, isSuperAdmin, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-neon-purple border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user || (!isMediaHouse && !isSuperAdmin)) {
+    return <Navigate to="/feed" replace />;
+  }
+
+  return <>{children}</>;
+};
+
 const AppRoutes = () => {
   const { isSuperAdmin } = useAuth();
   useBackButton();
@@ -232,14 +264,9 @@ const AppRoutes = () => {
       <Route path="/bwalo-market" element={<SectionDetailPage slug="bwalo-market" />} />
       <Route path="/ai-tutor" element={<SectionDetailPage slug="ai-tutor" />} />
       <Route path="/explore-connect" element={<SectionDetailPage slug="explore-connect" />} />
-      <Route
-        path="/auth"
-        element={
-          <AuthRoute>
-            <Auth />
-          </AuthRoute>
-        }
-      />
+      {/* Legacy duplicate sign-in retired — the MIJEDU Portal is the single
+          auth entry point (shared sign-in + per-type signup tabs). */}
+      <Route path="/auth" element={<Navigate to="/portal" replace />} />
       <Route
         path="/portal"
         element={
@@ -248,6 +275,10 @@ const AppRoutes = () => {
           </AuthRoute>
         }
       />
+      {/* Invite acceptance — public; reads everything from the token. */}
+      <Route path="/invite/:token" element={<Invite />} />
+      {/* Pending Brand/Media applicant — locked review screen. */}
+      <Route path="/entity-pending" element={<ProtectedRoute><EntityPending /></ProtectedRoute>} />
       {/* Main pages wrapped in MobileAppShell for persistent bottom nav */}
       <Route element={<ProtectedRoute><MobileAppShell /></ProtectedRoute>}>
         <Route path="/feed" element={<SocietyFeed />} />
@@ -279,6 +310,14 @@ const AppRoutes = () => {
           <BrandRoute>
             <BrandHub />
           </BrandRoute>
+        }
+      />
+      <Route
+        path="/page-hub"
+        element={
+          <MediaRoute>
+            <PageHub />
+          </MediaRoute>
         }
       />
       <Route

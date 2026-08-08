@@ -453,6 +453,75 @@ export type Database = {
         }
         Relationships: []
       }
+      entity_invites: {
+        Row: {
+          created_at: string
+          email: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          expires_at: string
+          id: string
+          invited_by: string
+          status: string
+          team_role: Database["public"]["Enums"]["team_role"]
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          expires_at?: string
+          id?: string
+          invited_by: string
+          status?: string
+          team_role?: Database["public"]["Enums"]["team_role"]
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["entity_type"]
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          status?: string
+          team_role?: Database["public"]["Enums"]["team_role"]
+          token?: string
+        }
+        Relationships: []
+      }
+      entity_members: {
+        Row: {
+          created_at: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          id: string
+          invited_by: string | null
+          team_role: Database["public"]["Enums"]["team_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["entity_type"]
+          id?: string
+          invited_by?: string | null
+          team_role: Database["public"]["Enums"]["team_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["entity_type"]
+          id?: string
+          invited_by?: string | null
+          team_role?: Database["public"]["Enums"]["team_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       error_logs: {
         Row: {
           context: Json | null
@@ -790,6 +859,42 @@ export type Database = {
           is_read?: boolean
           message?: string | null
           type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pages: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          name: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          name?: string
+          status?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1271,9 +1376,12 @@ export type Database = {
           brand_logo_url: string | null
           brand_name: string | null
           created_at: string
+          entity_application: string | null
+          entity_application_name: string | null
           faculty: string | null
           full_name: string | null
           id: string
+          is_platform_owner: boolean
           is_verified: boolean
           nickname: string
           points: number
@@ -1307,9 +1415,12 @@ export type Database = {
           brand_logo_url?: string | null
           brand_name?: string | null
           created_at?: string
+          entity_application?: string | null
+          entity_application_name?: string | null
           faculty?: string | null
           full_name?: string | null
           id?: string
+          is_platform_owner?: boolean
           is_verified?: boolean
           nickname: string
           points?: number
@@ -1343,9 +1454,12 @@ export type Database = {
           brand_logo_url?: string | null
           brand_name?: string | null
           created_at?: string
+          entity_application?: string | null
+          entity_application_name?: string | null
           faculty?: string | null
           full_name?: string | null
           id?: string
+          is_platform_owner?: boolean
           is_verified?: boolean
           nickname?: string
           points?: number
@@ -1786,6 +1900,7 @@ export type Database = {
           member_count: number
           member_limit: number | null
           name: string
+          owner_id: string | null
           type: string
           updated_at: string
         }
@@ -1800,6 +1915,7 @@ export type Database = {
           member_count?: number
           member_limit?: number | null
           name: string
+          owner_id?: string | null
           type?: string
           updated_at?: string
         }
@@ -1814,6 +1930,7 @@ export type Database = {
           member_count?: number
           member_limit?: number | null
           name?: string
+          owner_id?: string | null
           type?: string
           updated_at?: string
         }
@@ -1854,6 +1971,7 @@ export type Database = {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           tribe: string | null
+          tribe_id: string | null
           user_id: string
         }
         Insert: {
@@ -1861,6 +1979,7 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           tribe?: string | null
+          tribe_id?: string | null
           user_id: string
         }
         Update: {
@@ -1868,9 +1987,32 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           tribe?: string | null
+          tribe_id?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_roles_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -2050,6 +2192,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_entity_invite: {
+        Args: { p_token: string; p_user_id?: string }
+        Returns: Json
+      }
       admin_clear_student_id: {
         Args: { admin_tribe?: string; profile_id: string }
         Returns: undefined
@@ -2069,6 +2215,7 @@ export type Database = {
           student_id_url: string
         }[]
       }
+      admin_get_user_id_by_email: { Args: { p_email: string }; Returns: string }
       admin_lookup_student_id: {
         Args: { _student_id: string }
         Returns: {
@@ -2129,6 +2276,18 @@ export type Database = {
         Args: { _roster_id: string; _tribe_id: string }
         Returns: Json
       }
+      get_entity_invite: {
+        Args: { p_token: string }
+        Returns: {
+          email: string
+          entity_id: string
+          entity_name: string
+          entity_type: string
+          expires_at: string
+          id: string
+          team_role: string
+        }[]
+      }
       get_my_sensitive_profile: {
         Args: never
         Returns: {
@@ -2163,11 +2322,27 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_entity_member: {
+        Args: {
+          _entity_id: string
+          _entity_type: Database["public"]["Enums"]["entity_type"]
+        }
+        Returns: boolean
+      }
+      is_entity_team_owner_or_admin: {
+        Args: {
+          _entity_id: string
+          _entity_type: Database["public"]["Enums"]["entity_type"]
+        }
+        Returns: boolean
+      }
+      is_platform_owner: { Args: { _user_id: string }; Returns: boolean }
       is_same_tribe_admin: {
         Args: { _admin_id: string; _target_user_id: string }
         Returns: boolean
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_tribe_admin_of: { Args: { _tribe_id: string }; Returns: boolean }
       is_verified: { Args: { _user_id: string }; Returns: boolean }
       match_library_chunks: {
         Args: {
@@ -2186,6 +2361,10 @@ export type Database = {
       profile_id_taken: {
         Args: { _student_id: string; _tribe_id: string }
         Returns: boolean
+      }
+      promote_entity_application: {
+        Args: { p_approve?: boolean; p_profile_id: string }
+        Returns: Json
       }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
       validate_id_against_masks: {
@@ -2214,9 +2393,16 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "user" | "tribe_admin" | "super_admin" | "vip_brand"
+      app_role:
+        | "user"
+        | "tribe_admin"
+        | "super_admin"
+        | "vip_brand"
+        | "media_house"
       chat_sender: "user" | "ai"
       chat_type: "general" | "librarian"
+      entity_type: "brand" | "page" | "tribe"
+      team_role: "owner" | "admin" | "editor" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2344,9 +2530,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["user", "tribe_admin", "super_admin", "vip_brand"],
+      app_role: [
+        "user",
+        "tribe_admin",
+        "super_admin",
+        "vip_brand",
+        "media_house",
+      ],
       chat_sender: ["user", "ai"],
       chat_type: ["general", "librarian"],
+      entity_type: ["brand", "page", "tribe"],
+      team_role: ["owner", "admin", "editor", "viewer"],
     },
   },
 } as const

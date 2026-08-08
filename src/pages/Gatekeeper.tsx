@@ -28,6 +28,7 @@ import VerifiedEntitiesSection from '@/components/gatekeeper/VerifiedEntitiesSec
 import CorporateWhitelistSection from '@/components/gatekeeper/CorporateWhitelistSection';
 import FormatMaskSection from '@/components/gatekeeper/FormatMaskSection';
 import StudentIdLookup from '@/components/gatekeeper/StudentIdLookup';
+import TribeReferralSection from '@/components/gatekeeper/TribeReferralSection';
 
 interface Member {
   id: string;
@@ -363,6 +364,8 @@ const Gatekeeper = () => {
         return isSuperAdmin ? <StudentShopsAdmin /> : null;
       case 'moderation':
         return <ModerationQueue />;
+      case 'referrals':
+        return <TribeReferralSection />;
       case 'support-inbox':
         return <SupportInboxSection />;
       case 'error-logs':

@@ -16,17 +16,16 @@ const FORMAT_MISMATCH =
 const DUPLICATE_ID =
   'This Student ID is already registered to an active account.';
 
+/**
+ * Student signup — the ONLY thing on this tab (sign-in is shared for
+ * everyone on the Portal). Dropdown lists universities only.
+ */
 const StudentTab = () => {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [tribes, setTribes] = useState<TribeOption[]>([]);
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  // login
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
 
   // signup — Email, Password, Nickname, Tribe, Year of Study, Student ID
   const [su, setSu] = useState({
@@ -51,17 +50,6 @@ const StudentTab = () => {
     };
     load();
   }, []);
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) { toast.error('Enter email and password'); return; }
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setLoading(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success('Welcome back!');
-    navigate('/');
-  };
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,102 +138,80 @@ const StudentTab = () => {
 
   return (
     <div>
-      <div className="flex gap-1 mb-5 p-1 rounded-xl bg-muted/50">
-        {(['login', 'signup'] as const).map((m) => (
-          <button key={m} type="button" onClick={() => { setMode(m); setFormError(null); }}
-            className={`flex-1 min-h-[40px] rounded-lg text-sm font-medium ${mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}>
-            {m === 'login' ? 'Sign In' : 'Sign Up'}
-          </button>
-        ))}
-      </div>
-
-      {mode === 'login' ? (
-        <form onSubmit={handleLogin} className="space-y-3">
-          <div>
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          </div>
-          <div>
-            <Label htmlFor="pwd">Password</Label>
-            <div className="relative">
-              <Input id="pwd" type={showPwd ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-              <button type="button" onClick={() => setShowPwd(s => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground">
-                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-          <Button type="submit" disabled={loading} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
-          </Button>
-        </form>
-      ) : (
-        <form onSubmit={handleSignup} className="space-y-3">
-          {formError && (
-            <Alert variant="destructive">
-              <AlertCircle className="w-4 h-4" />
-              <AlertDescription>{formError}</AlertDescription>
-            </Alert>
-          )}
-          <div>
-            <Label>Email</Label>
-            <Input type="email" value={su.email} onChange={(e) => setSu(s => ({ ...s, email: e.target.value }))} />
-          </div>
-          <div>
-            <Label>Password</Label>
+      <p className="text-xs text-muted-foreground mb-4">
+        Create a student account to join your campus community. Brands and Media Hubs have their own tabs.
+      </p>
+      <form onSubmit={handleSignup} className="space-y-3">
+        {formError && (
+          <Alert variant="destructive">
+            <AlertCircle className="w-4 h-4" />
+            <AlertDescription>{formError}</AlertDescription>
+          </Alert>
+        )}
+        <div>
+          <Label>Email</Label>
+          <Input type="email" value={su.email} onChange={(e) => setSu(s => ({ ...s, email: e.target.value }))} />
+        </div>
+        <div>
+          <Label>Password</Label>
+          <div className="relative">
             <Input type={showPwd ? 'text' : 'password'} value={su.password} onChange={(e) => setSu(s => ({ ...s, password: e.target.value }))} />
+            <button type="button" onClick={() => setShowPwd(s => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground">
+              {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
-          <div>
-            <Label>Nickname (display name)</Label>
-            <Input
-              type="text"
-              value={su.nickname}
-              onChange={(e) => setSu(s => ({ ...s, nickname: e.target.value }))}
-              placeholder="How others will see you"
-              maxLength={32}
-            />
-            <p className="text-[11px] text-muted-foreground mt-1">Shown in chats, posts and tribe lists. Your Student ID stays private.</p>
-          </div>
-          <div>
-            <Label>Campus / College</Label>
-            <Select value={su.tribe_id} onValueChange={(v) => setSu(s => ({ ...s, tribe_id: v }))}>
-              <SelectTrigger><SelectValue placeholder="Select your college" /></SelectTrigger>
-              <SelectContent>
-                {tribes.map(t => (
-                  <SelectItem key={t.id} value={t.id}>
-                    <span className="menu-label">{t.name}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Year of Study</Label>
-            <Select value={su.year_of_study} onValueChange={(v) => setSu(s => ({ ...s, year_of_study: v }))}>
-              <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">Year 1 — Freshman</SelectItem>
-                <SelectItem value="2">Year 2 — Sophomore</SelectItem>
-                <SelectItem value="3">Year 3 — Junior</SelectItem>
-                <SelectItem value="4">Year 4+ — Senior</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Student ID Number (optional)</Label>
-            <Input
-              value={su.student_id}
-              onChange={(e) => setSu(s => ({ ...s, student_id: e.target.value.toUpperCase() }))}
-              placeholder="e.g. ABCD1234 — you can add this later in Settings"
-              autoCapitalize="characters"
-              className="font-mono tracking-wider"
-            />
-            <p className="text-[11px] text-muted-foreground mt-1">Only visible to you, your Tribe Admin and Super Admins.</p>
-          </div>
-          <Button type="submit" disabled={loading} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Student Account'}
-          </Button>
-        </form>
-      )}
+        </div>
+        <div>
+          <Label>Nickname (display name)</Label>
+          <Input
+            type="text"
+            value={su.nickname}
+            onChange={(e) => setSu(s => ({ ...s, nickname: e.target.value }))}
+            placeholder="How others will see you"
+            maxLength={32}
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">Shown in chats, posts and tribe lists. Your Student ID stays private.</p>
+        </div>
+        <div>
+          <Label>Campus / College</Label>
+          <Select value={su.tribe_id} onValueChange={(v) => setSu(s => ({ ...s, tribe_id: v }))}>
+            <SelectTrigger><SelectValue placeholder="Select your college" /></SelectTrigger>
+            <SelectContent>
+              {tribes.map(t => (
+                <SelectItem key={t.id} value={t.id}>
+                  <span className="menu-label">{t.name}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Year of Study</Label>
+          <Select value={su.year_of_study} onValueChange={(v) => setSu(s => ({ ...s, year_of_study: v }))}>
+            <SelectTrigger><SelectValue placeholder="Select year" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Year 1 — Freshman</SelectItem>
+              <SelectItem value="2">Year 2 — Sophomore</SelectItem>
+              <SelectItem value="3">Year 3 — Junior</SelectItem>
+              <SelectItem value="4">Year 4+ — Senior</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>Student ID Number (optional)</Label>
+          <Input
+            value={su.student_id}
+            onChange={(e) => setSu(s => ({ ...s, student_id: e.target.value.toUpperCase() }))}
+            placeholder="e.g. ABCD1234 — you can add this later in Settings"
+            autoCapitalize="characters"
+            className="font-mono tracking-wider"
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">Only visible to you, your Tribe Admin and Super Admins.</p>
+        </div>
+        <Button type="submit" disabled={loading} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Student Account'}
+        </Button>
+      </form>
     </div>
   );
 };

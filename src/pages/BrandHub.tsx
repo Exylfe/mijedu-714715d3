@@ -9,14 +9,15 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import GhostBottomNav from '@/components/GhostBottomNav';
 import ProductForm from '@/components/shop/ProductForm';
+import TeamPanel from '@/components/TeamPanel';
 
 interface BrandData { id: string; brand_name: string; logo_url: string | null; is_active: boolean; status: string; }
 interface ProductData { id: string; title: string; description: string | null; price: number; image_url: string | null; is_active: boolean; status: string; is_sold_out: boolean; buy_link: string | null; }
 
-type Section = 'dashboard' | 'view-products' | 'add-product' | 'analytics' | 'promotions';
+type Section = 'dashboard' | 'view-products' | 'add-product' | 'analytics' | 'promotions' | 'team';
 
 const BrandHub = () => {
-  const { user } = useAuth();
+  const { user, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const [brand, setBrand] = useState<BrandData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
@@ -150,6 +151,7 @@ const BrandHub = () => {
     { key: 'add-product', label: 'Add Product', icon: Plus },
     { key: 'analytics', label: 'Analytics', icon: BarChart3 },
     { key: 'promotions', label: 'Promotions', icon: Megaphone },
+    { key: 'team', label: 'Team', icon: Users },
   ];
 
   return (
@@ -316,6 +318,19 @@ const BrandHub = () => {
             <div className="p-4 rounded-xl bg-card border border-border">
               <p className="text-sm text-muted-foreground">Detailed trend charts and conversion tracking coming soon.</p>
             </div>
+          </div>
+        )}
+
+        {/* === TEAM === */}
+        {activeSection === 'team' && (
+          <div>
+            <h2 className="text-lg font-bold text-foreground mb-4">Team</h2>
+            <TeamPanel
+              entityType="brand"
+              entityId={brand.id}
+              currentUserId={user?.id ?? ''}
+              isSuperAdmin={isSuperAdmin}
+            />
           </div>
         )}
 

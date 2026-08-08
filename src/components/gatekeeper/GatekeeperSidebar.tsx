@@ -94,6 +94,8 @@ const GatekeeperSidebar = ({
     // ID Gatekeeper — available to both super_admin and tribe_admin (RLS-scoped)
     { id: 'format-masks', label: 'Format Masks', icon: KeyRound },
     { id: 'id-lookup', label: 'ID Lookup', icon: ScanSearch },
+    // Tribe referrals — available to both admin tiers
+    { id: 'referrals', label: 'Tribe Referrals', icon: UserPlus },
     // === SUPER ADMIN ONLY sections below ===
     ...(isSuperAdmin ? [
       { id: 'tribes', label: 'Tribe Management', icon: Building2 },

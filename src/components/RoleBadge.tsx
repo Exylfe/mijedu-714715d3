@@ -1,6 +1,6 @@
-import { Crown, GraduationCap, BadgeCheck } from 'lucide-react';
+import { Crown, GraduationCap, BadgeCheck, Clapperboard } from 'lucide-react';
 
-type RoleType = 'super_admin' | 'tribe_admin' | 'vip_brand' | 'user' | null;
+type RoleType = 'super_admin' | 'tribe_admin' | 'vip_brand' | 'media_house' | 'user' | null;
 
 interface RoleBadgeProps {
   role: RoleType;
@@ -45,6 +45,12 @@ const RoleBadge = ({ role, size = 'sm', showLabel = false, className = '' }: Rol
       color: 'text-emerald-500',
       bgColor: 'bg-emerald-500/20',
       label: 'Verified Shop'
+    },
+    media_house: {
+      icon: Clapperboard,
+      color: 'text-fuchsia-500',
+      bgColor: 'bg-fuchsia-500/20',
+      label: 'Media House'
     }
   };
 
