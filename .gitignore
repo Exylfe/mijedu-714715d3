@@ -36,3 +36,6 @@ dist-ssr
 graphify-out/
 _fix_containers.mjs
 _fix_errorboundary.js
+kimi-debug-session_*/
+kimi-debug-session_*.zip
+mijedu-agent-prompt.md

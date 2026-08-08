@@ -287,7 +287,7 @@ const AppRoutes = () => {
         <Route path="/market" element={<Market />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
-      <Route path="/pending" element={<TribePending />} />
+      <Route path="/pending" element={<ProtectedRoute><TribePending /></ProtectedRoute>} />
       <Route path="/queue" element={<QueueDashboard />} />
       <Route path="/gatekeeper" element={<AdminRoute><Gatekeeper /></AdminRoute>} />
       <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
