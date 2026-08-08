@@ -33,6 +33,7 @@ import { purgeExpired } from "@/lib/swrCache";
 // exports, which React.lazy requires.)
 const Auth = lazy(() => import("./pages/Auth"));
 const Welcome = lazy(() => import("./pages/Welcome"));
+const SectionDetailPage = lazy(() => import("@/components/marketing/SectionDetailPage"));
 const Portal = lazy(() => import("./pages/Portal"));
 const SocietyFeed = lazy(() => import("./pages/SocietyFeed"));
 const Gatekeeper = lazy(() => import("./pages/Gatekeeper"));
@@ -225,6 +226,12 @@ const AppRoutes = () => {
       <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path="/welcome" element={<Welcome />} />
+      {/* Marketing section detail pages — one shared template, data-driven */}
+      <Route path="/campus-tribes" element={<SectionDetailPage slug="campus-tribes" />} />
+      <Route path="/global-feed" element={<SectionDetailPage slug="global-feed" />} />
+      <Route path="/bwalo-market" element={<SectionDetailPage slug="bwalo-market" />} />
+      <Route path="/ai-tutor" element={<SectionDetailPage slug="ai-tutor" />} />
+      <Route path="/explore-connect" element={<SectionDetailPage slug="explore-connect" />} />
       <Route
         path="/auth"
         element={
