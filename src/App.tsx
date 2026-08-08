@@ -9,7 +9,8 @@ import { BrowserRouter, HashRouter, Routes, Route, Navigate } from "react-router
 const isNative = typeof window !== 'undefined' && 
   (window.location.protocol === 'capacitor:' || window.location.protocol === 'file:');
 const Router = isNative ? HashRouter : BrowserRouter;
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { useAuth } from '@/hooks/useAuth';
 import { ViewAsProvider } from "@/contexts/ViewAsContext";
 import { ProfileCardProvider } from "@/contexts/ProfileCardContext";
 import ProfileCardOverlay from "@/components/ProfileCardOverlay";

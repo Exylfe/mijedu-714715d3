@@ -1,41 +1,9 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { getCached, setCached } from '@/lib/swrCache';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
-
-interface Profile {
-  id: string;
-  user_id: string;
-  nickname: string;
-  tribe: string;
-  tribe_id: string | null;
-  tribe_type: 'college' | 'media';
-  is_verified: boolean;
-  status?: 'active' | 'queued';
-  queue_position?: number | null;
-  year_of_study?: number | null;
-  student_id_number?: string | null;
-  portal_type?: string | null;
-  entity_application?: 'brand_pending' | 'media_pending' | null;
-  entity_application_name?: string | null;
-  is_platform_owner?: boolean;
-  verification_code?: string;
-  student_id_url?: string;
-  academic_level?: string;
-  brand_name?: string;
-  brand_logo_url?: string;
-  brand_description?: string;
-  avatar_url?: string;
-  bio?: string;
-  social_links?: Record<string, string>;
-  whatsapp_number?: string;
-  website_url?: string;
-  points: number;
-  role?: string | null;
-  created_at: string;
-  updated_at: string;
-}
+import { AuthContext, type Profile } from './auth-context';
 
 /** Columns `authenticated` is actually granted on public.profiles. */
 export const PROFILE_COLUMNS =
@@ -56,26 +24,6 @@ interface UserRole {
   role: AppRole;
   tribe?: string | null;
 }
-
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  profile: Profile | null;
-  isLoading: boolean;
-  isAdmin: boolean; // true only for super_admin and tribe_admin (platform authority)
-  isVipBrand: boolean;
-  isMediaHouse: boolean;
-  isSuperAdmin: boolean;
-  isPlatformOwner: boolean;
-  entityApplication: 'brand_pending' | 'media_pending' | null;
-  adminTribe: string | null;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -218,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Realtime subscription for profile changes (auto-redirect on verification)
   // Gated on confirmed session to avoid RLS errors during initial load.
   useEffect(() => {
-    if (!user || isLoading) return;
+    if (!user?.id || isLoading) return;
 
     const channelName = uniqueChannelName(`profile-changes-${user.id}`);
     const channel = supabase
@@ -328,12 +276,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }

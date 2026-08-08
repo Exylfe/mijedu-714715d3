@@ -1,17 +1,5 @@
-import { createContext, useContext, useState, ReactNode, useCallback } from 'react';
-
-interface ProfileCardState {
-  userId: string | null;
-  isOpen: boolean;
-}
-
-interface ProfileCardContextType {
-  state: ProfileCardState;
-  openProfileCard: (userId: string) => void;
-  closeProfileCard: () => void;
-}
-
-const ProfileCardContext = createContext<ProfileCardContextType | undefined>(undefined);
+import { useState, ReactNode, useCallback } from 'react';
+import { ProfileCardContext, ProfileCardState } from './profile-card-context';
 
 export function ProfileCardProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ProfileCardState>({ userId: null, isOpen: false });
@@ -29,10 +17,4 @@ export function ProfileCardProvider({ children }: { children: ReactNode }) {
       {children}
     </ProfileCardContext.Provider>
   );
-}
-
-export function useProfileCard() {
-  const context = useContext(ProfileCardContext);
-  if (!context) throw new Error('useProfileCard must be used within ProfileCardProvider');
-  return context;
 }

@@ -1,6 +1,6 @@
  import { motion, AnimatePresence } from 'framer-motion';
  import { Heart, ShoppingCart, Zap } from 'lucide-react';
- import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+ import { useState, useEffect, createContext, ReactNode } from 'react';
  
  type FeedbackType = 'vibe' | 'cart' | 'click';
  
@@ -16,14 +16,6 @@
  }
  
  const InteractionContext = createContext<InteractionContextType | null>(null);
- 
- export const useInteractionFeedback = () => {
-   const context = useContext(InteractionContext);
-   if (!context) {
-     return { triggerFeedback: () => {} };
-   }
-   return context;
- };
  
  export const InteractionFeedbackProvider = ({ children }: { children: ReactNode }) => {
    const [feedback, setFeedback] = useState<FeedbackState>({

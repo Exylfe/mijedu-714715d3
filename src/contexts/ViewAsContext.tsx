@@ -1,16 +1,7 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
+import { useState, ReactNode } from 'react';
+import { ViewAsContext, SimulatedRole } from './view-as-context';
 
-export type SimulatedRole = 'user' | 'tribe_admin' | 'vip_brand' | null;
-
-interface ViewAsContextType {
-  isSimulating: boolean;
-  simulatedRole: SimulatedRole;
-  simulatedTribe: string | null;
-  startSimulation: (role: SimulatedRole, tribe: string | null) => void;
-  stopSimulation: () => void;
-}
-
-const ViewAsContext = createContext<ViewAsContextType | undefined>(undefined);
+export type { SimulatedRole };
 
 export function ViewAsProvider({ children }: { children: ReactNode }) {
   const [isSimulating, setIsSimulating] = useState(false);
@@ -42,12 +33,4 @@ export function ViewAsProvider({ children }: { children: ReactNode }) {
       {children}
     </ViewAsContext.Provider>
   );
-}
-
-export function useViewAs() {
-  const context = useContext(ViewAsContext);
-  if (context === undefined) {
-    throw new Error('useViewAs must be used within a ViewAsProvider');
-  }
-  return context;
 }
