@@ -1,0 +1,118 @@
+/* Shared Mijedu launch-graphic styles
+   Brand colors pulled from src/index.css:
+   --primary (neon purple): hsl(270 91% 70%) ~ #A983F4
+   --brand-orange:         hsl(14 100% 57%) ~ #FF5722
+   --background (dark):    hsl(230 22% 5%)  ~ #0A0C17
+   Font: Sora (from @fontsource/sora)
+*/
+
+@font-face {
+  font-family: 'Sora';
+  src: url('__ROOT__/node_modules/@fontsource/sora/files/sora-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sora';
+  src: url('__ROOT__/node_modules/@fontsource/sora/files/sora-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sora';
+  src: url('__ROOT__/node_modules/@fontsource/sora/files/sora-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Sora', system-ui, sans-serif;
+  color: #F5F6FA;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- shared background ---------- */
+.canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(ellipse 70% 55% at 12% -5%, rgba(169, 131, 244, 0.28), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 92% 105%, rgba(244, 127, 195, 0.20), transparent 60%),
+    radial-gradient(ellipse 40% 35% at 85% 8%, rgba(255, 87, 34, 0.10), transparent 55%),
+    #0A0C17;
+  overflow: hidden;
+}
+
+/* thin purple hairline grid, very subtle */
+.canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(169, 131, 244, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(169, 131, 244, 0.05) 1px, transparent 1px);
+  background-size: 72px 72px;
+  pointer-events: none;
+}
+
+/* ---------- top bar: logo + wordmark ---------- */
+.topbar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 56px 84px 0;
+}
+.logo { width: 84px; height: 84px; border-radius: 20px; }
+.wordmark {
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: 0.34em;
+  color: #F5F6FA;
+}
+.wordmark .dot { color: #FF5722; }
+
+/* ---------- type ---------- */
+.headline {
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.sub {
+  font-weight: 400;
+  color: #9AA0BF;
+  line-height: 1.5;
+}
+.grad-text {
+  background: linear-gradient(92deg, #A983F4 5%, #F47FC3 60%, #FF5722 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pill {
+  display: inline-block;
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 0.22em;
+  color: #C9B8FF;
+  border: 1.5px solid rgba(169, 131, 244, 0.45);
+  border-radius: 999px;
+  padding: 12px 28px;
+  background: rgba(169, 131, 244, 0.08);
+}
+.footer {
+  position: absolute;
+  left: 84px; right: 84px; bottom: 56px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: #7C82A3;
+  font-size: 24px;
+  font-weight: 400;
+}
+.footer .line { flex: 1; height: 1px; background: rgba(169, 131, 244, 0.28); }
+.footer .strong { color: #A983F4; font-weight: 600; }
