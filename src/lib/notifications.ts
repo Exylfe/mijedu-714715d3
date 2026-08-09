@@ -2,6 +2,20 @@
  * High-level notification helpers (local notifications via Capacitor).
  * All native imports are dynamic + wrapped so the app never crashes on web
  * or on a native build that lacks the plugin / FCM configuration.
+ *
+ * IMPORTANT: never resolve a promise with the Capacitor plugin proxy itself.
+ * Capacitor hands back a Proxy that answers *any* property access — including
+ * `then` — with a callable that forwards to native. When an async function
+ * returns the proxy, the engine's "thenable adoption" probes `.then`, the
+ * Proxy supplies it, the runtime calls it, and the native bridge tries to
+ * invoke a method literally named `then`:
+ *
+ *   "LocalNotifications.then()" is not implemented on android
+ *
+ * Because the notify.* call sites are fire-and-forget, that rejection surfaces
+ * as an unhandled promise rejection. We therefore wrap the proxy in a plain
+ * `{ ln }` object so it is never the resolution value of a promise, and every
+ * helper below is fully try/catch-guarded so it can never reject.
  */
 
 const PERM_KEY = 'mijedu_local_notif_perm';
@@ -11,7 +25,7 @@ const TRENDING_WATERMARK_KEY = 'mijedu_trending_watermark';
 let permissionRequested = false;
 let permissionGranted = false;
 
-async function getNative() {
+async function getNative(): Promise<{ ln: any } | null> {
   try {
     const { Capacitor } = await import('@capacitor/core').catch(() => ({ Capacitor: null as any }));
     if (!Capacitor || !Capacitor.isNativePlatform?.()) return null;
@@ -19,7 +33,11 @@ async function getNative() {
       console.warn('[notify] local-notifications unavailable:', e);
       return null;
     });
-    return mod ? mod.LocalNotifications : null;
+    if (!mod?.LocalNotifications) return null;
+    // Wrap the proxy in a plain object — returning it bare from this async
+    // function would make `await getNative()` probe `.then` on it and reject
+    // with "LocalNotifications.then() is not implemented on android".
+    return { ln: mod.LocalNotifications };
   } catch (e) {
     console.warn('[notify] init failed:', e);
     return null;
@@ -58,11 +76,11 @@ interface ScheduleOpts {
 }
 
 async function schedule(opts: ScheduleOpts) {
-  const LN = await getNative();
-  if (!LN) return;
-  if (!(await ensurePermission(LN))) return;
   try {
-    await LN.schedule({
+    const native = await getNative();
+    if (!native) return;
+    if (!(await ensurePermission(native.ln))) return;
+    await native.ln.schedule({
       notifications: [
         {
           id: opts.id,
@@ -82,10 +100,10 @@ async function schedule(opts: ScheduleOpts) {
 }
 
 async function cancel(id: number) {
-  const LN = await getNative();
-  if (!LN) return;
   try {
-    await LN.cancel({ notifications: [{ id }] });
+    const native = await getNative();
+    if (!native) return;
+    await native.ln.cancel({ notifications: [{ id }] });
   } catch (e) {
     console.warn('[notify] cancel failed:', e);
   }

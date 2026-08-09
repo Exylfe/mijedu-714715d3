@@ -25,10 +25,11 @@ import ErrorLogsSection from '@/components/gatekeeper/ErrorLogsSection';
 import FeedbackSection from '@/components/gatekeeper/FeedbackSection';
 import SupportInboxSection from '@/components/gatekeeper/SupportInboxSection';
 import VerifiedEntitiesSection from '@/components/gatekeeper/VerifiedEntitiesSection';
-import CorporateWhitelistSection from '@/components/gatekeeper/CorporateWhitelistSection';
 import FormatMaskSection from '@/components/gatekeeper/FormatMaskSection';
 import StudentIdLookup from '@/components/gatekeeper/StudentIdLookup';
 import TribeReferralSection from '@/components/gatekeeper/TribeReferralSection';
+import ApplicationsSection from '@/components/gatekeeper/ApplicationsSection';
+import AdminRosterSection from '@/components/gatekeeper/AdminRosterSection';
 
 interface Member {
   id: string;
@@ -52,7 +53,7 @@ interface Tribe {
 const MEMBER_PAGE_SIZE = 20;
 
 const Gatekeeper = () => {
-  const { user, isAdmin, isSuperAdmin, adminTribe, isLoading } = useAuth();
+  const { user, isAdmin, isSuperAdmin, isPlatformOwner, adminTribe, isLoading } = useAuth();
   const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState('overview');
   const [allMembers, setAllMembers] = useState<Member[]>([]);
@@ -343,8 +344,10 @@ const Gatekeeper = () => {
         ) : null;
       case 'verified-entities':
         return isSuperAdmin ? <VerifiedEntitiesSection /> : null;
-      case 'corporate-whitelist':
-        return isSuperAdmin ? <CorporateWhitelistSection /> : null;
+      case 'applications':
+        return isSuperAdmin ? <ApplicationsSection /> : null;
+      case 'admin-roster':
+        return isPlatformOwner ? <AdminRosterSection /> : null;
       case 'format-masks':
         return <FormatMaskSection />;
       case 'id-lookup':

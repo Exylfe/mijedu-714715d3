@@ -357,45 +357,6 @@ export type Database = {
           },
         ]
       }
-      corporate_whitelist: {
-        Row: {
-          code: string
-          company_name: string
-          created_at: string
-          email: string
-          id: string
-          is_used: boolean
-          portal: string
-          uploaded_by: string | null
-          used_at: string | null
-          used_by: string | null
-        }
-        Insert: {
-          code: string
-          company_name: string
-          created_at?: string
-          email: string
-          id?: string
-          is_used?: boolean
-          portal: string
-          uploaded_by?: string | null
-          used_at?: string | null
-          used_by?: string | null
-        }
-        Update: {
-          code?: string
-          company_name?: string
-          created_at?: string
-          email?: string
-          id?: string
-          is_used?: boolean
-          portal?: string
-          uploaded_by?: string | null
-          used_at?: string | null
-          used_by?: string | null
-        }
-        Relationships: []
-      }
       course_documents: {
         Row: {
           course_name: string | null
@@ -2260,10 +2221,6 @@ export type Database = {
         Returns: boolean
       }
       can_write_content: { Args: never; Returns: boolean }
-      consume_corporate_code: {
-        Args: { _code: string; _email: string }
-        Returns: Json
-      }
       corporate_activate_profile: {
         Args: { _portal: string; _student_id: string }
         Returns: undefined

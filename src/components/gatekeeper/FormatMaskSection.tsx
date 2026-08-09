@@ -28,7 +28,11 @@ const FormatMaskSection = () => {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.from('tribes').select('id,name').order('name');
+      const { data } = await supabase
+        .from('tribes')
+        .select('id,name')
+        .eq('type', 'college')
+        .order('name');
       if (data) {
         setTribes(data);
         if (!isSuperAdmin && profile?.tribe_id) {

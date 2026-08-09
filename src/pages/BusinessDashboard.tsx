@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Crown, Plus, Edit, Trash2, ExternalLink, Megaphone, Package } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';

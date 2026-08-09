@@ -12,6 +12,7 @@ import {
   UserPlus,
   FlaskConical,
   ClipboardCheck,
+  ClipboardList,
   GraduationCap,
   Activity,
   Store,
@@ -21,10 +22,12 @@ import {
   MessageCircle,
   ShieldCheck,
   KeyRound,
-  ScanSearch
+  ScanSearch,
+  UserCog
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 
 interface NavItem {
   id: string;
@@ -63,98 +66,124 @@ const GatekeeperSidebar = ({
   variant = 'overlay'
 }: GatekeeperSidebarProps) => {
   const navigate = useNavigate();
+  const { isPlatformOwner } = useAuth();
 
-  // Tribe admin sees ONLY: Overview, Members, Moderation
-  // Super admin sees everything
-  const mainNavItems: NavItem[] = [
-    { 
-      id: 'overview', 
-      label: 'Overview', 
-      icon: LayoutDashboard 
-    },
-    { 
-      id: 'members', 
-      label: 'User Control', 
+  // Grouped navigation per the sidebar cleanup spec.
+  // Tribe admins see a reduced set — super-admin / platform-owner items are gated below.
+  const dashboardItems: NavItem[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  ];
+
+  const peopleItems: NavItem[] = [
+    {
+      id: 'members',
+      label: 'User Control',
       icon: Users,
       badge: pendingCount > 0 ? pendingCount : undefined
     },
-    // Moderation is available to both tribe_admin and super_admin
-    { 
-      id: 'moderation', 
-      label: 'Moderation Queue', 
-      icon: AlertTriangle,
-      badge: pendingCount > 0 ? pendingCount : undefined
-    },
-    // Support inbox available to all admins
     {
-      id: 'support-inbox',
-      label: 'Support Inbox',
-      icon: MessageCircle,
-    },
-    // ID Gatekeeper — available to both super_admin and tribe_admin (RLS-scoped)
-    { id: 'format-masks', label: 'Format Masks', icon: KeyRound },
-    { id: 'id-lookup', label: 'ID Lookup', icon: ScanSearch },
-    // Tribe referrals — available to both admin tiers
-    { id: 'referrals', label: 'Tribe Referrals', icon: UserPlus },
-    // === SUPER ADMIN ONLY sections below ===
-    ...(isSuperAdmin ? [
-      { id: 'tribes', label: 'Tribe Management', icon: Building2 },
-      { id: 'verified-entities', label: 'Verified & Capacity', icon: ShieldCheck },
-      { id: 'corporate-whitelist', label: 'Corporate Whitelist', icon: Building2 },
-      { id: 'brand-centre', label: 'Brand Centre', icon: TrendingUp },
-      { id: 'ads', label: 'Banners & Ads', icon: Sparkles },
-      { id: 'student-shops', label: 'Student Shops', icon: Store },
-      { id: 'activity', label: 'Activity', icon: Activity },
-      { id: 'feedback', label: 'Feedback', icon: MessageSquareText },
-      { id: 'error-logs', label: 'Error Logs', icon: Bug },
-      { id: 'settings', label: 'Settings', icon: Settings },
-    ] : []),
-  ];
-
-  const toolsItems: NavItem[] = [
-    // Verification Station for all admins
-    { 
-      id: 'verification-station', 
-      label: 'Verification Station', 
+      id: 'verification-station',
+      label: 'Verification Station',
       icon: Shield,
       badge: pendingCount > 0 ? pendingCount : undefined,
       action: () => navigate('/verification-station')
     },
+    // Verified & Capacity — super admin only (RLS-scoped)
+    ...(isSuperAdmin ? [
+      { id: 'verified-entities', label: 'Verified & Capacity', icon: ShieldCheck },
+    ] : []),
+    { id: 'id-lookup', label: 'ID Lookup', icon: ScanSearch },
+  ];
+
+  const communityItems: NavItem[] = [
+    // Tribe referrals — available to both admin tiers
+    { id: 'referrals', label: 'Tribe Referrals', icon: UserPlus },
+    // Tribe Management — super admin only
+    ...(isSuperAdmin ? [
+      { id: 'tribes', label: 'Tribe Management', icon: Building2 },
+    ] : []),
+    {
+      id: 'moderation',
+      label: 'Moderation Queue',
+      icon: AlertTriangle,
+      badge: pendingCount > 0 ? pendingCount : undefined
+    },
+    // Post Management — super admin only
+    ...(isSuperAdmin ? [
+      {
+        id: 'post-management',
+        label: 'Post Management',
+        icon: ClipboardCheck,
+        action: () => navigate('/post-management')
+      },
+    ] : []),
     // Tribe Admin Hub for tribe admins (not super admins, they use Executive Console)
     ...(!isSuperAdmin && adminTribe ? [
-      { 
-        id: 'tribe-admin-hub', 
-        label: 'Tribe Admin Hub', 
+      {
+        id: 'tribe-admin-hub',
+        label: 'Tribe Admin Hub',
         icon: GraduationCap,
         action: () => navigate(`/tribe-admin/${encodeURIComponent(adminTribe)}`)
       },
     ] : []),
-    // Super admin tools
+  ];
+
+  // Commerce — super admin only
+  const commerceItems: NavItem[] = [
+    { id: 'applications', label: 'Applications', icon: ClipboardList },
+    { id: 'brand-centre', label: 'Brand Centre', icon: TrendingUp },
+    { id: 'student-shops', label: 'Student Shops', icon: Store },
+    { id: 'ads', label: 'Banners & Ads', icon: Sparkles },
+  ];
+
+  const platformItems: NavItem[] = [
+    // Executive Console — super admin only
     ...(isSuperAdmin ? [
-      { 
-        id: 'executive-console', 
-        label: 'Executive Console', 
+      {
+        id: 'executive-console',
+        label: 'Executive Console',
         icon: ClipboardCheck,
         action: () => navigate('/executive-console')
       },
-      { 
-        id: 'post-management', 
-        label: 'Post Management', 
-        icon: ClipboardCheck,
-        action: () => navigate('/post-management')
-      },
-      { 
-        id: 'simulator', 
-        label: 'Simulator Lab', 
-        icon: FlaskConical,
-        action: () => navigate('/admin/simulator')
-      },
+    ] : []),
+    // Format Masks — available to both admin tiers
+    { id: 'format-masks', label: 'Format Masks', icon: KeyRound },
+    // Admin Roster — platform owner only
+    ...(isPlatformOwner ? [
+      { id: 'admin-roster', label: 'Admin Roster', icon: UserCog },
+    ] : []),
+    ...(isSuperAdmin ? [
+      { id: 'activity', label: 'Activity', icon: Activity },
+      { id: 'settings', label: 'Settings', icon: Settings },
     ] : []),
   ];
 
+  const supportItems: NavItem[] = [
+    // Support inbox available to all admins
+    { id: 'support-inbox', label: 'Support Inbox', icon: MessageCircle },
+    ...(isSuperAdmin ? [
+      { id: 'feedback', label: 'Feedback', icon: MessageSquareText },
+      { id: 'error-logs', label: 'Error Logs', icon: Bug },
+    ] : []),
+  ];
+
+  const toolsItems: NavItem[] = [
+    {
+      id: 'simulator',
+      label: 'Simulator Lab',
+      icon: FlaskConical,
+      action: () => navigate('/admin/simulator')
+    },
+  ];
+
   const navSections: NavSection[] = [
-    { title: 'Dashboard', items: mainNavItems },
-    ...(toolsItems.length > 0 ? [{ title: 'Tools', items: toolsItems }] : []),
+    { title: 'Dashboard', items: dashboardItems },
+    { title: 'People', items: peopleItems },
+    { title: 'Community', items: communityItems },
+    ...(isSuperAdmin ? [{ title: 'Commerce', items: commerceItems }] : []),
+    { title: 'Platform', items: platformItems },
+    ...(supportItems.length > 0 ? [{ title: 'Support', items: supportItems }] : []),
+    ...(isSuperAdmin ? [{ title: 'Tools', items: toolsItems }] : []),
   ];
 
   const handleItemClick = (id: string) => {
