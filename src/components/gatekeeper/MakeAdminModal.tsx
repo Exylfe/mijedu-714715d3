@@ -133,11 +133,7 @@ const MakeAdminModal = ({
             className="fixed left-4 right-4 top-1/2 -translate-y-1/2 z-50 max-w-md mx-auto"
           >
             <div 
-              className="rounded-2xl border border-border/50 overflow-hidden shadow-2xl"
-              style={{
-                background: 'rgba(255, 255, 255, 0.95)',
-                backdropFilter: 'blur(20px)',
-              }}
+              className="rounded-2xl border border-border/50 overflow-hidden shadow-2xl bg-popover/95 text-popover-foreground backdrop-blur-xl"
             >
               {/* Header */}
               <div className="p-4 border-b border-border/30 flex items-center justify-between">

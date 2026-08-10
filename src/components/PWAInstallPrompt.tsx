@@ -74,14 +74,14 @@ const PWAInstallPrompt = () => {
       className="fixed left-1/2 z-[60] -translate-x-1/2 px-3 w-full max-w-md"
       style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}
       role="dialog"
-      aria-label="Install Mijedu AI"
+      aria-label="Install Mijedu"
     >
       <div className="flex items-center gap-3 rounded-2xl border border-border bg-background/95 backdrop-blur shadow-lg p-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 text-white shrink-0">
           <Download className="h-5 w-5" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground leading-tight">Install Mijedu AI</p>
+          <p className="text-sm font-semibold text-foreground leading-tight">Install Mijedu</p>
           <p className="text-xs text-muted-foreground leading-tight">Fast access from your home screen.</p>
         </div>
         <Button

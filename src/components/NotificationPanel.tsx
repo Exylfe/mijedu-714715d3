@@ -104,13 +104,7 @@ export default function NotificationPanel({ isOpen, onClose }: NotificationPanel
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="fixed top-16 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl shadow-xl"
-            style={{
-              background: 'rgba(255, 255, 255, 0.97)',
-              backdropFilter: 'blur(15px)',
-              WebkitBackdropFilter: 'blur(15px)',
-              border: '0.5px solid hsl(var(--border) / 0.5)',
-            }}
+            className="fixed top-16 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-2xl shadow-xl border border-border/50 bg-popover/95 text-popover-foreground backdrop-blur-xl"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border/30">

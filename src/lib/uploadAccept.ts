@@ -31,10 +31,6 @@ export const ACCEPT_DOCUMENTS =
 /** Documents + images, for chat attachments and verification uploads. */
 export const ACCEPT_ATTACHMENTS = `image/*,${ACCEPT_DOCUMENTS}`;
 
-/** Roster / whitelist imports — genuinely format-specific. */
-export const ACCEPT_SPREADSHEETS =
-  'text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,.csv,.xlsx,.xls';
-
 export type FileKind = 'image' | 'video' | 'audio' | 'document' | 'spreadsheet' | 'other';
 
 const DOC_EXT = /\.(pdf|docx?|txt|md|rtf|odt)$/i;
