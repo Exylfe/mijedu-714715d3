@@ -109,21 +109,21 @@ const BrandSettings = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-white mb-1">Brand Profile</h2>
-        <p className="text-slate-400 text-sm">Manage how your brand appears on Mijedu</p>
+        <h2 className="text-xl font-semibold text-foreground mb-1">Brand Profile</h2>
+        <p className="text-muted-foreground text-sm">Manage how your brand appears on Mijedu</p>
       </div>
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="bg-slate-900/50 border border-slate-800">
+        <Card className="bg-card/60 border border-border">
           <CardHeader className="pb-3">
-            <CardTitle className="text-white flex items-center gap-2 text-base">
+            <CardTitle className="text-foreground flex items-center gap-2 text-base">
               <Building2 className="w-4 h-4 text-amber-500" />
               Brand Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-xl bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-700">
+              <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center overflow-hidden border border-border">
                 {form.brand_logo_url ? (
                   <img src={form.brand_logo_url} alt="Brand logo" className="w-full h-full object-cover" loading="lazy"
                     onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder.svg'; }} />
@@ -132,29 +132,29 @@ const BrandSettings = () => {
                 )}
               </div>
               <div className="flex-1">
-                <Label className="text-slate-300">Logo URL</Label>
+                <Label className="text-muted-foreground">Logo URL</Label>
                 <Input placeholder="https://..." value={form.brand_logo_url}
                   onChange={(e) => setForm({ ...form, brand_logo_url: e.target.value })}
-                  className="bg-slate-800 border-slate-700 text-white mt-1" />
+                  className="bg-muted border-border text-foreground mt-1" />
               </div>
             </div>
 
             <div>
-              <Label className="text-slate-300">Brand Name</Label>
+              <Label className="text-muted-foreground">Brand Name</Label>
               <Input placeholder="Your brand name" value={form.brand_name}
                 onChange={(e) => setForm({ ...form, brand_name: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1" />
+                className="bg-muted border-border text-foreground mt-1" />
             </div>
 
             <div>
-              <Label className="text-slate-300">Brand Description</Label>
+              <Label className="text-muted-foreground">Brand Description</Label>
               <Textarea placeholder="Tell students about your brand..." value={form.brand_description}
                 onChange={(e) => setForm({ ...form, brand_description: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1 min-h-[100px]" />
+                className="bg-muted border-border text-foreground mt-1 min-h-[100px]" />
             </div>
 
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
-              <Label className="text-slate-200 flex items-center gap-1.5">
+              <Label className="text-foreground flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-amber-400" />
                 Required signup email domain (optional)
               </Label>
@@ -162,9 +162,9 @@ const BrandSettings = () => {
                 placeholder="e.g. mijedu.com"
                 value={form.required_email_domain}
                 onChange={(e) => setForm({ ...form, required_email_domain: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-2 font-mono"
+                className="bg-muted border-border text-foreground mt-2 font-mono"
               />
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted-foreground">
                 If set, new accounts registering under your brand must use{' '}
                 <span className="font-mono text-amber-300">
                   @{form.required_email_domain.replace(/^@/, '') || 'yourbrand.com'}
@@ -189,25 +189,25 @@ const BrandSettings = () => {
           <CardContent className="p-6">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-white" />
+                <Building2 className="w-5 h-5 text-foreground" />
               </div>
               <div>
-                <p className="text-white font-medium">Premium Partner</p>
-                <p className="text-slate-400 text-xs">Your brand has full access to Mijedu features</p>
+                <p className="text-foreground font-medium">Premium Partner</p>
+                <p className="text-muted-foreground text-xs">Your brand has full access to Mijedu features</p>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-4 mt-4">
-              <div className="text-center p-3 rounded-lg bg-slate-900/50">
+              <div className="text-center p-3 rounded-lg bg-card/60">
                 <p className="text-2xl font-bold text-amber-500">∞</p>
-                <p className="text-xs text-slate-400">Products</p>
+                <p className="text-xs text-muted-foreground">Products</p>
               </div>
-              <div className="text-center p-3 rounded-lg bg-slate-900/50">
+              <div className="text-center p-3 rounded-lg bg-card/60">
                 <p className="text-2xl font-bold text-amber-500">3</p>
-                <p className="text-xs text-slate-400">Billboards</p>
+                <p className="text-xs text-muted-foreground">Billboards</p>
               </div>
-              <div className="text-center p-3 rounded-lg bg-slate-900/50">
+              <div className="text-center p-3 rounded-lg bg-card/60">
                 <p className="text-2xl font-bold text-amber-500">∞</p>
-                <p className="text-xs text-slate-400">Promos</p>
+                <p className="text-xs text-muted-foreground">Promos</p>
               </div>
             </div>
           </CardContent>

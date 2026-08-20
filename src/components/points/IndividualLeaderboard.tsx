@@ -7,7 +7,7 @@ import { getLevel } from '@/utils/pointsSystem';
 
 const RANK_STYLES = [
   { icon: Trophy, color: 'text-yellow-500', bg: 'bg-yellow-500/10 border-yellow-500/20' },
-  { icon: Medal, color: 'text-gray-400', bg: 'bg-gray-400/10 border-gray-400/20' },
+  { icon: Medal, color: 'text-muted-foreground', bg: 'bg-gray-400/10 border-gray-400/20' },
   { icon: Award, color: 'text-amber-700', bg: 'bg-amber-700/10 border-amber-700/20' },
 ];
 

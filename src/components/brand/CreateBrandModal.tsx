@@ -133,7 +133,7 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
 
   return (
     <Dialog open={isOpen} onOpenChange={resetAndClose}>
-      <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-md max-h-[80vh] overflow-y-auto">
+      <DialogContent className="bg-card border-border text-foreground max-w-md max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Crown className="w-5 h-5 text-amber-500" />
@@ -144,14 +144,14 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
         {step === 'select' && (
           <div className="space-y-4 mt-4">
             <div>
-              <Label className="text-slate-300">Search for a user to convert</Label>
+              <Label className="text-muted-foreground">Search for a user to convert</Label>
               <div className="relative mt-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   placeholder="Search by nickname or tribe..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-slate-800 border-slate-700 text-white"
+                  className="pl-10 bg-muted border-border text-foreground"
                 />
               </div>
             </div>
@@ -164,22 +164,22 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
                   className={`cursor-pointer transition-all ${
                     selectedUser?.user_id === user.user_id 
                       ? 'bg-amber-500/20 border-amber-500/50' 
-                      : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
+                      : 'bg-muted/50 border-border hover:border-border'
                   }`}
                 >
                   <CardContent className="p-3 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center">
-                      <Building2 className="w-5 h-5 text-slate-400" />
+                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                      <Building2 className="w-5 h-5 text-muted-foreground" />
                     </div>
                     <div>
-                      <p className="text-white font-medium text-sm">{user.nickname}</p>
-                      <p className="text-slate-400 text-xs">{user.tribe}</p>
+                      <p className="text-foreground font-medium text-sm">{user.nickname}</p>
+                      <p className="text-muted-foreground text-xs">{user.tribe}</p>
                     </div>
                   </CardContent>
                 </Card>
               ))}
               {filteredUsers.length === 0 && (
-                <p className="text-center text-slate-400 py-4">No users found</p>
+                <p className="text-center text-muted-foreground py-4">No users found</p>
               )}
             </div>
 
@@ -195,50 +195,50 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
 
         {step === 'create' && (
           <div className="space-y-4 mt-4">
-            <div className="p-3 rounded-lg bg-slate-800/50 border border-slate-700">
-              <p className="text-xs text-slate-400">Creating brand for:</p>
-              <p className="text-white font-medium">{selectedUser?.nickname}</p>
+            <div className="p-3 rounded-lg bg-muted/50 border border-border">
+              <p className="text-xs text-muted-foreground">Creating brand for:</p>
+              <p className="text-foreground font-medium">{selectedUser?.nickname}</p>
             </div>
 
             <div>
-              <Label className="text-slate-300">Brand Name *</Label>
+              <Label className="text-muted-foreground">Brand Name *</Label>
               <Input
                 placeholder="e.g., TNM Malawi"
                 value={form.brand_name}
                 onChange={(e) => setForm({ ...form, brand_name: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
 
             <div>
-              <Label className="text-slate-300">Brand Description</Label>
+              <Label className="text-muted-foreground">Brand Description</Label>
               <Textarea
                 placeholder="About the brand..."
                 value={form.brand_description}
                 onChange={(e) => setForm({ ...form, brand_description: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
 
             <div>
-              <Label className="text-slate-300">Logo URL</Label>
+              <Label className="text-muted-foreground">Logo URL</Label>
               <Input
                 placeholder="https://..."
                 value={form.brand_logo_url}
                 onChange={(e) => setForm({ ...form, brand_logo_url: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
 
             <div>
-              <Label className="text-slate-300">Required signup email domain (optional)</Label>
+              <Label className="text-muted-foreground">Required signup email domain (optional)</Label>
               <Input
                 placeholder="e.g. mijedu.com"
                 value={form.required_email_domain}
                 onChange={(e) => setForm({ ...form, required_email_domain: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1 font-mono"
+                className="bg-muted border-border text-foreground mt-1 font-mono"
               />
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-muted-foreground">
                 If set, brand sign-ups must use an <span className="font-mono">@{form.required_email_domain.replace(/^@/, '') || 'example.com'}</span> email.
               </p>
             </div>
@@ -248,7 +248,7 @@ const CreateBrandModal = ({ isOpen, onClose, onSuccess }: CreateBrandModalProps)
               <Button
                 variant="outline"
                 onClick={() => setStep('select')}
-                className="flex-1 border-slate-700 text-slate-300 hover:bg-slate-800"
+                className="flex-1 border-border text-muted-foreground hover:bg-muted"
               >
                 Back
               </Button>
