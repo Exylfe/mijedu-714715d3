@@ -210,7 +210,7 @@ const TribeReferralSection = () => {
           </div>
           <div>
             <Label>Role (informational — all tribe admins are equal)</Label>
-            <Select value={teamRole} onValueChange={setTeamRole}>
+            <Select value={teamRole} onValueChange={(v) => setTeamRole(v as TeamRole)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {(['admin', 'editor', 'viewer'] as const).map(r => (

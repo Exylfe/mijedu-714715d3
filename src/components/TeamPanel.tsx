@@ -218,7 +218,7 @@ const TeamPanel = ({ entityType, entityId, currentUserId, isSuperAdmin = false }
             </div>
             <div>
               <Label>Team role</Label>
-              <Select value={inviteRole} onValueChange={setInviteRole}>
+              <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as TeamRole)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {INVITE_ROLES.map(r => (
