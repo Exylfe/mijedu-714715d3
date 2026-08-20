@@ -1,5 +1,5 @@
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'framer-motion';
-import { MoreVertical, RefreshCw, Info, Settings, Shield, Crown, Store, LogOut, Sparkles, EyeOff, User, Bot, ShoppingBag } from 'lucide-react';
+import { MoreVertical, RefreshCw, Info, Settings, Shield, Crown, Store, LogOut, Sparkles, EyeOff, User, Bot, ShoppingBag, MessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -37,6 +37,7 @@ const ImmersiveHeader = ({ title, subtitle, isVisible, onRefresh }: ImmersiveHea
     ...(isVipBrand && !isSuperAdmin ? [{ icon: Crown, label: 'Brand Office', onClick: () => handleNavigation('/brand-hub'), color: 'text-amber-500' }] : []),
     ...(hasApprovedShop ? [{ icon: ShoppingBag, label: 'Shop Office', onClick: () => handleNavigation('/shop-office'), color: 'text-emerald-500' }] : []),
     { icon: Store, label: 'Bwalo Market', onClick: () => handleNavigation('/market'), color: 'text-foreground' },
+    { icon: MessagesSquare, label: 'Chat Rooms', onClick: () => handleNavigation('/rooms'), color: 'text-foreground' },
     { icon: Bot, label: 'AI Assistant', onClick: () => handleNavigation('/ai-assistant'), color: 'text-foreground' },
     ...(onRefresh ? [{ icon: RefreshCw, label: 'Refresh Feed', onClick: () => { setShowMenu(false); onRefresh(); }, color: 'text-foreground' }] : []),
     { icon: Info, label: 'About Mijedu', onClick: () => handleNavigation('/about'), color: 'text-foreground' },
