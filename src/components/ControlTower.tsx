@@ -56,12 +56,6 @@ const ControlTower = () => {
   const [newBrandEmail, setNewBrandEmail] = useState('');
   const [addingBrand, setAddingBrand] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    await Promise.all([fetchTribes(), fetchBrands(), fetchSettings()]);
-    setIsLoading(false);
-  }, [fetchTribes, fetchBrands, fetchSettings]);
-
   const fetchTribes = useCallback(async () => {
     const { data, error } = await supabase
       .from('tribes')
@@ -104,6 +98,12 @@ const ControlTower = () => {
       });
     }
   }, []);
+
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    await Promise.all([fetchTribes(), fetchBrands(), fetchSettings()]);
+    setIsLoading(false);
+  }, [fetchTribes, fetchBrands, fetchSettings]);
 
   const subscribeToChanges = useCallback(() => {
     const tribesChannel = supabase

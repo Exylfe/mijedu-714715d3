@@ -44,6 +44,8 @@ const ROLE_LABEL: Record<string, string> = {
 
 const INVITE_ROLES = ['admin', 'editor', 'viewer'] as const;
 
+type TeamRole = 'owner' | 'admin' | 'editor' | 'viewer';
+
 /**
  * Team management for brand/page entities (§6.5): list current members,
  * invite team members (email + role), manage pending invites (copy link /
@@ -55,7 +57,7 @@ const TeamPanel = ({ entityType, entityId, currentUserId, isSuperAdmin = false }
   const [invites, setInvites] = useState<PendingInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<string>('editor');
+  const [inviteRole, setInviteRole] = useState<TeamRole>('editor');
   const [sending, setSending] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
 
@@ -150,7 +152,7 @@ const TeamPanel = ({ entityType, entityId, currentUserId, isSuperAdmin = false }
       entity_type: entityType,
       entity_id: entityId,
       email: invite.email,
-      team_role: invite.team_role,
+      team_role: invite.team_role as TeamRole,
       invited_by: currentUserId,
     });
     setActingId(null);
@@ -178,7 +180,7 @@ const TeamPanel = ({ entityType, entityId, currentUserId, isSuperAdmin = false }
     setActingId(member.id);
     const { error } = await supabase
       .from('entity_members')
-      .update({ team_role: role })
+      .update({ team_role: role as TeamRole })
       .eq('id', member.id);
     setActingId(null);
     if (error) { toast.error(error.message); return; }

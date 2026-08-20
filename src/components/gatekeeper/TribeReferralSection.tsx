@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { UserPlus, Loader2, Copy, RefreshCw, Ban, Building2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
+type TeamRole = 'owner' | 'admin' | 'editor' | 'viewer';
+
 interface TribeOption { id: string; name: string; type: string }
 interface PendingInvite {
   id: string;
@@ -39,7 +41,7 @@ const TribeReferralSection = () => {
   const [tribeName, setTribeName] = useState<string>('');
   const [invites, setInvites] = useState<PendingInvite[]>([]);
   const [email, setEmail] = useState('');
-  const [teamRole, setTeamRole] = useState<string>('editor');
+  const [teamRole, setTeamRole] = useState<TeamRole>('editor');
   const [sending, setSending] = useState(false);
   const [actingId, setActingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -113,7 +115,7 @@ const TribeReferralSection = () => {
     if (!email.trim()) { toast.error('Enter an email address'); return; }
     setSending(true);
     const { error } = await supabase.from('entity_invites').insert({
-      entity_type: 'tribe',
+      entity_type: 'tribe' as const,
       entity_id: tribeId,
       email: email.trim().toLowerCase(),
       team_role: teamRole,
@@ -148,10 +150,10 @@ const TribeReferralSection = () => {
     setActingId(invite.id);
     await supabase.from('entity_invites').update({ status: 'revoked' }).eq('id', invite.id);
     const { error } = await supabase.from('entity_invites').insert({
-      entity_type: 'tribe',
+      entity_type: 'tribe' as const,
       entity_id: tribeId,
       email: invite.email,
-      team_role: invite.team_role,
+      team_role: invite.team_role as TeamRole,
       invited_by: user?.id,
     });
     setActingId(null);
