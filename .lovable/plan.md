@@ -10,6 +10,8 @@ The project currently fails to typecheck; these must be fixed before any new wor
 - `TeamPanel.tsx` and `TribeReferralSection.tsx`: `entity_invites` inserts and `team_role` values don't match the generated Supabase types — align the insert payloads and cast the role to the enum union.
 
 
+## Phase 1 — Dark mode consistency
+
 
 - Sweep every screen, modal, sheet, dropdown and card for hardcoded light colors (`bg-white`, `#fff`, `text-black`, `bg-gray-*`) and replace them with semantic tokens (`bg-background`, `bg-card`, `text-foreground`, `border-border`).
 - Known offenders to start with: Welcome, Auth, ProfilePage, SupportChat, RequestPending, ChatInterface, Librarian, StoryViewer/StoryTray, BannerCarousel, ID card components, marketing components, SupportInboxSection.
