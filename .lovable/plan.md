@@ -2,7 +2,14 @@
 
 Delivered in the priority order you gave. Each phase is shippable on its own.
 
-## Phase 1 — Dark mode consistency
+## Phase 0 — Fix existing build errors (blocking)
+
+The project currently fails to typecheck; these must be fixed before any new work:
+
+- `ControlTower.tsx`: `fetchData` references `fetchTribes`/`fetchBrands`/`fetchSettings` before they are declared — reorder the declarations.
+- `TeamPanel.tsx` and `TribeReferralSection.tsx`: `entity_invites` inserts and `team_role` values don't match the generated Supabase types — align the insert payloads and cast the role to the enum union.
+
+
 
 - Sweep every screen, modal, sheet, dropdown and card for hardcoded light colors (`bg-white`, `#fff`, `text-black`, `bg-gray-*`) and replace them with semantic tokens (`bg-background`, `bg-card`, `text-foreground`, `border-border`).
 - Known offenders to start with: Welcome, Auth, ProfilePage, SupportChat, RequestPending, ChatInterface, Librarian, StoryViewer/StoryTray, BannerCarousel, ID card components, marketing components, SupportInboxSection.
