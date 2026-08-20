@@ -132,8 +132,8 @@ const BrandAnalytics = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-white mb-2">Performance Overview</h2>
-        <p className="text-slate-400 text-sm">Track your brand's reach across Mijedu campuses</p>
+        <h2 className="text-xl font-semibold text-foreground mb-2">Performance Overview</h2>
+        <p className="text-muted-foreground text-sm">Track your brand's reach across Mijedu campuses</p>
       </div>
 
       {/* Stats Grid */}
@@ -145,13 +145,13 @@ const BrandAnalytics = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
           >
-            <Card className={`bg-slate-900/50 border ${stat.borderColor} hover:border-opacity-50 transition-all`}>
+            <Card className={`bg-card/60 border ${stat.borderColor} hover:border-opacity-50 transition-all`}>
               <CardContent className="p-4">
                 <div className={`w-10 h-10 rounded-lg ${stat.bgColor} flex items-center justify-center mb-3`}>
                   <stat.icon className={`w-5 h-5 bg-gradient-to-r ${stat.color} bg-clip-text text-transparent`} style={{ color: stat.color.includes('blue') ? '#3b82f6' : stat.color.includes('emerald') ? '#10b981' : stat.color.includes('green') ? '#22c55e' : '#8b5cf6' }} />
                 </div>
-                <p className="text-2xl font-bold text-white">{stat.value.toLocaleString()}</p>
-                <p className="text-xs text-slate-400 mt-1">{stat.title}</p>
+                <p className="text-2xl font-bold text-foreground">{stat.value.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground mt-1">{stat.title}</p>
               </CardContent>
             </Card>
           </motion.div>
@@ -164,16 +164,16 @@ const BrandAnalytics = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.4 }}
       >
-        <Card className="bg-slate-900/50 border border-slate-800">
+        <Card className="bg-card/60 border border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-white flex items-center gap-2 text-base">
+            <CardTitle className="text-foreground flex items-center gap-2 text-base">
               <MapPin className="w-4 h-4 text-amber-500" />
               Campus Heatmap
             </CardTitle>
           </CardHeader>
           <CardContent>
             {analytics.campusBreakdown.length === 0 ? (
-              <p className="text-slate-400 text-sm py-4 text-center">No engagement data yet. Share your products to start tracking!</p>
+              <p className="text-muted-foreground text-sm py-4 text-center">No engagement data yet. Share your products to start tracking!</p>
             ) : (
               <div className="space-y-3">
                 {analytics.campusBreakdown.map((campus, index) => {
@@ -182,10 +182,10 @@ const BrandAnalytics = () => {
                   return (
                     <div key={campus.tribe} className="space-y-1">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-300 font-medium">{campus.tribe}</span>
-                        <span className="text-slate-400">{campus.count} engagements</span>
+                        <span className="text-muted-foreground font-medium">{campus.tribe}</span>
+                        <span className="text-muted-foreground">{campus.count} engagements</span>
                       </div>
-                      <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-2 bg-muted rounded-full overflow-hidden">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${percentage}%` }}

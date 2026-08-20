@@ -3,7 +3,7 @@ import { Trophy, Users } from 'lucide-react';
 import { useTribeLeaderboard } from '@/hooks/useLeaderboard';
 import { useAuth } from '@/hooks/useAuth';
 
-const MEDAL_COLORS = ['text-yellow-500', 'text-gray-400', 'text-amber-700'];
+const MEDAL_COLORS = ['text-yellow-500', 'text-muted-foreground', 'text-amber-700'];
 
 const TribeLeaderboard = () => {
   const { entries, loading } = useTribeLeaderboard(10);

@@ -295,12 +295,12 @@ const BrandProducts = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-white mb-1">Bwalo Management Console</h2>
-          <p className="text-slate-400 text-sm">Manage your products in the Mijedu marketplace</p>
+          <h2 className="text-xl font-semibold text-foreground mb-1">Bwalo Management Console</h2>
+          <p className="text-muted-foreground text-sm">Manage your products in the Mijedu marketplace</p>
         </div>
         <Button 
           onClick={() => setShowModal(true)}
-          className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white"
+          className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-foreground"
         >
           <Plus className="w-4 h-4 mr-2" /> Add Product
         </Button>
@@ -309,8 +309,8 @@ const BrandProducts = () => {
       {products.length === 0 ? (
         <div className="text-center py-16">
           <Package className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <p className="text-white font-medium">No products yet</p>
-          <p className="text-slate-400 text-sm mt-1">Add your first product to appear in Bwalo Market</p>
+          <p className="text-foreground font-medium">No products yet</p>
+          <p className="text-muted-foreground text-sm mt-1">Add your first product to appear in Bwalo Market</p>
         </div>
       ) : (
         <div className="grid gap-4">
@@ -321,11 +321,11 @@ const BrandProducts = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className={`bg-slate-900/50 border ${product.is_active ? 'border-slate-800' : 'border-slate-800/50'} ${!product.is_active && 'opacity-60'}`}>
+              <Card className={`bg-card/60 border ${product.is_active ? 'border-border' : 'border-border/50'} ${!product.is_active && 'opacity-60'}`}>
                 <CardContent className="p-4">
                   <div className="flex gap-4">
                     {/* Image */}
-                    <div className="w-24 h-24 rounded-xl bg-slate-800 flex-shrink-0 overflow-hidden">
+                    <div className="w-24 h-24 rounded-xl bg-muted flex-shrink-0 overflow-hidden">
                       {product.image_url ? (
                         <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
@@ -340,7 +340,7 @@ const BrandProducts = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-medium text-white">{product.title}</h3>
+                            <h3 className="font-medium text-foreground">{product.title}</h3>
                             {/* Status Badge */}
                             {product.status === 'pending_approval' && (
                               <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs">
@@ -358,7 +358,7 @@ const BrandProducts = () => {
                               </Badge>
                             )}
                             {product.is_special_offer && (
-                              <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs">
+                              <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-foreground text-xs">
                                 <Star className="w-3 h-3 mr-1" /> Mijedu Exclusive
                               </Badge>
                             )}
@@ -369,10 +369,10 @@ const BrandProducts = () => {
                             )}
                           </div>
                           <div className="flex items-center gap-2 mt-1">
-                            <p className="text-slate-400 text-sm line-clamp-1">{product.description}</p>
+                            <p className="text-muted-foreground text-sm line-clamp-1">{product.description}</p>
                           </div>
                           <div className="flex items-center gap-2 mt-1">
-                            <Badge variant="outline" className={`text-xs border-slate-700 ${
+                            <Badge variant="outline" className={`text-xs border-border ${
                               product.target_tribe === 'global' ? 'text-blue-400' : 'text-purple-400'
                             }`}>
                               {product.target_tribe === 'global' ? (
@@ -388,14 +388,14 @@ const BrandProducts = () => {
 
                       {/* Actions */}
                       <div className="flex items-center gap-2 mt-3 flex-wrap">
-                        <Button size="sm" variant="outline" onClick={() => openEdit(product)} className="border-slate-700 text-slate-300 hover:bg-slate-800">
+                        <Button size="sm" variant="outline" onClick={() => openEdit(product)} className="border-border text-muted-foreground hover:bg-muted">
                           <Edit className="w-3 h-3 mr-1" /> Edit
                         </Button>
                         <Button 
                           size="sm" 
                           variant="outline" 
                           onClick={() => toggleSoldOut(product)}
-                          className={`border-slate-700 hover:bg-slate-800 ${product.is_sold_out ? 'text-emerald-400' : 'text-orange-400'}`}
+                          className={`border-border hover:bg-muted ${product.is_sold_out ? 'text-emerald-400' : 'text-orange-400'}`}
                         >
                           {product.is_sold_out ? 'Restock' : 'Mark Sold Out'}
                         </Button>
@@ -403,7 +403,7 @@ const BrandProducts = () => {
                           size="sm" 
                           variant="outline" 
                           onClick={() => toggleActive(product)}
-                          className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                          className="border-border text-muted-foreground hover:bg-muted"
                         >
                           {product.is_active ? <EyeOff className="w-3 h-3 mr-1" /> : <Eye className="w-3 h-3 mr-1" />}
                           {product.is_active ? 'Hide' : 'Show'}
@@ -412,7 +412,7 @@ const BrandProducts = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => shareProduct({ id: product.id, title: product.title, description: product.description })}
-                          className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                          className="border-border text-muted-foreground hover:bg-muted"
                         >
                           <Share2 className="w-3 h-3 mr-1" /> Share
                         </Button>
@@ -436,57 +436,57 @@ const BrandProducts = () => {
 
       {/* Product Modal */}
       <Dialog open={showModal} onOpenChange={setShowModal}>
-        <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-md">
+        <DialogContent className="bg-card border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle>{editingProduct ? 'Edit Product' : 'Add Product'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-4">
             <div>
-              <Label className="text-slate-300">Product Title *</Label>
+              <Label className="text-muted-foreground">Product Title *</Label>
               <Input
                 placeholder="Enter product name"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
             <div>
-              <Label className="text-slate-300">Description</Label>
+              <Label className="text-muted-foreground">Description</Label>
               <Textarea
                 placeholder="Describe your product"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
             <div>
-              <Label className="text-slate-300">Price (MK) *</Label>
+              <Label className="text-muted-foreground">Price (MK) *</Label>
               <Input
                 placeholder="0"
                 type="number"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
             <div>
-              <Label className="text-slate-300">Product Image</Label>
+              <Label className="text-muted-foreground">Product Image</Label>
               <div className="mt-1.5">
                 {(imagePreview || form.image_url) ? (
-                  <div className="relative w-full h-36 rounded-xl overflow-hidden border border-slate-700">
+                  <div className="relative w-full h-36 rounded-xl overflow-hidden border border-border">
                     <img src={imagePreview || form.image_url} alt="Product image preview" className="w-full h-full object-cover" loading="lazy" />
                     <button
                       type="button"
                       onClick={() => { setImageFile(null); setImagePreview(''); setForm({ ...form, image_url: '' }); }}
-                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/80 flex items-center justify-center"
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-card/80 flex items-center justify-center"
                     >
-                      <X className="w-4 h-4 text-white" />
+                      <X className="w-4 h-4 text-foreground" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-slate-700 cursor-pointer hover:border-amber-500/50 transition-colors">
-                    <Upload className="w-6 h-6 text-slate-400 mb-2" />
-                    <span className="text-sm text-slate-400">Upload image (auto-compressed)</span>
+                  <label className="flex flex-col items-center justify-center w-full h-28 rounded-xl border-2 border-dashed border-border cursor-pointer hover:border-amber-500/50 transition-colors">
+                    <Upload className="w-6 h-6 text-muted-foreground mb-2" />
+                    <span className="text-sm text-muted-foreground">Upload image (auto-compressed)</span>
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -499,42 +499,42 @@ const BrandProducts = () => {
               </div>
             </div>
             <div>
-              <Label className="text-slate-300">WhatsApp / Website Link</Label>
+              <Label className="text-muted-foreground">WhatsApp / Website Link</Label>
               <Input
                 placeholder="https://wa.me/..."
                 value={form.buy_link}
                 onChange={(e) => setForm({ ...form, buy_link: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
             <div>
-              <Label className="text-slate-300">Discount Code</Label>
+              <Label className="text-muted-foreground">Discount Code</Label>
               <Input
                 placeholder="MIJEDU20"
                 value={form.discount_code}
                 onChange={(e) => setForm({ ...form, discount_code: e.target.value })}
-                className="bg-slate-800 border-slate-700 text-white mt-1"
+                className="bg-muted border-border text-foreground mt-1"
               />
             </div>
             {/* Target Tribe Dropdown */}
             <div>
-              <Label className="text-slate-300">Target Audience</Label>
+              <Label className="text-muted-foreground">Target Audience</Label>
               <Select
                 value={form.target_tribe}
                 onValueChange={(value) => setForm({ ...form, target_tribe: value })}
               >
-                <SelectTrigger className="bg-slate-800 border-slate-700 text-white mt-1">
+                <SelectTrigger className="bg-muted border-border text-foreground mt-1">
                   <SelectValue placeholder="Select target audience" />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-800 border-slate-700">
-                  <SelectItem value="global" className="text-white hover:bg-slate-700">
+                <SelectContent className="bg-muted border-border">
+                  <SelectItem value="global" className="text-foreground hover:bg-muted">
                     <div className="flex items-center gap-2">
                       <Globe className="w-4 h-4 text-blue-400" />
                       Global (All Tribes)
                     </div>
                   </SelectItem>
                   {tribes.map(tribe => (
-                    <SelectItem key={tribe.id} value={tribe.name} className="text-white hover:bg-slate-700">
+                    <SelectItem key={tribe.id} value={tribe.name} className="text-foreground hover:bg-muted">
                       <div className="flex items-center gap-2">
                         <Users className="w-4 h-4 text-purple-400" />
                         {tribe.name}
@@ -543,12 +543,12 @@ const BrandProducts = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-500 mt-1">Products targeted to specific tribes only appear to those students</p>
+              <p className="text-xs text-muted-foreground mt-1">Products targeted to specific tribes only appear to those students</p>
             </div>
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-800/50 border border-slate-700">
+            <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border border-border">
               <div>
-                <p className="text-white text-sm font-medium">Mijedu Exclusive</p>
-                <p className="text-slate-400 text-xs">Add special badge to your product</p>
+                <p className="text-foreground text-sm font-medium">Mijedu Exclusive</p>
+                <p className="text-muted-foreground text-xs">Add special badge to your product</p>
               </div>
               <Switch
                 checked={form.is_special_offer}

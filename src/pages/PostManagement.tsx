@@ -135,29 +135,29 @@ const PostManagement = () => {
 
   if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-8">
+    <div className="min-h-screen bg-background pb-8">
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-red-900/20 to-transparent rounded-full blur-[100px]" />
       </div>
 
-      <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
+      <header className="sticky top-0 z-30 bg-card/80 backdrop-blur-xl border-b border-border">
         <div className="flex items-center justify-between px-4 py-4 max-w-6xl mx-auto">
           <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/gatekeeper')} className="p-2 -ml-2 hover:bg-slate-800 rounded-lg transition-colors">
-              <ArrowLeft className="w-5 h-5 text-slate-400" />
+            <button onClick={() => navigate('/gatekeeper')} className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors">
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </button>
             <div className="flex items-center gap-3">
               <AdaptiveLogo size="w-10 h-10" />
               <div>
                 <h1 className="text-lg font-bold text-white">Post Management</h1>
-                <p className="text-xs text-slate-400">{filtered.length} posts</p>
+                <p className="text-xs text-muted-foreground">{filtered.length} posts</p>
               </div>
             </div>
           </div>
@@ -168,19 +168,19 @@ const PostManagement = () => {
         {/* Search & Filters */}
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder="Search posts or authors..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="pl-10 bg-slate-900 border-slate-700 text-white"
+              className="pl-10 bg-card border-border text-white"
             />
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setFilterHidden(filterHidden === true ? null : true)}
-            className={`border-slate-700 ${filterHidden === true ? 'bg-red-500/20 text-red-400' : 'text-slate-400'}`}
+            className={`border-border ${filterHidden === true ? 'bg-red-500/20 text-red-400' : 'text-muted-foreground'}`}
           >
             <EyeOff className="w-4 h-4 mr-1" /> Hidden
           </Button>
@@ -188,7 +188,7 @@ const PostManagement = () => {
             variant="outline"
             size="sm"
             onClick={() => setFilterHidden(filterHidden === false ? null : false)}
-            className={`border-slate-700 ${filterHidden === false ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400'}`}
+            className={`border-border ${filterHidden === false ? 'bg-emerald-500/20 text-emerald-400' : 'text-muted-foreground'}`}
           >
             <Eye className="w-4 h-4 mr-1" /> Visible
           </Button>
@@ -203,14 +203,14 @@ const PostManagement = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.02 }}
             >
-              <Card className={`bg-slate-900/50 border-slate-800 ${post.is_hidden ? 'opacity-60 border-red-500/30' : ''}`}>
+              <Card className={`bg-card/60 border-border ${post.is_hidden ? 'opacity-60 border-red-500/30' : ''}`}>
                 <CardContent className="p-4">
                   <div className="flex justify-between items-start gap-3 mb-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <span className="text-white font-medium text-sm">{post.nickname}</span>
                         {post.tribe_name && (
-                          <Badge variant="outline" className="border-slate-700 text-slate-400 text-xs">{post.tribe_name}</Badge>
+                          <Badge variant="outline" className="border-border text-muted-foreground text-xs">{post.tribe_name}</Badge>
                         )}
                         {post.is_hidden && <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 text-xs">Hidden</Badge>}
                         {post.is_pinned && <Badge className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs"><Pin className="w-3 h-3 mr-1" />Pinned</Badge>}
@@ -220,18 +220,18 @@ const PostManagement = () => {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-slate-300 text-sm line-clamp-3">{post.content}</p>
+                      <p className="text-muted-foreground text-sm line-clamp-3">{post.content}</p>
                     </div>
                     {post.media_url && post.media_type === 'image' && (
                       <img src={post.media_url} alt="Post media" className="w-16 h-16 rounded-lg object-cover flex-shrink-0" loading="lazy" />
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-slate-500 mb-3">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                     <span className="flex items-center gap-1"><Flame className="w-3 h-3" />{post.fire_count}</span>
                     <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />—</span>
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(post.created_at).toLocaleDateString()}</span>
-                    <Badge variant="outline" className="border-slate-700 text-xs">{post.visibility}</Badge>
+                    <Badge variant="outline" className="border-border text-xs">{post.visibility}</Badge>
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
@@ -240,7 +240,7 @@ const PostManagement = () => {
                       variant="outline"
                       onClick={() => toggleHidden(post)}
                       disabled={processingId === post.id}
-                      className={`border-slate-700 text-xs ${post.is_hidden ? 'text-emerald-400' : 'text-amber-400'}`}
+                      className={`border-border text-xs ${post.is_hidden ? 'text-emerald-400' : 'text-amber-400'}`}
                     >
                       {post.is_hidden ? <><Eye className="w-3 h-3 mr-1" />Restore</> : <><EyeOff className="w-3 h-3 mr-1" />Contain</>}
                     </Button>
@@ -249,7 +249,7 @@ const PostManagement = () => {
                       variant="outline"
                       onClick={() => togglePinned(post)}
                       disabled={processingId === post.id}
-                      className="border-slate-700 text-slate-400 text-xs"
+                      className="border-border text-muted-foreground text-xs"
                     >
                       <Pin className="w-3 h-3 mr-1" />{post.is_pinned ? 'Unpin' : 'Pin'}
                     </Button>
@@ -258,7 +258,7 @@ const PostManagement = () => {
                       variant="outline"
                       onClick={() => toggleLockComments(post)}
                       disabled={processingId === post.id}
-                      className="border-slate-700 text-slate-400 text-xs"
+                      className="border-border text-muted-foreground text-xs"
                     >
                       {post.comments_locked ? <><Unlock className="w-3 h-3 mr-1" />Unlock</> : <><Lock className="w-3 h-3 mr-1" />Lock</>}
                     </Button>
@@ -281,15 +281,15 @@ const PostManagement = () => {
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
-        <AlertDialogContent className="bg-slate-900 border-slate-800">
+        <AlertDialogContent className="bg-card border-border">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-white">Delete this post?</AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-400">
+            <AlertDialogDescription className="text-muted-foreground">
               This action is permanent and cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-slate-800 border-slate-700 text-white">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="bg-muted border-border text-white">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteTarget && deletePost(deleteTarget)}
               className="bg-red-600 hover:bg-red-700 text-white"

@@ -287,7 +287,7 @@ const ExecutiveConsole = () => {
 
   if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -296,7 +296,7 @@ const ExecutiveConsole = () => {
   const totalPending = pendingProducts.length + pendingBanners.length + applications.length;
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-8">
+    <div className="min-h-screen bg-background pb-8">
       {/* Background effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-red-900/20 to-transparent rounded-full blur-[100px]" />
@@ -304,20 +304,20 @@ const ExecutiveConsole = () => {
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
+      <header className="sticky top-0 z-30 bg-card/80 backdrop-blur-xl border-b border-border">
         <div className="flex items-center justify-between px-4 py-4 max-w-6xl mx-auto">
           <div className="flex items-center gap-4">
             <button 
               onClick={() => navigate('/gatekeeper')} 
-              className="p-2 -ml-2 hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-400" />
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </button>
             <div className="flex items-center gap-3">
               <AdaptiveLogo size="w-10 h-10" />
               <div>
                 <h1 className="text-lg font-bold text-white">Executive Console</h1>
-                <p className="text-xs text-slate-400">Content & Commerce Approval</p>
+                <p className="text-xs text-muted-foreground">Content & Commerce Approval</p>
               </div>
             </div>
           </div>
@@ -335,8 +335,8 @@ const ExecutiveConsole = () => {
       {/* Content */}
       <main className="max-w-6xl mx-auto px-4 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="bg-slate-900/50 border border-slate-800 mb-6">
-            <TabsTrigger value="products" className="data-[state=active]:bg-slate-800 gap-2">
+          <TabsList className="bg-card/60 border border-border mb-6">
+            <TabsTrigger value="products" className="data-[state=active]:bg-muted gap-2">
               <Package className="w-4 h-4" />
               Products
               {pendingProducts.length > 0 && (
@@ -345,7 +345,7 @@ const ExecutiveConsole = () => {
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="banners" className="data-[state=active]:bg-slate-800 gap-2">
+            <TabsTrigger value="banners" className="data-[state=active]:bg-muted gap-2">
               <Image className="w-4 h-4" />
               Billboards
               {pendingBanners.length > 0 && (
@@ -354,7 +354,7 @@ const ExecutiveConsole = () => {
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="applications" className="data-[state=active]:bg-slate-800 gap-2">
+            <TabsTrigger value="applications" className="data-[state=active]:bg-muted gap-2">
               <UserPlus className="w-4 h-4" />
               Applications
               {applications.length > 0 && (
@@ -363,7 +363,7 @@ const ExecutiveConsole = () => {
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="admins" className="data-[state=active]:bg-slate-800 gap-2">
+            <TabsTrigger value="admins" className="data-[state=active]:bg-muted gap-2">
               <Crown className="w-4 h-4" />
               Admins
             </TabsTrigger>
@@ -372,11 +372,11 @@ const ExecutiveConsole = () => {
           {/* Products Tab */}
           <TabsContent value="products">
             {pendingProducts.length === 0 ? (
-              <Card className="bg-slate-900/50 border-slate-800">
+              <Card className="bg-card/60 border-border">
                 <CardContent className="py-12 text-center">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-4" />
                   <p className="text-white font-medium">All caught up!</p>
-                  <p className="text-slate-400 text-sm">No pending products to review</p>
+                  <p className="text-muted-foreground text-sm">No pending products to review</p>
                 </CardContent>
               </Card>
             ) : (
@@ -388,11 +388,11 @@ const ExecutiveConsole = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <Card className="bg-slate-900/50 border-slate-800 overflow-hidden">
+                    <Card className="bg-card/60 border-border overflow-hidden">
                       <CardContent className="p-0">
                         <div className="flex gap-4 p-4">
                           {/* Product Image */}
-                          <div className="w-24 h-24 rounded-xl bg-slate-800 flex-shrink-0 overflow-hidden">
+                          <div className="w-24 h-24 rounded-xl bg-muted flex-shrink-0 overflow-hidden">
                             {product.image_url ? (
                               <img src={product.image_url} alt={product.title} className="w-full h-full object-cover" loading="lazy" />
                             ) : (
@@ -418,15 +418,15 @@ const ExecutiveConsole = () => {
                             </div>
                             
                             {product.description && (
-                              <p className="text-slate-400 text-sm line-clamp-2 mb-2">{product.description}</p>
+                              <p className="text-muted-foreground text-sm line-clamp-2 mb-2">{product.description}</p>
                             )}
 
                             <div className="flex items-center gap-2 flex-wrap">
-                              <Badge variant="outline" className="border-slate-700 text-slate-400">
+                              <Badge variant="outline" className="border-border text-muted-foreground">
                                 <Clock className="w-3 h-3 mr-1" />
                                 {new Date(product.created_at).toLocaleDateString()}
                               </Badge>
-                              <Badge variant="outline" className={`border-slate-700 ${
+                              <Badge variant="outline" className={`border-border ${
                                 product.target_tribe === 'global' ? 'text-blue-400' : 'text-purple-400'
                               }`}>
                                 {product.target_tribe === 'global' ? (
@@ -440,7 +440,7 @@ const ExecutiveConsole = () => {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="flex gap-2 px-4 py-3 bg-slate-800/50 border-t border-slate-700/50">
+                        <div className="flex gap-2 px-4 py-3 bg-muted/50 border-t border-border/50">
                           <Button
                             onClick={() => approveProduct(product.id)}
                             disabled={processingId === product.id}
@@ -470,11 +470,11 @@ const ExecutiveConsole = () => {
           {/* Banners Tab */}
           <TabsContent value="banners">
             {pendingBanners.length === 0 ? (
-              <Card className="bg-slate-900/50 border-slate-800">
+              <Card className="bg-card/60 border-border">
                 <CardContent className="py-12 text-center">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-4" />
                   <p className="text-white font-medium">All caught up!</p>
-                  <p className="text-slate-400 text-sm">No pending billboards to review</p>
+                  <p className="text-muted-foreground text-sm">No pending billboards to review</p>
                 </CardContent>
               </Card>
             ) : (
@@ -486,10 +486,10 @@ const ExecutiveConsole = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <Card className="bg-slate-900/50 border-slate-800 overflow-hidden">
+                    <Card className="bg-card/60 border-border overflow-hidden">
                       <CardContent className="p-0">
                         {/* Banner Preview */}
-                        <div className="aspect-[2/1] bg-slate-800">
+                        <div className="aspect-[2/1] bg-muted">
                           <img 
                             src={banner.image_url} 
                             alt="Banner preview" 
@@ -507,14 +507,14 @@ const ExecutiveConsole = () => {
                               <Building2 className="w-3 h-3" />
                               {banner.brand_name}
                             </p>
-                            <Badge variant="outline" className="border-slate-700 text-slate-400">
+                            <Badge variant="outline" className="border-border text-muted-foreground">
                               <Clock className="w-3 h-3 mr-1" />
                               {new Date(banner.created_at).toLocaleDateString()}
                             </Badge>
                           </div>
 
                           {banner.link_url && (
-                            <p className="text-xs text-slate-400 truncate mb-3">
+                            <p className="text-xs text-muted-foreground truncate mb-3">
                               Link: {banner.link_url}
                             </p>
                           )}
@@ -552,11 +552,11 @@ const ExecutiveConsole = () => {
           {/* Entity Applications Tab */}
           <TabsContent value="applications">
             {applications.length === 0 ? (
-              <Card className="bg-slate-900/50 border-slate-800">
+              <Card className="bg-card/60 border-border">
                 <CardContent className="py-12 text-center">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-4" />
                   <p className="text-white font-medium">No pending applications</p>
-                  <p className="text-slate-400 text-sm">New Brand / Media Hub applicants will appear here</p>
+                  <p className="text-muted-foreground text-sm">New Brand / Media Hub applicants will appear here</p>
                 </CardContent>
               </Card>
             ) : (
@@ -568,7 +568,7 @@ const ExecutiveConsole = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                   >
-                    <Card className="bg-slate-900/50 border-slate-800 overflow-hidden">
+                    <Card className="bg-card/60 border-border overflow-hidden">
                       <CardContent className="p-4">
                         <div className="flex items-start justify-between gap-4 mb-3">
                           <div className="min-w-0">
@@ -584,7 +584,7 @@ const ExecutiveConsole = () => {
                                 {app.entity_application === 'brand_pending' ? 'Brand' : 'Media Hub'}
                               </Badge>
                             </div>
-                            <p className="text-slate-400 text-xs flex items-center gap-1">
+                            <p className="text-muted-foreground text-xs flex items-center gap-1">
                               <Clock className="w-3 h-3" />
                               {new Date(app.created_at).toLocaleDateString()}
                             </p>
@@ -621,11 +621,11 @@ const ExecutiveConsole = () => {
 
           {/* Admins Tab */}
           <TabsContent value="admins">
-            <Card className="bg-slate-900/50 border-slate-800">
+            <Card className="bg-card/60 border-border">
               <CardContent className="p-5 space-y-5">
                 <div>
                   <CardTitle className="text-white mb-1">Super Admins</CardTitle>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-muted-foreground">
                     {isPlatformOwner
                       ? 'Add or remove super admins. Only the platform owner manages this roster.'
                       : 'Only the platform owner can manage the super admin roster.'}
@@ -635,7 +635,7 @@ const ExecutiveConsole = () => {
                 {isPlatformOwner && (
                   <form onSubmit={inviteSuperAdmin} className="flex gap-2">
                     <div className="flex-1">
-                      <Label htmlFor="admin-email" className="text-xs text-slate-400 mb-1 block">
+                      <Label htmlFor="admin-email" className="text-xs text-muted-foreground mb-1 block">
                         Invite by email
                       </Label>
                       <Input
@@ -644,7 +644,7 @@ const ExecutiveConsole = () => {
                         placeholder="user@example.com"
                         value={adminInviteEmail}
                         onChange={(e) => setAdminInviteEmail(e.target.value)}
-                        className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500"
+                        className="bg-muted/50 border-border text-white placeholder:text-muted-foreground"
                       />
                     </div>
                     <Button
@@ -664,12 +664,12 @@ const ExecutiveConsole = () => {
 
                 <div className="space-y-2">
                   {superAdmins.length === 0 && (
-                    <p className="text-sm text-slate-500">No super admins found.</p>
+                    <p className="text-sm text-muted-foreground">No super admins found.</p>
                   )}
                   {superAdmins.map((row) => (
                     <div
                       key={row.user_id}
-                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-slate-800/50 border border-slate-700/50"
+                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-muted/50 border border-border/50"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {row.is_platform_owner ? (
@@ -681,7 +681,7 @@ const ExecutiveConsole = () => {
                           <p className="text-white text-sm truncate">
                             {row.nickname || 'Unnamed admin'}
                           </p>
-                          <p className="text-xs text-slate-500 font-mono truncate">{row.user_id}</p>
+                          <p className="text-xs text-muted-foreground font-mono truncate">{row.user_id}</p>
                         </div>
                       </div>
                       {row.is_platform_owner ? (

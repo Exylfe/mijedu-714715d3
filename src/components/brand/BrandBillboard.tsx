@@ -102,36 +102,36 @@ const BrandBillboard = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-white mb-1">Billboard Control Center</h2>
-        <p className="text-slate-400 text-sm">Manage your banners on the Society Feed carousel</p>
+        <h2 className="text-xl font-semibold text-foreground mb-1">Billboard Control Center</h2>
+        <p className="text-muted-foreground text-sm">Manage your banners on the Society Feed carousel</p>
       </div>
 
       {/* Upload New Banner */}
-      <Card className="bg-slate-900/50 border border-slate-800">
+      <Card className="bg-card/60 border border-border">
         <CardHeader className="pb-3">
-          <CardTitle className="text-white flex items-center gap-2 text-base">
+          <CardTitle className="text-foreground flex items-center gap-2 text-base">
             <Upload className="w-4 h-4 text-amber-500" />
             Create New Billboard
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label className="text-slate-300">Banner Image URL</Label>
+            <Label className="text-muted-foreground">Banner Image URL</Label>
             <Input
               placeholder="https://..."
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
-              className="bg-slate-800 border-slate-700 text-white mt-1"
+              className="bg-muted border-border text-foreground mt-1"
             />
-            <p className="text-xs text-slate-500 mt-1">Recommended: 1080x540px (2:1 ratio)</p>
+            <p className="text-xs text-muted-foreground mt-1">Recommended: 1080x540px (2:1 ratio)</p>
           </div>
           <div>
-            <Label className="text-slate-300">Click Destination (optional)</Label>
+            <Label className="text-muted-foreground">Click Destination (optional)</Label>
             <Input
               placeholder="https://wa.me/... or website link"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
-              className="bg-slate-800 border-slate-700 text-white mt-1"
+              className="bg-muted border-border text-foreground mt-1"
             />
           </div>
 
@@ -142,16 +142,16 @@ const BrandBillboard = () => {
               animate={{ opacity: 1, height: 'auto' }}
               className="space-y-2"
             >
-              <div className="flex items-center gap-2 text-slate-300">
+              <div className="flex items-center gap-2 text-muted-foreground">
                 <Smartphone className="w-4 h-4" />
                 <span className="text-sm font-medium">Live Preview</span>
               </div>
-              <div className="relative bg-slate-950 rounded-2xl p-4 max-w-xs mx-auto border border-slate-700">
+              <div className="relative bg-background rounded-2xl p-4 max-w-xs mx-auto border border-border">
                 {/* Phone frame mockup */}
-                <div className="aspect-[9/16] bg-slate-900 rounded-xl overflow-hidden relative">
+                <div className="aspect-[9/16] bg-card rounded-xl overflow-hidden relative">
                   {/* Status bar */}
-                  <div className="h-6 bg-slate-800 flex items-center justify-between px-4">
-                    <span className="text-[10px] text-slate-400">9:41</span>
+                  <div className="h-6 bg-muted flex items-center justify-between px-4">
+                    <span className="text-[10px] text-muted-foreground">9:41</span>
                     <div className="flex gap-1">
                       <div className="w-4 h-2 bg-slate-600 rounded-sm" />
                     </div>
@@ -159,8 +159,8 @@ const BrandBillboard = () => {
                   
                   {/* Banner preview area */}
                   <div className="p-3">
-                    <div className="text-[10px] text-slate-500 mb-2">Society Feed</div>
-                    <div className="rounded-xl overflow-hidden border border-slate-700">
+                    <div className="text-[10px] text-muted-foreground mb-2">Society Feed</div>
+                    <div className="rounded-xl overflow-hidden border border-border">
                       <img 
                         src={imageUrl} 
                         alt="Preview" 
@@ -190,7 +190,7 @@ const BrandBillboard = () => {
       {/* Existing Banners */}
       {banners.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-white font-medium">Your Billboards</h3>
+          <h3 className="text-foreground font-medium">Your Billboards</h3>
           <div className="grid gap-4">
             {banners.map((banner, index) => (
               <motion.div
@@ -199,10 +199,10 @@ const BrandBillboard = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
               >
-                <Card className={`bg-slate-900/50 border ${banner.is_active ? 'border-emerald-500/30' : 'border-slate-800'} ${!banner.is_active && 'opacity-60'}`}>
+                <Card className={`bg-card/60 border ${banner.is_active ? 'border-emerald-500/30' : 'border-border'} ${!banner.is_active && 'opacity-60'}`}>
                   <CardContent className="p-4">
                     <div className="flex gap-4">
-                      <div className="w-32 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-slate-800">
+                      <div className="w-32 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
                         <img 
                           src={banner.image_url} 
                           alt="Banner" 
@@ -231,7 +231,7 @@ const BrandBillboard = () => {
                               <XCircle className="w-3 h-3 mr-1" /> Rejected
                             </Badge>
                           )}
-                          <span className={`px-2 py-0.5 text-xs rounded-full ${banner.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700 text-slate-400'}`}>
+                          <span className={`px-2 py-0.5 text-xs rounded-full ${banner.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-muted text-muted-foreground'}`}>
                             {banner.is_active ? 'Active' : 'Hidden'}
                           </span>
                         </div>
@@ -251,7 +251,7 @@ const BrandBillboard = () => {
                             size="sm" 
                             variant="outline" 
                             onClick={() => toggleBanner(banner)}
-                            className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                            className="border-border text-muted-foreground hover:bg-muted"
                           >
                             {banner.is_active ? 'Hide' : 'Activate'}
                           </Button>
