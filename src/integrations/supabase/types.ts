@@ -1075,8 +1075,10 @@ export type Database = {
           created_at: string
           fire_count: number
           id: string
+          is_announcement: boolean
           is_hidden: boolean
           is_pinned: boolean
+          is_reel: boolean
           media_type: string | null
           media_url: string | null
           post_tag: string | null
@@ -1095,8 +1097,10 @@ export type Database = {
           created_at?: string
           fire_count?: number
           id?: string
+          is_announcement?: boolean
           is_hidden?: boolean
           is_pinned?: boolean
+          is_reel?: boolean
           media_type?: string | null
           media_url?: string | null
           post_tag?: string | null
@@ -1115,8 +1119,10 @@ export type Database = {
           created_at?: string
           fire_count?: number
           id?: string
+          is_announcement?: boolean
           is_hidden?: boolean
           is_pinned?: boolean
+          is_reel?: boolean
           media_type?: string | null
           media_url?: string | null
           post_tag?: string | null
@@ -1851,12 +1857,16 @@ export type Database = {
       }
       tribes: {
         Row: {
+          bio: string | null
+          contacts: Json
+          cover_url: string | null
           created_at: string
           description: string | null
           entity_type: string
           id: string
           is_verified: boolean
           is_visible: boolean
+          links: Json
           logo_url: string | null
           member_count: number
           member_limit: number | null
@@ -1866,12 +1876,16 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bio?: string | null
+          contacts?: Json
+          cover_url?: string | null
           created_at?: string
           description?: string | null
           entity_type?: string
           id?: string
           is_verified?: boolean
           is_visible?: boolean
+          links?: Json
           logo_url?: string | null
           member_count?: number
           member_limit?: number | null
@@ -1881,12 +1895,16 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bio?: string | null
+          contacts?: Json
+          cover_url?: string | null
           created_at?: string
           description?: string | null
           entity_type?: string
           id?: string
           is_verified?: boolean
           is_visible?: boolean
+          links?: Json
           logo_url?: string | null
           member_count?: number
           member_limit?: number | null
@@ -1974,6 +1992,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      verification_requests: {
+        Row: {
+          created_at: string
+          id: string
+          payload: Json
+          requested_by: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          subject_id: string
+          subject_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          payload?: Json
+          requested_by: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          subject_id: string
+          subject_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: Json
+          requested_by?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          subject_id?: string
+          subject_type?: string
+        }
+        Relationships: []
       }
     }
     Views: {
