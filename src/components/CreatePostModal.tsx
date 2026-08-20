@@ -22,6 +22,8 @@ interface CreatePostModalProps {
   onPostCreated: () => void;
   defaultVisibility?: 'public' | 'private';
   defaultTribe?: string;
+  /** Post as an official tribe announcement (admins only). */
+  defaultAnnouncement?: boolean;
   defaultContent?: string;
 }
 
@@ -37,7 +39,7 @@ const ALLOWED_TYPES = {
   file: ['application/pdf']
 };
 
-const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, defaultTribe, defaultContent }: CreatePostModalProps) => {
+const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, defaultTribe, defaultContent, defaultAnnouncement }: CreatePostModalProps) => {
   const { user, profile: realProfile } = useAuth();
   const { isAdmin, isSuperAdmin, isVipBrand, adminTribe, profile } = useSimulatedAuth();
   const navigate = useNavigate();
@@ -229,6 +231,7 @@ const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, de
       media_type?: string;
       post_tag?: string;
       tribe_id?: string;
+      is_announcement?: boolean;
     } = {
       user_id: user.id,
       content: finalContent || '📷',
@@ -239,6 +242,10 @@ const CreatePostModal = ({ isOpen, onClose, onPostCreated, defaultVisibility, de
     if (!isPrivileged && realProfile?.tribe_id) {
       postData.tribe_id = realProfile.tribe_id;
       postData.target_tribe = realProfile.tribe || undefined;
+    }
+
+    if (defaultAnnouncement && isPrivileged) {
+      postData.is_announcement = true;
     }
 
     if (postTag && isPrivileged) {
