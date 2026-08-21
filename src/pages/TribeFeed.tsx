@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Users, Plus } from 'lucide-react';
+import { Users, Plus, Megaphone, MessagesSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
@@ -12,6 +12,7 @@ import BillboardCard from '@/components/BillboardCard';
 import { useScrollVisibility } from '@/hooks/useScrollVisibility';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { uniqueChannelName, safeRemoveChannel } from '@/lib/realtime';
 
@@ -27,6 +28,8 @@ interface PostWithProfile {
   target_tribe?: string | null;
   media_url?: string | null;
   media_type?: string | null;
+  is_pinned?: boolean;
+  is_announcement?: boolean;
   profiles: {
     nickname: string;
     tribe: string;
@@ -64,6 +67,8 @@ const TribeFeed = () => {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const cursorRef = useRef<{ created_at: string; id: string } | null>(null);
   const [tribeMemberCount, setTribeMemberCount] = useState<number | null>(null);
+  const [subView, setSubView] = useState<'announcements' | 'community'>('community');
+  const [pinned, setPinned] = useState<PostWithProfile[]>([]);
   const PAGE_SIZE = 15;
 
   const userTribe = profile?.tribe || '';
@@ -137,9 +142,10 @@ const TribeFeed = () => {
 
     let query = supabase
       .from('posts')
-      .select('id, content, fire_count, report_count, is_hidden, created_at, user_id, visibility, target_tribe, media_url, media_type')
+      .select('id, content, fire_count, report_count, is_hidden, created_at, user_id, visibility, target_tribe, media_url, media_type, is_pinned, is_announcement')
       .eq('visibility', 'private')
       .eq('target_tribe', effectiveTribe)
+      .eq('is_announcement', subView === 'announcements')
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(PAGE_SIZE);
@@ -193,6 +199,21 @@ const TribeFeed = () => {
     setIsLoading(false);
     setIsRefreshing(false);
     setIsLoadingMore(false);
+  }, [effectiveTribe, subView]);
+
+  // Sticky strip: up to 3 pinned official announcements for this tribe.
+  const fetchPinned = useCallback(async () => {
+    if (!effectiveTribe) { setPinned([]); return; }
+    const { data } = await supabase
+      .from('posts')
+      .select('id, content, created_at, user_id, is_pinned, is_announcement')
+      .eq('target_tribe', effectiveTribe)
+      .eq('is_announcement', true)
+      .eq('is_pinned', true)
+      .eq('is_hidden', false)
+      .order('created_at', { ascending: false })
+      .limit(3);
+    setPinned((data as unknown as PostWithProfile[]) || []);
   }, [effectiveTribe]);
 
   const fetchTribeMemberCount = useCallback(async () => {
@@ -228,18 +249,28 @@ const TribeFeed = () => {
     fetchPosts();
     fetchUserReactions();
     fetchTribeMemberCount();
+    fetchPinned();
 
     const channel = supabase
       .channel(uniqueChannelName('tribe-feed'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
         fetchPosts();
+        fetchPinned();
       })
       .subscribe();
 
     return () => {
       safeRemoveChannel(channel);
     };
-  }, [user, effectiveTribe, fetchPosts, fetchUserReactions, fetchTribeMemberCount]);
+  }, [user, effectiveTribe, fetchPosts, fetchUserReactions, fetchTribeMemberCount, fetchPinned]);
+
+  const changeSubView = (v: 'announcements' | 'community') => {
+    if (v === subView) return;
+    cursorRef.current = null;
+    setHasMore(true);
+    setIsLoading(true);
+    setSubView(v);
+  };
 
   const handleNavClick = (item: 'home' | 'discover' | 'chat' | 'market') => {
     setActiveNav(item);
@@ -257,6 +288,7 @@ const TribeFeed = () => {
     cursorRef.current = null;
     fetchPosts();
     fetchUserReactions();
+    fetchPinned();
   };
 
   const handleLoadMore = () => {
@@ -333,6 +365,40 @@ const TribeFeed = () => {
         </div>
       </motion.div>
 
+      {/* Announcements / Community switch */}
+      <div className="px-4 mt-4">
+        <Tabs value={subView} onValueChange={(v) => changeSubView(v as 'announcements' | 'community')}>
+          <TabsList className="grid w-full grid-cols-2 bg-muted/50">
+            <TabsTrigger value="announcements" className="flex items-center gap-2 min-h-[44px]">
+              <Megaphone className="w-4 h-4" />
+              Announcements
+            </TabsTrigger>
+            <TabsTrigger value="community" className="flex items-center gap-2 min-h-[44px]">
+              <MessagesSquare className="w-4 h-4" />
+              Community
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {/* Sticky pinned announcements (max 3) */}
+      {pinned.length > 0 && (
+        <div className="sticky top-0 z-20 mx-4 mt-3 space-y-2">
+          {pinned.map((p) => (
+            <button
+              key={`pinned-${p.id}`}
+              onClick={() => changeSubView('announcements')}
+              className="w-full text-left rounded-xl border border-primary/30 bg-card/95 backdrop-blur px-3 py-2 shadow-sm"
+            >
+              <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                <Megaphone className="w-3.5 h-3.5" /> Pinned
+              </span>
+              <p className="mt-1 text-sm text-foreground line-clamp-2">{p.content}</p>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Posts */}
       <div className="px-4 py-6 space-y-4">
         {isLoading ? (
@@ -349,7 +415,9 @@ const TribeFeed = () => {
                 <span className="text-6xl">🫖</span>
               </div>
             </div>
-            <h3 className="text-xl font-bold text-foreground mb-2">No tea spilled here yet</h3>
+            <h3 className="text-xl font-bold text-foreground mb-2">
+              {subView === 'announcements' ? 'No announcements yet' : 'No tea spilled here yet'}
+            </h3>
             <p className="text-muted-foreground mb-6">
               Be the first to share something with your tribe!
             </p>
@@ -434,9 +502,10 @@ const TribeFeed = () => {
       <CreatePostModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
-        onPostCreated={fetchPosts}
+        onPostCreated={() => { fetchPosts(); fetchPinned(); }}
         defaultVisibility="private"
         defaultTribe={effectiveTribe}
+        defaultAnnouncement={subView === 'announcements'}
       />
     </div>
   );

@@ -10,6 +10,8 @@ import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import VerifiedBadge from '@/components/VerifiedBadge';
+import TribeProfileEditor, { TribeContact, TribeProfileFields } from '@/components/tribe/TribeProfileEditor';
+import { Pencil, LinkIcon } from 'lucide-react';
 
 interface Tribe {
   id: string;
@@ -17,6 +19,11 @@ interface Tribe {
   type: string;
   logo_url: string | null;
   is_verified?: boolean;
+  cover_url?: string | null;
+  bio?: string | null;
+  links?: Record<string, string> | null;
+  contacts?: TribeContact[] | null;
+  member_count?: number | null;
 }
 
 interface PostWithProfile {
@@ -49,6 +56,7 @@ const TribePage = () => {
   const [loading, setLoading] = useState(true);
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('discover');
   const [activeTab, setActiveTab] = useState<'public' | 'private'>('public');
+  const [editingProfile, setEditingProfile] = useState(false);
 
   const isMember = profile?.tribe === tribe?.name;
   
@@ -58,11 +66,11 @@ const TribePage = () => {
   const fetchTribe = useCallback(async () => {
     const { data } = await supabase
       .from('tribes')
-      .select('id, name, type, logo_url, is_verified')
+      .select('id, name, type, logo_url, is_verified, cover_url, bio, links, contacts, member_count')
       .eq('id', id)
       .single();
     
-    if (data) setTribe(data);
+    if (data) setTribe(data as unknown as Tribe);
   }, [id]);
 
   const fetchPosts = useCallback(async () => {
@@ -241,6 +249,67 @@ const TribePage = () => {
         </div>
       </header>
 
+      {/* Cover photo */}
+      {tribe?.cover_url && (
+        <div className="relative h-36 w-full overflow-hidden sm:h-48">
+          <img
+            src={tribe.cover_url}
+            alt={`${tribe.name} cover`}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+        </div>
+      )}
+
+      {/* Profile details */}
+      <section className="px-4 pt-4 space-y-3">
+        {tribe?.bio && <p className="text-sm text-foreground/90">{tribe.bio}</p>}
+
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <Users className="h-3.5 w-3.5" /> {tribe?.member_count ?? 0} members
+          </span>
+          {canOpenTribeAdminHub && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto gap-1.5"
+              onClick={() => setEditingProfile(true)}
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit profile
+            </Button>
+          )}
+        </div>
+
+        {tribe?.links && Object.keys(tribe.links).length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(tribe.links).map(([key, url]) => (
+              <a
+                key={key}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs capitalize text-foreground"
+              >
+                <LinkIcon className="h-3.5 w-3.5 text-primary" /> {key}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {tribe?.contacts && tribe.contacts.length > 0 && (
+          <ul className="rounded-xl border border-border bg-card divide-y divide-border">
+            {tribe.contacts.map((c, i) => (
+              <li key={`${c.label}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <span className="text-muted-foreground">{c.label}</span>
+                <span className="text-foreground text-right break-all">{c.value}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* Content Tabs */}
       <div className="px-4 pt-4">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'public' | 'private')}>
@@ -327,6 +396,21 @@ const TribePage = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {tribe && canOpenTribeAdminHub && (
+        <TribeProfileEditor
+          tribeId={tribe.id}
+          open={editingProfile}
+          onOpenChange={setEditingProfile}
+          initial={{
+            cover_url: tribe.cover_url ?? null,
+            bio: tribe.bio ?? null,
+            links: tribe.links ?? {},
+            contacts: tribe.contacts ?? [],
+          }}
+          onSaved={(fields: TribeProfileFields) => setTribe(prev => prev ? { ...prev, ...fields } : prev)}
+        />
+      )}
 
       <BottomNav activeItem={activeNav} onItemClick={handleNavClick} />
     </div>

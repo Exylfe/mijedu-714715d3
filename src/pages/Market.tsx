@@ -57,7 +57,7 @@ const Market = () => {
     canonical: '/market',
   });
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
   const { categories: dbCategories } = useCategories();
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('market');
@@ -93,7 +93,7 @@ const Market = () => {
 
   // Featured brands (vip_brand role holders with profiles) — cached 5 min
   const brandsQuery = useQuery({
-    queryKey: ['market-brands'],
+    queryKey: ['market-brands', user?.id ?? ''],
     queryFn: async (): Promise<Brand[]> => {
       const { data: rolesData } = await supabase
         .from('user_roles')
@@ -106,7 +106,21 @@ const Market = () => {
           .from('profiles')
           .select('user_id, brand_name, brand_logo_url, brand_description')
           .in('user_id', userIds);
-        return (profilesData as Brand[]) || [];
+        const list = (profilesData as Brand[]) || [];
+        if (!user) return list;
+
+        // Rank brands the user follows first (brand follows are keyed by brands.id).
+        const [{ data: brandRows }, { data: followRows }] = await Promise.all([
+          supabase.from('brands').select('id, user_id').in('user_id', userIds),
+          supabase.from('entity_follows').select('entity_id').eq('user_id', user.id).eq('entity_type', 'brand'),
+        ]);
+        const followed = new Set((followRows || []).map(f => f.entity_id));
+        const followedUserIds = new Set(
+          (brandRows || []).filter(b => followed.has(b.id)).map(b => b.user_id)
+        );
+        return [...list].sort((a, b) =>
+          Number(followedUserIds.has(b.user_id)) - Number(followedUserIds.has(a.user_id))
+        );
       }
       return [];
     },

@@ -1,7 +1,7 @@
                                                                                                                                                                                                                                                      import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
- import { Flag, AlertTriangle, MessageSquarePlus, Lock, MessageCircle, Radio, Share2, MoreHorizontal, EyeOff, Eye, Pin, PinOff, LockKeyhole, Unlock, Minimize2, Trash2 } from 'lucide-react';
+ import { Flag, AlertTriangle, MessageSquarePlus, Lock, MessageCircle, Radio, Share2, MoreHorizontal, EyeOff, Eye, Pin, PinOff, LockKeyhole, Unlock, Minimize2, Trash2 , Megaphone } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sharePostWithSignup } from '@/lib/invite';
@@ -42,6 +42,7 @@ interface PostData {
   report_count: number;
   is_hidden: boolean;
   is_pinned?: boolean;
+  is_announcement?: boolean;
   created_at: string;
   visibility?: string;
   target_tribe?: string | null;
@@ -335,11 +336,22 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
        className={`rounded-2xl overflow-hidden bg-card border card-shadow ${
          post.is_hidden ? 'opacity-50' : ''
        } ${
+         post.is_announcement ? 'border-primary/60 shadow-[0_0_18px_hsl(var(--primary)/0.18)]' : ''
+       } ${
          isAdminPoster 
            ? 'border-amber-400/60 shadow-[0_0_15px_rgba(251,191,36,0.15)]' 
            : 'border-border/70'
        }`}
     >
+       {/* Official announcement banner */}
+       {post.is_announcement && (
+         <div className="bg-gradient-to-r from-primary/15 to-secondary/15 px-3 py-1.5 flex items-center gap-2 border-b border-primary/25">
+           <Megaphone className="w-3.5 h-3.5 text-primary" />
+           <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">Official Update</span>
+           {post.is_pinned && <span className="ml-auto text-[10px] text-muted-foreground">Pinned</span>}
+         </div>
+       )}
+
        {/* Admin gold badge on post */}
        {isAdminPoster && (
          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 px-3 py-1.5 flex items-center gap-2 border-b border-amber-400/20">
