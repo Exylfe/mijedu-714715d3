@@ -13,6 +13,7 @@ import { Loader2, Plus, Trash2 } from 'lucide-react';
 export interface TribeContact {
   label: string;
   value: string;
+  [key: string]: string;
 }
 
 export interface TribeProfileFields {
@@ -56,7 +57,10 @@ const TribeProfileEditor = ({ tribeId, open, onOpenChange, initial, onSaved }: P
       links: cleanLinks,
       contacts: cleanContacts,
     };
-    const { error } = await supabase.from('tribes').update(payload).eq('id', tribeId);
+    const { error } = await supabase
+      .from('tribes')
+      .update(payload as never)
+      .eq('id', tribeId);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success('Tribe profile updated');
