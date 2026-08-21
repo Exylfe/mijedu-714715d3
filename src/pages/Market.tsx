@@ -57,7 +57,7 @@ const Market = () => {
     canonical: '/market',
   });
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const { isVisible, forceShow } = useScrollVisibility({ threshold: 80 });
   const { categories: dbCategories } = useCategories();
   const [activeNav, setActiveNav] = useState<'home' | 'discover' | 'chat' | 'market'>('market');
