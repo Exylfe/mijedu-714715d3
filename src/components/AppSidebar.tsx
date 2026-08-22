@@ -1,7 +1,7 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Menu, Shield, RefreshCw, Info, Settings, User, LogOut, Crown, Store, Sparkles, EyeOff, Bot, ShoppingBag, UserPlus , MessagesSquare } from 'lucide-react';
+import { Menu, Shield, RefreshCw, Info, Settings, User, LogOut, Crown, Store, Sparkles, EyeOff, Bot, ShoppingBag, UserPlus , MessagesSquare , Film } from 'lucide-react';
 import { shareInvite } from '@/lib/invite';
 import { useAuth } from '@/hooks/useAuth';
 import { useSimulatedAuth } from '@/hooks/useSimulatedAuth';
@@ -91,6 +91,10 @@ const AppSidebar = ({ onRefresh }: AppSidebarProps) => {
 
           <Button variant="ghost" className="w-full justify-start gap-3 text-foreground hover:text-foreground hover:bg-muted" onClick={() => handleNavigation('/rooms')}>
             <MessagesSquare className="w-4 h-4" /> Chat Rooms
+          </Button>
+
+          <Button variant="ghost" className="w-full justify-start gap-3 text-foreground hover:text-foreground hover:bg-muted" onClick={() => handleNavigation('/reels')}>
+            <Film className="w-4 h-4" /> Reels
           </Button>
 
           <Button variant="ghost" className="w-full justify-start gap-3 text-foreground hover:text-foreground hover:bg-muted" onClick={() => handleNavigation('/ai-assistant')}>
