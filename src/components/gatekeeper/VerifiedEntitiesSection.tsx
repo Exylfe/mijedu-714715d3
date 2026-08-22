@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import VerifiedBadge from '@/components/VerifiedBadge';
 import GlassCard from './GlassCard';
+import EntityVerificationRequests from './EntityVerificationRequests';
 
 type EntityKind = 'tribe' | 'brand' | 'hub';
 
