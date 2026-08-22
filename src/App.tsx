@@ -43,6 +43,7 @@ const Gatekeeper = lazy(() => import("./pages/Gatekeeper"));
 const Market = lazy(() => import("./pages/Market"));
 const TribeFeed = lazy(() => import("./pages/TribeFeed"));
 const Rooms = lazy(() => import("./pages/Rooms"));
+const Reels = lazy(() => import("./pages/Reels"));
 const RoomChat = lazy(() => import("./pages/RoomChat"));
 const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard"));
 const Explore = lazy(() => import("./pages/Explore"));
@@ -292,6 +293,7 @@ const AppRoutes = () => {
       <Route path="/queue" element={<QueueDashboard />} />
       <Route path="/gatekeeper" element={<AdminRoute><Gatekeeper /></AdminRoute>} />
       <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
+      <Route path="/reels" element={<ProtectedRoute><Reels /></ProtectedRoute>} />
       <Route path="/room/:roomId" element={<ProtectedRoute><RoomChat /></ProtectedRoute>} />
       <Route path="/business" element={<ProtectedRoute><BusinessDashboard /></ProtectedRoute>} />
       <Route path="/tribe/:id" element={<ProtectedRoute><TribePage /></ProtectedRoute>} />

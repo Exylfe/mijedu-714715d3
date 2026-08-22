@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Flame, MessageCircle, Share2, Volume2, VolumeX, Film } from 'lucide-react';
+import { ArrowLeft, Flame, Share2, Volume2, VolumeX, Film } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -195,13 +195,6 @@ const Reels = () => {
                 >
                   <Flame className="h-5 w-5 text-primary" />
                   <span className="text-[11px] text-foreground">{reel.fire_count}</span>
-                </button>
-                <button
-                  onClick={() => navigate(`/post/${reel.id}`)}
-                  aria-label="Comments"
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-background/70 p-2"
-                >
-                  <MessageCircle className="h-5 w-5 text-foreground" />
                 </button>
                 <button
                   onClick={() => share(reel)}
