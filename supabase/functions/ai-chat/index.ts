@@ -1,10 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1";
-const EMBED_MODEL = "google/gemini-embedding-001";
-const CHAT_MODEL = "google/gemini-2.5-flash";
+import {
+  embedQuery,
+  chatStream,
+  consumeDailyTutorQuota,
+  DAILY_LIMIT_MESSAGE,
+  AIError,
+} from "../_shared/ai.ts";
+
 const MAX_ATTACHED_CHARS = 30_000;
+
 
 // Server-side rate limits (backstop for direct API callers — the
 // client caps are cosmetic and bypassable). Limits apply per user.
