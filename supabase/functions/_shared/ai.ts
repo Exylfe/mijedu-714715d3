@@ -55,12 +55,12 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
       const resp = await fetch(a.url, {
         method: 'POST',
         headers: a.headers,
-        body: JSON.stringify({ model: a.model, input: [text], dimensions: EMBED_DIMENSIONS }),
+        body: JSON.stringify({ model: a.model, input: texts, dimensions: EMBED_DIMENSIONS }),
       });
       if (resp.ok) {
         const json = await resp.json();
-        const vec = json?.data?.[0]?.embedding;
-        if (Array.isArray(vec)) return vec;
+        const vecs = (json?.data || []).map((d: { embedding: number[] }) => d.embedding);
+        if (vecs.length === texts.length) return vecs;
         lastMsg = 'Embedding response malformed';
       } else {
         lastStatus = resp.status;
@@ -74,6 +74,13 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
   }
   throw new AIError(lastMsg, lastStatus);
 }
+
+/** Embed a single query string. Returns a 768-dim vector. */
+export async function embedQuery(text: string): Promise<number[]> {
+  const [vec] = await embedBatch([text]);
+  return vec;
+}
+
 
 export interface ChatOptions {
   messages: Array<{ role: string; content: string }>;
