@@ -27,8 +27,8 @@ export class AIError extends Error {
   }
 }
 
-/** Embed a single query string. Returns a 768-dim vector. */
-export async function embedQuery(text: string): Promise<number[]> {
+/** Embed a batch of strings. Returns one 768-dim vector per input. */
+export async function embedBatch(texts: string[]): Promise<number[][]> {
   const openaiKey = env('OPENAI_API_KEY');
   const attempts: Array<{ url: string; headers: Record<string, string>; model: string }> = [];
 
