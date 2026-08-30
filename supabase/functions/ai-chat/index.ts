@@ -86,8 +86,21 @@ serve(async (req) => {
       }
     }
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) return jsonErr("AI service not configured", 500);
+    // Free-tier daily cap applies to tutor-style requests (course context or
+    // an attached document). Plain chit-chat keeps the per-session cap only.
+    const isTutorRequest = Boolean(courseId) || Boolean(attachedText);
+    let dailyRemaining = -1;
+    if (isTutorRequest) {
+      const serviceClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const quota = await consumeDailyTutorQuota(authClient, serviceClient, userData.user.id);
+      if (!quota.allowed) {
+        return jsonErr(
+          quota.unavailable ? "AI usage service unavailable. Please try again shortly." : DAILY_LIMIT_MESSAGE,
+          429,
+        );
+      }
+      dailyRemaining = quota.exempt ? -1 : quota.remaining;
+    }
 
     let systemPrompt = SYSTEM_PROMPT;
 
@@ -95,34 +108,23 @@ serve(async (req) => {
     if (courseId) {
       try {
         const sb = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-        const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify({ model: EMBED_MODEL, input: [query] }),
+        const queryEmbedding = await embedQuery(query);
+        const { data: matches } = await sb.rpc("match_library_chunks", {
+          p_course_id: courseId,
+          p_query_embedding: queryEmbedding,
+          p_match_count: 5,
         });
-        if (embResp.ok) {
-          const embJson = await embResp.json();
-          const queryEmbedding = embJson.data?.[0]?.embedding;
-          if (queryEmbedding) {
-            const { data: matches } = await sb.rpc("match_library_chunks", {
-              p_course_id: courseId,
-              p_query_embedding: queryEmbedding,
-              p_match_count: 5,
-            });
-            const context = (matches || [])
-              .map((m: any, i: number) => `[Source ${i + 1}] ${m.content}`)
-              .join("\n\n");
-            if (context) {
-              systemPrompt += `\n\nSHARED COURSE KNOWLEDGE (from this student's selected course):\n${context}\n\nAlways cite [Source N] when you use these chunks.`;
-            }
-          }
-        } else {
-          console.error("Embedding failed", embResp.status, await embResp.text().catch(() => ""));
+        const context = (matches || [])
+          .map((m: any, i: number) => `[Source ${i + 1}] ${m.content}`)
+          .join("\n\n");
+        if (context) {
+          systemPrompt += `\n\nSHARED COURSE KNOWLEDGE (from this student's selected course):\n${context}\n\nAlways cite [Source N] when you use these chunks.`;
         }
       } catch (e) {
         console.error("RAG failed:", e);
       }
     }
+
 
     const messages: { role: string; content: string }[] = [{ role: "system", content: systemPrompt }];
 
