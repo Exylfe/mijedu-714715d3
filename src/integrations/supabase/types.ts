@@ -1350,6 +1350,7 @@ export type Database = {
           id: string
           is_platform_owner: boolean
           is_verified: boolean
+          last_active_at: string | null
           nickname: string
           points: number
           portal_type: string | null
@@ -1389,6 +1390,7 @@ export type Database = {
           id?: string
           is_platform_owner?: boolean
           is_verified?: boolean
+          last_active_at?: string | null
           nickname: string
           points?: number
           portal_type?: string | null
@@ -1428,6 +1430,7 @@ export type Database = {
           id?: string
           is_platform_owner?: boolean
           is_verified?: boolean
+          last_active_at?: string | null
           nickname?: string
           points?: number
           portal_type?: string | null
@@ -2258,6 +2261,10 @@ export type Database = {
         Args: { admin_tribe?: string; profile_id: string; verified: boolean }
         Returns: undefined
       }
+      ai_usage_peek: {
+        Args: { p_scope: string; p_window_seconds: number }
+        Returns: number
+      }
       ai_usage_tick: {
         Args: { p_limit: number; p_scope: string; p_window_seconds: number }
         Returns: {
@@ -2381,6 +2388,7 @@ export type Database = {
         Returns: Json
       }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
+      update_last_active: { Args: never; Returns: undefined }
       validate_id_against_masks: {
         Args: { _student_id: string; _tribe_id: string }
         Returns: boolean
