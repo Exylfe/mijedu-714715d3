@@ -1,11 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 import { corsHeaders } from '../_shared/cors.ts';
+import {
+  embedQuery,
+  chatStream,
+  consumeDailyTutorQuota,
+  DAILY_LIMIT_MESSAGE,
+  DAILY_TUTOR_LIMIT,
+  AIError,
+} from '../_shared/ai.ts';
 
-const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'openai/text-embedding-3-small';
-const EMBED_DIMENSIONS = 768;
-const CHAT_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
   const headers = corsHeaders(req);
