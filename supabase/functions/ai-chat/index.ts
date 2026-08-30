@@ -146,22 +146,27 @@ serve(async (req) => {
       messages.push({ role: "user", content: query });
     }
 
-    const response = await fetch(`${AI_GATEWAY}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: CHAT_MODEL, messages, stream: true, max_tokens: 1500 }),
-    });
-
-    if (!response.ok) {
-      if (response.status === 429) return jsonErr("AI rate limit reached. Please try again in a moment.", 429);
-      if (response.status === 402) return jsonErr("AI quota exceeded. Contact mijeduhelp@gmail.com.", 402);
-      console.error("AI error", await response.text().catch(() => ""));
+    let response: Response;
+    try {
+      response = await chatStream({ messages, maxTokens: 1500 });
+    } catch (e) {
+      const err = e as AIError;
+      if (err.status === 429) return jsonErr("AI rate limit reached. Please try again in a moment.", 429);
+      if (err.status === 402) return jsonErr("AI quota exceeded. Contact mijeduhelp@gmail.com.", 402);
+      console.error("AI error", err.message);
       return jsonErr("AI service temporarily unavailable", 502);
     }
 
     return new Response(response.body, {
-      headers: { ...headers, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },
+      headers: {
+        ...headers,
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+        "X-Daily-Remaining": String(dailyRemaining),
+      },
     });
+
   } catch (e) {
     console.error("Edge function error:", e);
     return jsonErr("Internal server error", 500);
