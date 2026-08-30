@@ -107,19 +107,16 @@ ${context || '(no documents indexed yet for this course)'}`;
       { role: 'user', content: query },
     ];
 
-      const resp = await fetch(`${AI_GATEWAY}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
-      body: JSON.stringify({
-        model: CHAT_MODEL,
+    let resp: Response;
+    try {
+      resp = await chatStream({
         messages,
-        stream: true,
         tools: [{ type: 'function', function: { name: 'google_search', description: 'Search the web for live academic references', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } }],
-      }),
-    });
-    if (!resp.ok) {
-      if (resp.status === 429) return json({ error: 'Rate limited' }, 429);
-      if (resp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+      });
+    } catch (e) {
+      const err = e as AIError;
+      if (err.status === 429) return json({ error: 'Rate limited' }, 429);
+      if (err.status === 402) return json({ error: 'AI credits exhausted' }, 402);
       return json({ error: 'Chat failed' }, 500);
     }
 
@@ -127,9 +124,11 @@ ${context || '(no documents indexed yet for this course)'}`;
       headers: {
         ...headers,
         'Content-Type': 'text/event-stream',
+        'X-Daily-Remaining': String(quota.exempt ? -1 : quota.remaining),
         'X-Sources': encodeURIComponent(JSON.stringify((matches || []).map((m: any, i: number) => ({ idx: i + 1, document_id: m.document_id, snippet: m.content.slice(0, 200) })))),
       },
     });
+
   } catch (e: any) {
     return json({ error: e?.message || 'Server error' }, 500);
   }
