@@ -1,11 +1,15 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
 import { corsHeaders } from '../_shared/cors.ts';
+import {
+  embedQuery,
+  chatStream,
+  consumeDailyTutorQuota,
+  DAILY_LIMIT_MESSAGE,
+  DAILY_TUTOR_LIMIT,
+  AIError,
+} from '../_shared/ai.ts';
 
-const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'openai/text-embedding-3-small';
-const EMBED_DIMENSIONS = 768;
-const CHAT_MODEL = 'google/gemini-2.5-flash';
 
 Deno.serve(async (req) => {
   const headers = corsHeaders(req);
@@ -18,9 +22,6 @@ Deno.serve(async (req) => {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) return json({ error: 'Unauthorized' }, 401);
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) return json({ error: 'AI not configured' }, 500);
-
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -28,13 +29,16 @@ Deno.serve(async (req) => {
     const { data: { user } } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
     if (!user) return json({ error: 'Unauthorized' }, 401);
 
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const userClient = anonKey
+      ? createClient(Deno.env.get('SUPABASE_URL')!, anonKey, {
+          global: { headers: { Authorization: authHeader } },
+        })
+      : null;
+
     // Server-side rate limit (backstop): 30 requests/min per user.
     // Fails OPEN if the RPC is missing (migration not pushed yet).
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-    if (anonKey) {
-      const userClient = createClient(Deno.env.get('SUPABASE_URL')!, anonKey, {
-        global: { headers: { Authorization: authHeader } },
-      });
+    if (userClient) {
       try {
         const { data, error } = await userClient.rpc('ai_usage_tick', {
           p_scope: 'min',
@@ -52,21 +56,30 @@ Deno.serve(async (req) => {
     const { courseId, query, history } = await req.json();
     if (!courseId || !query) return json({ error: 'courseId and query required' }, 400);
 
-    // Embed query
-    const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
-      body: JSON.stringify({ model: EMBED_MODEL, input: [query], dimensions: EMBED_DIMENSIONS }),
-    });
-    if (!embResp.ok) {
-      const errTxt = await embResp.text().catch(() => '');
-      console.error('Embedding failed', embResp.status, errTxt);
-      if (embResp.status === 429) return json({ error: 'Rate limited', fallback: true }, 200);
-      if (embResp.status === 402) return json({ error: 'AI credits exhausted', fallback: true }, 200);
-       return json({ error: `Embedding failed: ${errTxt.slice(0, 300)}`, fallback: true }, 200);
+    // Free-tier daily cap (3 tutor questions/day). Fails CLOSED.
+    if (!userClient) return json({ error: 'AI not configured' }, 500);
+    const quota = await consumeDailyTutorQuota(userClient, supabase, user.id);
+    if (!quota.allowed) {
+      return json(
+        {
+          error: quota.unavailable ? 'AI usage service unavailable. Please try again shortly.' : DAILY_LIMIT_MESSAGE,
+          daily_limit: DAILY_TUTOR_LIMIT,
+          remaining: 0,
+        },
+        429,
+      );
     }
-    const embJson = await embResp.json();
-    const queryEmbedding = embJson.data[0].embedding;
+
+    // Embed query (OpenAI primary, gateway fallback)
+    let queryEmbedding: number[];
+    try {
+      queryEmbedding = await embedQuery(query);
+    } catch (e) {
+      const err = e as AIError;
+      console.error('Embedding failed', err.status, err.message);
+      return json({ error: `Embedding failed: ${err.message}`, fallback: true }, 200);
+    }
+
 
     // RAG retrieval
     const { data: matches } = await supabase.rpc('match_library_chunks', {
@@ -94,19 +107,16 @@ ${context || '(no documents indexed yet for this course)'}`;
       { role: 'user', content: query },
     ];
 
-      const resp = await fetch(`${AI_GATEWAY}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
-      body: JSON.stringify({
-        model: CHAT_MODEL,
+    let resp: Response;
+    try {
+      resp = await chatStream({
         messages,
-        stream: true,
         tools: [{ type: 'function', function: { name: 'google_search', description: 'Search the web for live academic references', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } }],
-      }),
-    });
-    if (!resp.ok) {
-      if (resp.status === 429) return json({ error: 'Rate limited' }, 429);
-      if (resp.status === 402) return json({ error: 'AI credits exhausted' }, 402);
+      });
+    } catch (e) {
+      const err = e as AIError;
+      if (err.status === 429) return json({ error: 'Rate limited' }, 429);
+      if (err.status === 402) return json({ error: 'AI credits exhausted' }, 402);
       return json({ error: 'Chat failed' }, 500);
     }
 
@@ -114,9 +124,11 @@ ${context || '(no documents indexed yet for this course)'}`;
       headers: {
         ...headers,
         'Content-Type': 'text/event-stream',
+        'X-Daily-Remaining': String(quota.exempt ? -1 : quota.remaining),
         'X-Sources': encodeURIComponent(JSON.stringify((matches || []).map((m: any, i: number) => ({ idx: i + 1, document_id: m.document_id, snippet: m.content.slice(0, 200) })))),
       },
     });
+
   } catch (e: any) {
     return json({ error: e?.message || 'Server error' }, 500);
   }
