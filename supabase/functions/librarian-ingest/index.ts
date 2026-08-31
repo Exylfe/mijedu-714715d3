@@ -4,10 +4,9 @@ import mammoth from 'npm:mammoth@1.8.0';
 
 
 import { corsHeaders } from '../_shared/cors.ts';
+import { embedBatch, AIError } from '../_shared/ai.ts';
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'openai/text-embedding-3-small';
-const EMBED_DIMENSIONS = 768;
 const READ_MODEL = 'google/gemini-2.5-flash';
 // Server-side guards (the frontend `accept` attribute is bypassable).
 const MAX_BYTES = 25 * 1024 * 1024;
