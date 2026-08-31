@@ -194,6 +194,23 @@ const Gatekeeper = () => {
       }
     }
 
+    // Flag members who never submitted a student ID number (column-restricted,
+    // so it comes back through the admin RPC).
+    const allIds = members.map(m => m.id);
+    if (allIds.length > 0) {
+      const { data: idRows } = await supabase.rpc('admin_get_student_id_numbers' as any, {
+        profile_ids: allIds,
+        admin_tribe: isSuperAdmin ? null : adminTribe ?? null,
+      });
+      const idMap = new Map<string, string | null>(
+        (idRows || []).map((r: { id: string; student_id_number: string | null }) => [r.id, r.student_id_number] as const)
+      );
+      members = members.map(m => ({
+        ...m,
+        has_student_id: Boolean((idMap.get(m.id) || '').trim()) || Boolean((m as any).student_id_url),
+      }));
+    }
+
     if (loadMore) {
       setAllMembers(prev => [...prev, ...members]);
     } else {
