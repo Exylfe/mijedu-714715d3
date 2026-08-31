@@ -459,7 +459,15 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
 
       {/* Input area */}
       <div className="p-3 border-t border-border bg-card/60 backdrop-blur-sm">
+        {dailyRemaining !== null && (
+          <p className="mb-2 text-center text-[11px] text-muted-foreground">
+            {dailyRemaining > 0
+              ? `${dailyRemaining} AI Tutor question${dailyRemaining === 1 ? '' : 's'} left today`
+              : 'Daily AI Tutor limit reached — resets in 24 hours'}
+          </p>
+        )}
         <div className="flex gap-2 items-end max-w-lg mx-auto">
+
           <input
             ref={fileInputRef}
             type="file"
