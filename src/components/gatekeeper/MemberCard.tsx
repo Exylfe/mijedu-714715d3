@@ -44,6 +44,8 @@ interface Member {
   tribe_type: 'college' | 'media';
   is_verified: boolean;
   created_at: string;
+  last_active_at?: string | null;
+  has_student_id?: boolean;
 }
 
 interface Tribe {

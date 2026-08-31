@@ -40,6 +40,8 @@ interface Member {
   is_verified: boolean;
   created_at: string;
   student_id_url?: string | null;
+  last_active_at?: string | null;
+  has_student_id?: boolean;
 }
 
 interface Tribe {
