@@ -105,6 +105,8 @@ const MemberCard = ({
   const isProcessing = processingId === member.id;
   const [currentRole, setCurrentRole] = useState<string>('user');
   const [changingRole, setChangingRole] = useState(false);
+  const online = isOnline(member.last_active_at);
+
 
   useEffect(() => {
     // Get the highest role for this user
