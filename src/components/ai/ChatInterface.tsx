@@ -40,7 +40,7 @@ const ChatInterface = ({ courses }: ChatInterfaceProps) => {
   const [attached, setAttached] = useState<{ text: string; name: string } | null>(null);
   const [extracting, setExtracting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { messages, isStreaming, sendMessage, stopStreaming, setMessages } = useAIChat();
+  const { messages, isStreaming, sendMessage, stopStreaming, setMessages, dailyRemaining } = useAIChat();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Persistent chat history
