@@ -136,7 +136,7 @@ const Gatekeeper = () => {
   const fetchMembers = useCallback(async (loadMore: boolean, explicitCursor?: { created_at: string; id: string } | null) => {
     if (loadMore) setIsLoadingMoreMembers(true);
 
-    let query = supabase.from('profiles').select('id, user_id, nickname, tribe, tribe_type, is_verified, created_at');
+    let query = supabase.from('profiles').select('id, user_id, nickname, tribe, tribe_type, is_verified, created_at, last_active_at');
 
     if (!isSuperAdmin && adminTribe) {
       query = query.eq('tribe', adminTribe);
