@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { usePresence } from '@/hooks/usePresence';
+
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import NotificationBell from '@/components/NotificationBell';
 
