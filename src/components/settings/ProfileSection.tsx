@@ -279,9 +279,16 @@ const ProfileSection = () => {
               onChange={(e) => setStudentId(e.target.value.toUpperCase())}
               className="bg-muted/50 border-border font-mono tracking-wider"
             />
+            {!studentId.trim() && (
+              <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 p-2 text-xs text-amber-600">
+                <IdCard className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Your tribe admin can’t confirm you as a student yet — add your ID number to get verified.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               Only visible to you, your Tribe Admin and Super Admins. Leave blank to remove.
             </p>
+
           </div>
         </CardContent>
       </Card>
