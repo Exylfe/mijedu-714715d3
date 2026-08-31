@@ -33,6 +33,10 @@ const MobileAppShell = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
+  // Presence heartbeat — powers the real online dot across the app.
+  usePresence(user?.id);
+
+
   // Prefetch data for other tabs on mount
   useEffect(() => {
     queryClient.prefetchQuery({
