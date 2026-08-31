@@ -12,7 +12,9 @@ import {
   Eye,
   ChevronDown,
   Loader2,
-  Trash2
+  Trash2,
+  AlertTriangle
+
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +36,8 @@ import MakeAdminModal from './MakeAdminModal';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { isOnline } from '@/hooks/usePresence';
+
 
 
 interface Member {
@@ -44,6 +48,8 @@ interface Member {
   tribe_type: 'college' | 'media';
   is_verified: boolean;
   created_at: string;
+  last_active_at?: string | null;
+  has_student_id?: boolean;
 }
 
 interface Tribe {
@@ -101,6 +107,8 @@ const MemberCard = ({
   const isProcessing = processingId === member.id;
   const [currentRole, setCurrentRole] = useState<string>('user');
   const [changingRole, setChangingRole] = useState(false);
+  const online = isOnline(member.last_active_at);
+
 
   useEffect(() => {
     // Get the highest role for this user
@@ -198,9 +206,13 @@ const MemberCard = ({
                   {member.nickname[0]?.toUpperCase()}
                 </span>
               </div>
-              <div className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-card ${
-                member.is_verified ? 'bg-emerald-500' : 'bg-amber-500'
-              }`} />
+              {/* Real presence: green only when active in the last 2 minutes. */}
+              <span
+                title={online ? 'Online now' : 'Offline'}
+                className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-card ${
+                  online ? 'bg-emerald-500' : 'bg-muted-foreground/50'
+                }`}
+              />
             </button>
 
             {/* Info — shrinks and truncates */}
@@ -218,7 +230,14 @@ const MemberCard = ({
               <p className="text-[11px] text-muted-foreground truncate">
                 {member.tribe_type === 'college' ? 'Student' : 'Creator'} • {new Date(member.created_at).toLocaleDateString()}
               </p>
+              {member.tribe_type === 'college' && member.has_student_id === false && (
+                <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600">
+                  <AlertTriangle className="h-3 w-3" />
+                  No student ID
+                </span>
+              )}
             </div>
+
 
             {/* Fixed-width right cluster — never shrinks */}
             <div className="flex items-center gap-2 shrink-0">

@@ -19,6 +19,7 @@ const createSessionId = () => {
 
 export function useAIChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [dailyRemaining, setDailyRemaining] = useState<number | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const sessionIdRef = useRef<string>(createSessionId());
@@ -91,10 +92,18 @@ export function useAIChat() {
 
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({ error: "Request failed" }));
-        if (resp.status === 429) throw new Error("Rate limit reached. Please wait a moment and try again.");
+        // The edge function returns its own message for the free daily tutor cap.
+        if (resp.status === 429) throw new Error(errData.error || "Rate limit reached. Please wait a moment and try again.");
         if (resp.status === 402) throw new Error("AI quota exceeded. Contact mijeduhelp@gmail.com for help.");
         throw new Error(errData.error || `Error ${resp.status}`);
       }
+
+      const remainingHeader = resp.headers.get('X-Daily-Remaining');
+      if (remainingHeader !== null) {
+        const remaining = Number(remainingHeader);
+        setDailyRemaining(Number.isFinite(remaining) && remaining >= 0 ? remaining : null);
+      }
+
 
       if (!resp.body) throw new Error("No response stream");
 
@@ -191,5 +200,5 @@ export function useAIChat() {
     sessionIdRef.current = createSessionId();
   }, []);
 
-  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages };
+  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages, dailyRemaining };
 }

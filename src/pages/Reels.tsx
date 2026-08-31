@@ -34,18 +34,33 @@ const Reels = () => {
   const load = useCallback(async () => {
     setLoading(true);
 
+    // "Following" = videos from tribes you follow, creators you follow
+    // (brands/pages), plus your own posts.
     let followedTribes: string[] = [];
+    let followedUserIds: string[] = [];
     if (scope === 'following' && user) {
       const { data: follows } = await supabase
         .from('entity_follows')
-        .select('entity_id')
-        .eq('user_id', user.id)
-        .eq('entity_type', 'tribe');
-      const ids = (follows || []).map(f => f.entity_id);
-      if (ids.length > 0) {
-        const { data: tribeRows } = await supabase.from('tribes').select('name').in('id', ids);
+        .select('entity_id, entity_type')
+        .eq('user_id', user.id);
+
+      const tribeIds = (follows || []).filter(f => f.entity_type === 'tribe').map(f => f.entity_id);
+      const brandIds = (follows || []).filter(f => f.entity_type === 'brand').map(f => f.entity_id);
+      const hubIds = (follows || []).filter(f => f.entity_type === 'hub' || f.entity_type === 'vendor').map(f => f.entity_id);
+
+      if (tribeIds.length > 0) {
+        const { data: tribeRows } = await supabase.from('tribes').select('name').in('id', tribeIds);
         followedTribes = (tribeRows || []).map(t => t.name);
       }
+      if (brandIds.length > 0) {
+        const { data: brandRows } = await supabase.from('brands').select('user_id').in('id', brandIds);
+        followedUserIds = (brandRows || []).map(b => b.user_id);
+      }
+      if (hubIds.length > 0) {
+        // Hub/vendor follows are keyed by the owner's user id.
+        followedUserIds = [...followedUserIds, ...hubIds];
+      }
+      followedUserIds = [...new Set([...followedUserIds, user.id])];
     }
 
     let query = supabase
@@ -56,9 +71,17 @@ const Reels = () => {
       .order('created_at', { ascending: false })
       .limit(30);
 
-    if (scope === 'following' && followedTribes.length > 0) {
-      query = query.in('target_tribe', followedTribes);
+    if (scope === 'following' && (followedTribes.length > 0 || followedUserIds.length > 0)) {
+      const clauses: string[] = [];
+      if (followedTribes.length > 0) {
+        clauses.push(`target_tribe.in.(${followedTribes.map(t => `"${t}"`).join(',')})`);
+      }
+      if (followedUserIds.length > 0) {
+        clauses.push(`user_id.in.(${followedUserIds.join(',')})`);
+      }
+      query = query.or(clauses.join(','));
     }
+
 
     const { data, error } = await query;
     if (error) {

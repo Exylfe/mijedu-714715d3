@@ -4,10 +4,9 @@ import mammoth from 'npm:mammoth@1.8.0';
 
 
 import { corsHeaders } from '../_shared/cors.ts';
+import { embedBatch, AIError } from '../_shared/ai.ts';
 
 const AI_GATEWAY = 'https://ai.gateway.lovable.dev/v1';
-const EMBED_MODEL = 'openai/text-embedding-3-small';
-const EMBED_DIMENSIONS = 768;
 const READ_MODEL = 'google/gemini-2.5-flash';
 // Server-side guards (the frontend `accept` attribute is bypassable).
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -194,26 +193,24 @@ Deno.serve(async (req) => {
     const rows: any[] = [];
     for (let i = 0; i < chunks.length; i += 16) {
       const batch = chunks.slice(i, i + 16);
-      const embResp = await fetch(`${AI_GATEWAY}/embeddings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': LOVABLE_API_KEY },
-        body: JSON.stringify({ model: EMBED_MODEL, input: batch, dimensions: EMBED_DIMENSIONS }),
-      });
-      if (!embResp.ok) {
-        const errTxt = await embResp.text();
-        await supabase.from('library_documents').update({ status: 'failed', error_message: errTxt.slice(0, 500) }).eq('id', docRow.id);
+      let vectors: number[][];
+      try {
+        vectors = await embedBatch(batch);
+      } catch (e) {
+        const err = e as AIError;
+        await supabase.from('library_documents').update({ status: 'failed', error_message: String(err.message).slice(0, 500) }).eq('id', docRow.id);
         return json({ error: 'Embedding failed' }, 500);
       }
-      const embJson = await embResp.json();
-      embJson.data.forEach((d: any, idx: number) => {
+      vectors.forEach((vec, idx) => {
         rows.push({
           document_id: docRow.id,
           course_id: courseId,
           chunk_index: i + idx,
           content: batch[idx],
-          embedding: d.embedding,
+          embedding: vec,
         });
       });
+
     }
 
     if (rows.length) {

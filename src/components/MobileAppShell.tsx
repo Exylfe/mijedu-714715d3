@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { usePresence } from '@/hooks/usePresence';
+
 import AdaptiveLogo from '@/components/AdaptiveLogo';
 import NotificationBell from '@/components/NotificationBell';
 
@@ -32,6 +34,10 @@ const MobileAppShell = () => {
   const activeItem = routeToNav[location.pathname] || 'home';
   const queryClient = useQueryClient();
   const { user } = useAuth();
+
+  // Presence heartbeat — powers the real online dot across the app.
+  usePresence(user?.id);
+
 
   // Prefetch data for other tabs on mount
   useEffect(() => {
