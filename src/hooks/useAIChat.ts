@@ -200,5 +200,5 @@ export function useAIChat() {
     sessionIdRef.current = createSessionId();
   }, []);
 
-  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages };
+  return { messages, isStreaming, sendMessage, stopStreaming, clearMessages, setMessages, dailyRemaining };
 }
