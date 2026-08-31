@@ -19,6 +19,7 @@ const createSessionId = () => {
 
 export function useAIChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [dailyRemaining, setDailyRemaining] = useState<number | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const sessionIdRef = useRef<string>(createSessionId());
