@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Banner {
   id: string;
@@ -235,7 +236,7 @@ const BrandBillboard = () => {
                             {banner.is_active ? 'Active' : 'Hidden'}
                           </span>
                         </div>
-                        {banner.link_url && (
+                        {isSafeUrl(banner.link_url) && (
                           <a 
                             href={banner.link_url} 
                             target="_blank" 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Product {
   id: string;
@@ -258,7 +259,7 @@ const ProductDetailModal = ({ product, isOpen, onClose }: ProductDetailModalProp
                   </Button>
                 </div>
 
-                {product.buy_link && (
+                {isSafeUrl(product.buy_link) && (
                   <a
                     href={product.buy_link}
                     target="_blank"
