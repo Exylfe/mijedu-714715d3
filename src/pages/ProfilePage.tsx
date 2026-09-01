@@ -581,7 +581,7 @@ const ProfilePage = () => {
                   className="overflow-hidden border-border/50 hover:border-primary/30 transition-colors cursor-pointer"
                   onClick={() => navigate('/market')}
                 >
-                  {product.image_isSafeUrl(url) && (
+                  {product.image_url && (
                     <div className="aspect-square relative">
                       <img
                         src={product.image_url}
