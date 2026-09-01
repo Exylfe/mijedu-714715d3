@@ -30,3 +30,7 @@ Dark theme with existing purple/pink gradient tokens, one icon + headline + one 
 - New `src/components/onboarding/OnboardingTutorial.tsx` (screens + overlay) rendered inside the authenticated shell area in `src/App.tsx`, next to the existing `OnboardingNotification`. It only mounts for authenticated, verified users with the flag false, so it does not touch routing or the bottom nav.
 - Existing `OnboardingNotification` "Welcome to Mijedu" popup is suppressed while the tutorial is showing so the two do not overlap.
 - Settings (`src/pages/Settings.tsx`) gets a "Replay Tutorial" button that opens the same component in a local, non-persisting mode (does not reset the database flag).
+
+&nbsp;
+
+can you make sure the app obeys the phone navigation 
