@@ -10,7 +10,7 @@ export const PROFILE_COLUMNS =
   'id, user_id, nickname, tribe, tribe_id, tribe_type, is_verified, status, queue_position, ' +
   'academic_level, brand_name, brand_logo_url, brand_description, avatar_url, bio, social_links, ' +
   'whatsapp_number, website_url, points, role, terms_accepted_at, created_at, updated_at, ' +
-  'entity_application, entity_application_name, is_platform_owner';
+  'entity_application, entity_application_name, is_platform_owner, has_completed_onboarding';
 
 type AppRole = 'user' | 'tribe_admin' | 'super_admin' | 'vip_brand' | 'media_house';
 

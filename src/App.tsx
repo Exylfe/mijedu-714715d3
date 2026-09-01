@@ -21,6 +21,7 @@ import ViewAsSimulator from "@/components/ViewAsSimulator";
 import NetworkStatus from "@/components/NetworkStatus";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import OnboardingNotification from "@/components/OnboardingNotification";
+import OnboardingGate from "@/components/onboarding/OnboardingGate";
 import TermsModal from "@/components/TermsModal";
 import MobileAppShell from "@/components/MobileAppShell";
 import { useBackButton } from "@/hooks/useBackButton";
@@ -426,6 +427,7 @@ const App = () => {
                 <ProfileCardProvider>
                   <InteractionFeedbackProvider>
                     <ViewAsSimulator />
+                    <OnboardingGate />
                     <OnboardingNotification />
                     <TermsModal />
                     <ProfileCardOverlay />

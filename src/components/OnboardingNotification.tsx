@@ -16,6 +16,8 @@ const OnboardingNotification = () => {
 
   useEffect(() => {
     if (!user || !profile) return;
+    // Don't stack on top of the first-run tutorial.
+    if ((profile as unknown as { has_completed_onboarding?: boolean }).has_completed_onboarding === false) return;
 
     // Check for fresh verification welcome
     const welcomeShown = localStorage.getItem(`${WELCOME_KEY}_${user.id}`);

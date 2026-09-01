@@ -1347,6 +1347,7 @@ export type Database = {
           entity_application_name: string | null
           faculty: string | null
           full_name: string | null
+          has_completed_onboarding: boolean
           id: string
           is_platform_owner: boolean
           is_verified: boolean
@@ -1387,6 +1388,7 @@ export type Database = {
           entity_application_name?: string | null
           faculty?: string | null
           full_name?: string | null
+          has_completed_onboarding?: boolean
           id?: string
           is_platform_owner?: boolean
           is_verified?: boolean
@@ -1427,6 +1429,7 @@ export type Database = {
           entity_application_name?: string | null
           faculty?: string | null
           full_name?: string | null
+          has_completed_onboarding?: boolean
           id?: string
           is_platform_owner?: boolean
           is_verified?: boolean
