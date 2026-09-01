@@ -12,6 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { useCategories, getProductCategories, setProductCategories } from '@/hooks/useCategories';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Product {
   id: string;
@@ -332,7 +333,7 @@ const BusinessDashboard = () => {
                     <div className="flex-1">
                       <span className="text-xs px-2 py-1 rounded-full bg-neon-gold/20 text-neon-gold font-medium">SPONSORED</span>
                       <p className="text-foreground mt-2">{promo.content}</p>
-                      {promo.target_link && (
+                      {isSafeUrl(promo.target_link) && (
                         <a href={promo.target_link} target="_blank" rel="noopener noreferrer" className="text-neon-gold text-sm flex items-center gap-1 mt-2">
                           <ExternalLink className="w-3 h-3" /> {promo.target_link}
                         </a>

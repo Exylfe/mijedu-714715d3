@@ -9,6 +9,7 @@ import FollowButton from '@/components/FollowButton';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import VerifiedBadge from '@/components/VerifiedBadge';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Brand {
   id: string;
@@ -190,7 +191,7 @@ const BrandPage = () => {
                 >
                   <Card className="p-4 bg-gradient-to-r from-secondary/5 to-primary/5 border-secondary/20">
                     <p className="text-foreground text-sm">{post.content}</p>
-                    {post.target_link && (
+                    {isSafeUrl(post.target_link) && (
                       <a
                         href={post.target_link}
                         target="_blank"
@@ -259,7 +260,7 @@ const BrandPage = () => {
                         <span className="font-bold text-secondary">
                           MK{product.price.toLocaleString()}
                         </span>
-                        {product.buy_link && (
+                        {isSafeUrl(product.buy_link) && (
                           <a
                             href={product.buy_link}
                             target="_blank"

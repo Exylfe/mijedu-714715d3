@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight, ExternalLink, Pause, Play } from 'lucide-react';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Story {
   id: string;
@@ -170,7 +171,7 @@ const StoryViewer = ({ story, onClose, onNext, onPrev, hasNext, hasPrev }: Story
           )}
 
           {/* Link Button */}
-          {story.link_url && (
+          {isSafeUrl(story.link_url) && (
             <div className="absolute inset-x-0 bottom-16 px-4">
               <a
                 href={story.link_url}

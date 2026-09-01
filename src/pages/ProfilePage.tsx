@@ -20,6 +20,7 @@ import { formatDistanceToNow } from 'date-fns';
 import DigitalIDCard from '@/components/DigitalIDCard';
 import IDCardViewer from '@/components/IDCardViewer';
 import StudentPointsCard from '@/components/points/StudentPointsCard';
+import { isSafeUrl } from '@/lib/safeUrl';
 
 interface Profile {
   id: string;
@@ -429,7 +430,7 @@ const ProfilePage = () => {
 
         {/* Social Links / Contact */}
         <div className="flex flex-wrap gap-2 mb-4">
-          {profile.website_url && (
+          {isSafeUrl(profile.website_url) && (
             <a
               href={profile.website_url}
               target="_blank"
@@ -450,7 +451,7 @@ const ProfilePage = () => {
             </button>
           )}
           {profile.social_links && Object.entries(profile.social_links).map(([platform, url]) => (
-            url && (
+            isSafeUrl(url) && (
               <a
                 key={platform}
                 href={url as string}
