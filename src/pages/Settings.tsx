@@ -190,11 +190,21 @@ const Settings = () => {
           )}
         </Tabs>
 
+        {/* Replay Tutorial */}
+        <Button
+          variant="outline"
+          onClick={() => window.dispatchEvent(new Event(REPLAY_TUTORIAL_EVENT))}
+          className="w-full mt-6 border-primary/30 hover:bg-primary/10"
+        >
+          <PlayCircle className="w-4 h-4 mr-2 text-primary" />
+          Replay Tutorial
+        </Button>
+
         {/* Contact Support */}
         <Button
           variant="outline"
           onClick={() => navigate('/support')}
-          className="w-full mt-6 border-primary/30 hover:bg-primary/10"
+          className="w-full mt-3 border-primary/30 hover:bg-primary/10"
         >
           <MessageCircle className="w-4 h-4 mr-2 text-primary" />
           Contact Mijedu Support
