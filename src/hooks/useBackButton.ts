@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { consumeBackPress } from '@/lib/backInterceptor';
 
 const ROOT_TABS = ['/feed', '/explore', '/tribe-feed', '/market', '/settings'];
 
@@ -28,6 +29,9 @@ export const useBackButton = () => {
         const { App } = mod;
 
         listenerHandle = await App.addListener('backButton', () => {
+          // Overlays (onboarding tutorial, media viewers) get first refusal.
+          if (consumeBackPress()) return;
+
           const path = location.pathname;
           const isRootTab = ROOT_TABS.includes(path);
 
