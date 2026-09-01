@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, User, Lock, Building2, LogOut, Store, MessageCircle } from 'lucide-react';
+import { ArrowLeft, User, Lock, Building2, LogOut, Store, MessageCircle, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import BrandProfileSection from '@/components/settings/BrandProfileSection';
 import SecuritySection from '@/components/settings/SecuritySection';
 import ShopRequestForm from '@/components/settings/ShopRequestForm';
 import { Helmet } from 'react-helmet-async';
+import { REPLAY_TUTORIAL_EVENT } from '@/components/onboarding/OnboardingGate';
 
 import { supabase } from '@/integrations/supabase/client';
 
