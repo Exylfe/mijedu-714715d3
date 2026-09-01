@@ -33,9 +33,7 @@ const OnboardingGate = () => {
   // First-run trigger.
   useEffect(() => {
     if (!user || !profile || blocked) return;
-    if (completed === false && !profile.is_verified === false) {
-      // verified users only — unverified users are routed to /pending anyway
-    }
+    // Verified users only — unverified users are routed to /pending anyway.
     if (completed === false && profile.is_verified) {
       setReplay(false);
       setOpen(true);
