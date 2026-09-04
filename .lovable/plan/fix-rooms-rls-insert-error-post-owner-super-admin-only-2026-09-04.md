@@ -14,6 +14,7 @@ On top of that, the `rooms` and `room_messages` tables show **no table-level gra
 A room can be created by **the post owner** or **a super admin** — nobody else.
 
 ### 1. Database migration
+
 - Redefine `public.can_create_room(p_post_id, p_created_by)` to return true only when:
   - `p_created_by = auth.uid()`, AND
   - the caller is a super admin (`is_super_admin`) OR the caller owns the post (`posts.user_id = auth.uid()`).
@@ -24,6 +25,7 @@ A room can be created by **the post owner** or **a super admin** — nobody else
   - `GRANT ALL ON public.rooms, public.room_messages TO service_role;`
 
 ### 2. Frontend alignment (`src/components/PostCard.tsx`)
+
 - Change `canCreateRoom` so the "Create Room" button appears only for:
   - the post's owner (`post.user_id === user.id`), or
   - a super admin (`isSuperAdmin`).
@@ -31,9 +33,12 @@ A room can be created by **the post owner** or **a super admin** — nobody else
 - Keep the insert passing `created_by: user.id` and `post_id: post.id` (already correct).
 
 ### 3. Verify end-to-end
+
 - Signed-in user creates a Discussion Room from the Tribe feed on their own post — succeeds, navigates to the room.
 - A non-owner, non-super-admin (tribe admin / brand partner / regular member) does not see the button and would be rejected by the policy.
 
 ## Technical details
+
 - Files: new migration via migration tool; edit `src/components/PostCard.tsx` (~line 116-119 `canCreateRoom`).
 - No changes to `can_access_room` (joining/reading rooms) — that rule already handles creator, admins, tribe and global rooms correctly.
+  4. the rooms should also look like whats app groups with avater and more remember to make sure that exist 
