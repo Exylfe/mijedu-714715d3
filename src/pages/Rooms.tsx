@@ -311,83 +311,87 @@ const Rooms = () => {
                   role={isExpired ? undefined : 'link'}
                   tabIndex={isExpired ? -1 : 0}
                   aria-disabled={isExpired || undefined}
-                  className={`relative p-4 rounded-2xl border backdrop-blur-sm transition-all group ${
+                  className={`relative px-3 py-3 rounded-2xl transition-all group ${
                     isExpired
-                      ? 'border-border/30 bg-muted/30 opacity-60 cursor-default'
-                      : 'border-border/50 bg-card/50 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-primary/50 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] cursor-pointer'
+                      ? 'opacity-60 cursor-default'
+                      : 'hover:bg-muted/40 active:bg-muted/60 cursor-pointer'
                   }`}
                 >
-                  {/* Expired overlay */}
-                  {isExpired && (
-                    <div className="absolute inset-0 rounded-2xl flex items-center justify-center bg-background/40 z-10">
-                      <span className="text-sm font-medium text-muted-foreground bg-muted px-3 py-1 rounded-full">
-                        Room expired
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="absolute top-3 right-3 flex items-center gap-2">
-                    {/* Time remaining badge */}
-                    {timeRemaining && !isExpired && (
-                      <div className={`flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                        isUrgent
-                          ? 'text-destructive bg-destructive/10 animate-pulse'
-                          : 'text-muted-foreground bg-muted/50'
-                      }`}>
-                        <Timer className="w-3 h-3" />
-                        <span>{timeRemaining}</span>
-                      </div>
-                    )}
-
-                    {room.post_visibility === 'private' ? (
-                      <div className="flex items-center gap-1 text-xs text-neon-green bg-neon-green/10 px-2 py-1 rounded-full">
-                        <Lock className="w-3 h-3" />
-                        <span>{room.post_tribe || room.tribe}</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-1 rounded-full">
-                        <Globe className="w-3 h-3" />
-                        <span>Public</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
-                      isExpired
-                        ? 'bg-muted/50'
-                        : 'bg-gradient-to-br from-primary/30 to-secondary/30'
-                    }`}>
-                      <MessageSquare className={`w-6 h-6 ${isExpired ? 'text-muted-foreground' : 'text-primary'}`} />
-                    </div>
-                    <div className="flex-1 min-w-0 pr-24">
-                      <h3 className={`font-semibold transition-colors truncate ${
-                        isExpired
-                          ? 'text-muted-foreground line-through'
-                          : 'text-foreground group-hover:text-primary'
-                      }`}>
-                        {room.title}
-                      </h3>
-                      <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Flame className="w-3 h-3 text-destructive" />
-                          <span>{room.fire_count}</span>
+                  <div className="flex items-center gap-3">
+                    {/* WhatsApp-style group avatar */}
+                    <div className="relative shrink-0">
+                      {room.creator_avatar ? (
+                        <img
+                          src={room.creator_avatar}
+                          alt={room.creator_nickname || room.title}
+                          loading="lazy"
+                          className="w-14 h-14 rounded-full object-cover border border-border/50"
+                        />
+                      ) : (
+                        <div className={`w-14 h-14 rounded-full flex items-center justify-center bg-gradient-to-br ${roomGradient(room.id)} border border-border/50`}>
+                          <span className="text-base font-bold text-white drop-shadow-sm">
+                            {roomInitials(room.title)}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-1">
+                      )}
+                      {/* Group badge overlay (like WhatsApp group icon) */}
+                      <div className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full flex items-center justify-center border-2 border-background ${
+                        isExpired ? 'bg-muted' : 'bg-primary'
+                      }`}>
+                        <Users className="w-3 h-3 text-white" />
+                      </div>
+                    </div>
+
+                    {/* Title + preview line */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className={`font-semibold truncate ${
+                          isExpired ? 'text-muted-foreground line-through' : 'text-foreground'
+                        }`}>
+                          {room.title}
+                        </h3>
+                        {room.post_visibility === 'private' ? (
+                          <Lock className="w-3.5 h-3.5 text-neon-green shrink-0" />
+                        ) : (
+                          <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5 text-xs text-muted-foreground truncate">
+                        {room.creator_nickname && (
+                          <span className="truncate max-w-[100px]">by {room.creator_nickname}</span>
+                        )}
+                        <span className="flex items-center gap-1 shrink-0">
                           <Users className="w-3 h-3" />
-                          <span>{room.message_count} msgs</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          <span>{formatTime(room.created_at)}</span>
-                        </div>
+                          {room.message_count}
+                        </span>
+                        <span className="flex items-center gap-1 shrink-0">
+                          <Flame className="w-3 h-3 text-destructive" />
+                          {room.fire_count}
+                        </span>
                       </div>
                     </div>
-                  </div>
 
-                  {!isExpired && (
-                    <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary/5 to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                  )}
+                    {/* Right column: time + status */}
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                        {formatTime(room.last_activity_at || room.created_at)}
+                      </span>
+                      {isExpired ? (
+                        <span className="text-[10px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                          Expired
+                        </span>
+                      ) : timeRemaining ? (
+                        <span className={`flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap ${
+                          isUrgent
+                            ? 'text-destructive bg-destructive/10 animate-pulse'
+                            : 'text-muted-foreground bg-muted/60'
+                        }`}>
+                          <Timer className="w-2.5 h-2.5" />
+                          {timeRemaining}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
                 </motion.div>
               );
             })}
