@@ -113,10 +113,11 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
   
   const hasFired = userReactions.includes(post.id);
   const isPrivatePost = post.visibility === 'private';
-  // Admins can create rooms on high-engagement posts; for private posts only if they're in that tribe
-  const canCreateRoom = (isAdmin || isSuperAdmin || isVipBrand)
-    && post.fire_count >= ENGAGEMENT_THRESHOLD
-    && (!isPrivatePost || !post.target_tribe || post.target_tribe === profile?.tribe);
+  const isPostOwner = !!user?.id && post.user_id === user.id;
+  // Room creation is allowed for the post owner (always) or a super admin
+  // (on high-engagement posts). Private-post rooms stay within the tribe.
+  const canCreateRoom = (isPostOwner || (isSuperAdmin && post.fire_count >= ENGAGEMENT_THRESHOLD))
+    && (!isPrivatePost || !post.target_tribe || post.target_tribe === profile?.tribe || isSuperAdmin);
   const [viewTracked, setViewTracked] = useState(false);
   const cardRef = React.useRef<HTMLDivElement>(null);
 
