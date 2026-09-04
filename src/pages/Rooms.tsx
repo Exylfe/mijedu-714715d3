@@ -60,16 +60,24 @@ const Rooms = () => {
 
     const postIds = roomsData.filter(r => r.post_id).map(r => r.post_id);
     const roomIds = roomsData.map(r => r.id);
+    const creatorIds = [...new Set(roomsData.map(r => r.created_by).filter(Boolean))] as string[];
 
-    const [postsResult, countsResult] = await Promise.all([
+    const [postsResult, countsResult, creatorsResult] = await Promise.all([
       postIds.length > 0
         ? supabase.from('posts').select('id, visibility, target_tribe, fire_count').in('id', postIds)
         : Promise.resolve({ data: [] }),
-      supabase.rpc('get_room_message_counts', { room_ids: roomIds })
+      supabase.rpc('get_room_message_counts', { room_ids: roomIds }),
+      creatorIds.length > 0
+        ? supabase.from('profiles').select('user_id, nickname, avatar_url').in('user_id', creatorIds)
+        : Promise.resolve({ data: [] })
     ]);
 
     const postsMap = new Map(
       (postsResult.data || []).map(p => [p.id, { visibility: p.visibility, target_tribe: p.target_tribe, fire_count: p.fire_count }])
+    );
+
+    const creatorsMap = new Map(
+      (creatorsResult.data || []).map(p => [p.user_id, { nickname: p.nickname, avatar_url: p.avatar_url }])
     );
 
     const messageCountMap = new Map<string, number>();
@@ -80,6 +88,7 @@ const Rooms = () => {
     return roomsData
       .map(room => {
         const postInfo = room.post_id ? postsMap.get(room.post_id) : null;
+        const creator = room.created_by ? creatorsMap.get(room.created_by) : null;
         return {
           id: room.id,
           title: room.title,
@@ -90,7 +99,10 @@ const Rooms = () => {
           post_visibility: postInfo?.visibility || 'public',
           post_tribe: postInfo?.target_tribe || null,
           fire_count: postInfo?.fire_count || 0,
-          message_count: messageCountMap.get(room.id) || 0
+          message_count: messageCountMap.get(room.id) || 0,
+          created_by: room.created_by ?? null,
+          creator_nickname: creator?.nickname ?? null,
+          creator_avatar: creator?.avatar_url ?? null
         };
       })
       .filter(room => {
