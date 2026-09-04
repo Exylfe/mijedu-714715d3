@@ -20,7 +20,26 @@ interface RoomWithDetails {
   post_tribe: string | null;
   fire_count: number;
   message_count: number;
+  created_by: string | null;
+  creator_nickname: string | null;
+  creator_avatar: string | null;
 }
+
+const ROOM_GRADIENTS = [
+  'from-neon-purple/60 to-neon-pink/60',
+  'from-primary/60 to-secondary/60',
+  'from-neon-green/50 to-primary/50',
+  'from-brand-orange/50 to-neon-pink/50',
+];
+
+const roomGradient = (id: string) => {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  return ROOM_GRADIENTS[Math.abs(hash) % ROOM_GRADIENTS.length];
+};
+
+const roomInitials = (title: string) =>
+  title.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase()).join('') || 'R';
 
 const PAGE_SIZE = 20;
 const ROOM_TTL_HOURS = 24;
@@ -92,7 +111,7 @@ const Rooms = () => {
 
     let query = supabase
       .from('rooms')
-      .select('id, title, created_at, tribe, post_id, is_active, last_activity_at');
+      .select('id, title, created_at, tribe, post_id, is_active, last_activity_at, created_by');
 
     // Super admins see all rooms; regular users filter by tribe
     if (!isSuperAdmin && profile?.tribe) {
