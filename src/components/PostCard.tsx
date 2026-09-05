@@ -286,16 +286,11 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
     if (!user || !roomTitle.trim()) return;
     setIsCreatingRoom(true);
 
-    const { data, error } = await supabase
-      .from('rooms')
-      .insert({
-        post_id: post.id,
-        title: roomTitle.trim(),
-        created_by: user.id,
-        tribe: post.profiles?.tribe
-      })
-      .select('id')
-      .single();
+    const { data: roomId, error } = await supabase.rpc('create_discussion_room', {
+      p_post_id: post.id,
+      p_title: roomTitle.trim(),
+      p_tribe: post.target_tribe ?? post.profiles?.tribe ?? undefined,
+    });
 
     if (error) {
       toast.error(`Failed to create room: ${error.message}`);
@@ -303,8 +298,8 @@ const PostCard = ({ post, index, userReactions, onReactionChange, showModeration
       toast.success('Discussion room created!');
       setRoomTitle('');
       setRoomDialogOpen(false);
-      if (data?.id) {
-        navigate(`/room/${data.id}`);
+      if (roomId) {
+        navigate(`/room/${roomId}`);
       }
     }
 
