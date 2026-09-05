@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageSquare, Users, ArrowLeft, Clock, Flame, Lock, Globe, Timer } from 'lucide-react';
+import { MessageSquare, Users, ArrowLeft, Flame, Lock, Globe, Timer } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -272,7 +272,7 @@ const Rooms = () => {
         </div>
       </header>
 
-      <div className="px-4 py-6 space-y-4">
+      <div className="px-2 py-4 space-y-1">
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
