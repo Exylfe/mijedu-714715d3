@@ -2300,6 +2300,10 @@ export type Database = {
         Args: { _portal: string; _student_id: string }
         Returns: boolean
       }
+      create_discussion_room: {
+        Args: { p_post_id: string; p_title: string; p_tribe?: string }
+        Returns: string
+      }
       enroll_student: {
         Args: { _roster_id: string; _tribe_id: string }
         Returns: Json
