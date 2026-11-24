@@ -1,74 +1,85 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
-import { cn } from '@/lib/utils';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import AdaptiveLogo from '@/components/AdaptiveLogo';
-import PortalTabs, { PortalKind } from '@/components/portal/PortalTabs';
-import StudentTab from '@/components/portal/StudentTab';
-import CorporateTab from '@/components/portal/CorporateTab';
 import SignInForm from '@/components/portal/SignInForm';
+import AccountTypePicker from '@/components/auth/AccountTypePicker';
+import SignUpWizard from '@/components/auth/SignUpWizard';
+import type { AccountKind } from '@/lib/signupValidation';
 
-type Mode = 'signin' | 'signup';
+type View = 'landing' | 'signin' | 'pick' | 'wizard';
 
 const Portal = () => {
-  const [mode, setMode] = useState<Mode>('signin');
-  const [tab, setTab] = useState<PortalKind>('student');
+  const [params] = useSearchParams();
+  const initial = params.get('mode');
+  const [view, setView] = useState<View>(initial === 'signin' ? 'signin' : initial === 'signup' ? 'pick' : 'landing');
+  const [kind, setKind] = useState<AccountKind | null>(null);
+
+  const title = { landing: 'Welcome to MIJEDU', signin: 'Sign in', pick: 'Create your account', wizard: '' }[view];
+  const sub = {
+    landing: 'Your campus, online.',
+    signin: 'One sign-in for students, brands and media hubs.',
+    pick: 'Choose the type of account you need.',
+    wizard: '',
+  }[view];
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center px-4 py-8" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2rem)' }}>
+    <div className="min-h-screen bg-muted flex flex-col items-center px-4 py-8" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2rem)' }}>
       <Helmet>
-        <title>MIJEDU Portal — Sign In or Sign Up</title>
-        <meta name="description" content="Sign in to MIJEDU as a Student, Brand, or Media Hub, or apply for a Brand/Media account." />
+        <title>MIJEDU — Sign in or create an account</title>
+        <meta name="description" content="Sign in to MIJEDU or create a Student, Brand or Media Hub account." />
       </Helmet>
 
-      <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-purple/15 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-pink/15 rounded-full blur-3xl" />
-      </div>
+      <Link to="/welcome" className="flex items-center gap-2 mb-6" aria-label="MIJEDU home">
+        <AdaptiveLogo size="w-10 h-10" />
+        <span className="text-lg font-bold tracking-tight text-foreground">MIJEDU</span>
+      </Link>
 
-      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center mb-6">
-        <AdaptiveLogo size="w-24 h-24" />
-        <h1 className="mt-3 text-3xl font-bold gradient-text">MIJEDU</h1>
-        <p className="text-sm text-muted-foreground">Campus network · one account for everyone</p>
-      </motion.div>
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-sm">
+        {view !== 'landing' && view !== 'wizard' && (
+          <button type="button" onClick={() => setView('landing')} className="mb-4 -ml-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground min-h-[44px]">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+        )}
+        {title && (
+          <div className="mb-6">
+            <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{sub}</p>
+          </div>
+        )}
 
-      <motion.div
-        initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-        className="w-full max-w-md rounded-3xl border border-border/50 bg-card/60 backdrop-blur-xl p-5 shadow-xl"
-      >
-        {/* One shared Sign In / Sign Up switch for ALL user types — role is
-            resolved post-auth, never chosen at login. */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-muted/50 border border-border/50 mb-5">
-          {(['signin', 'signup'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
-              className={cn(
-                'min-h-[44px] rounded-xl text-sm font-medium transition-all',
-                mode === m
-                  ? 'bg-gradient-to-r from-primary to-secondary text-primary-foreground shadow-md'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {m === 'signin' ? 'Sign In' : 'Create Account'}
-            </button>
-          ))}
-        </div>
+        {view === 'landing' && (
+          <div className="space-y-3">
+            <Button className="w-full min-h-[48px]" onClick={() => setView('signin')}>Sign In</Button>
+            <Button variant="outline" className="w-full min-h-[48px]" onClick={() => setView('pick')}>Create Account</Button>
+          </div>
+        )}
 
-        {mode === 'signin' ? (
-          <SignInForm />
-        ) : (
+        {view === 'signin' && (
           <>
-            <PortalTabs value={tab} onChange={setTab} />
-            <div className="mt-5">
-              {tab === 'student' && <StudentTab />}
-              {tab === 'brand' && <CorporateTab portal="brand" />}
-              {tab === 'media' && <CorporateTab portal="media" />}
-            </div>
+            <SignInForm />
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              New to MIJEDU?{' '}
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => setView('pick')}>Create an account</button>
+            </p>
           </>
         )}
-      </motion.div>
+
+        {view === 'pick' && (
+          <>
+            <AccountTypePicker value={kind} onChange={setKind} />
+            <Button className="w-full min-h-[48px] mt-6" disabled={!kind} onClick={() => setView('wizard')}>Continue</Button>
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => setView('signin')}>Sign in</button>
+            </p>
+          </>
+        )}
+
+        {view === 'wizard' && kind && <SignUpWizard kind={kind} onExit={() => setView('pick')} />}
+      </div>
     </div>
   );
 };

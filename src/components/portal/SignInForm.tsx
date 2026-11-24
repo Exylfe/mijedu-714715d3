@@ -109,7 +109,7 @@ const SignInForm = () => {
         </div>
       </div>
 
-      <Button type="submit" disabled={loading} className="w-full min-h-[44px] bg-gradient-to-r from-primary to-secondary">
+      <Button type="submit" disabled={loading} className="w-full min-h-[48px]">
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
       </Button>
 
