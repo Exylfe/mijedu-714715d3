@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.enforce_post_tenant(), public.prevent_self_tribe_change() FROM PUBLIC, anon, authenticated;
