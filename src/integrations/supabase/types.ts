@@ -2264,6 +2264,7 @@ export type Database = {
         Args: { admin_tribe?: string; profile_id: string; verified: boolean }
         Returns: undefined
       }
+      admin_tribe_ids: { Args: { _uid: string }; Returns: string[] }
       ai_usage_peek: {
         Args: { p_scope: string; p_window_seconds: number }
         Returns: number
@@ -2287,8 +2288,16 @@ export type Database = {
         Args: { _admin_id: string; _target_user_id: string }
         Returns: boolean
       }
+      can_admin_view_user_folder: {
+        Args: { _folder: string }
+        Returns: boolean
+      }
       can_create_room: {
         Args: { p_created_by: string; p_post_id: string }
+        Returns: boolean
+      }
+      can_read_post: {
+        Args: { _post_id: string; _uid: string }
         Returns: boolean
       }
       can_write_content: { Args: never; Returns: boolean }
@@ -2304,6 +2313,7 @@ export type Database = {
         Args: { p_post_id: string; p_title: string; p_tribe?: string }
         Returns: string
       }
+      current_user_tribe_id: { Args: never; Returns: string }
       enroll_student: {
         Args: { _roster_id: string; _tribe_id: string }
         Returns: Json
@@ -2354,6 +2364,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_campus_admin_for: {
+        Args: { _tribe_id: string; _uid: string }
+        Returns: boolean
+      }
       is_entity_member: {
         Args: {
           _entity_id: string
@@ -2399,7 +2413,9 @@ export type Database = {
         Returns: Json
       }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
+      tribe_id_by_name: { Args: { _name: string }; Returns: string }
       update_last_active: { Args: never; Returns: undefined }
+      user_tribe_id: { Args: { _uid: string }; Returns: string }
       validate_id_against_masks: {
         Args: { _student_id: string; _tribe_id: string }
         Returns: boolean
