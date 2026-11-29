@@ -31,3 +31,8 @@ Source: live Supabase catalog (pg_policies, pg_proc, grants), not repo migration
 
 ## Gate
 Stage 1 migration (helpers only, no policy changes) is ready to draft. Before Stage 2, confirm a backup/PITR exists (no staging DB).
+
+## Stages 1–3 applied (2026-11-27, user approved all stages; test data only)
+Helpers (user_tribe_id, current_user_tribe_id, is_campus_admin_for, tribe_id_by_name, can_read_post, can_admin_view_user_folder); new RLS on posts, comments, reactions, rooms, stories, course_documents, user_roles, student-ids storage; post tenant-stamping trigger; self-campus-switch block; admin ID RPCs scoped from user_roles; anon EXECUTE revoked on admin/helper RPCs.
+Verified by simulated sign-ins: NCE students see NCE private post; CU / Corporate Brands students do not; all see 6 public posts.
+Not done: WhatsApp column still readable (app contact buttons depend on it).
