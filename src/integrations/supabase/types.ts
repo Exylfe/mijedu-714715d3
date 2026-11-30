@@ -14,6 +14,101 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_events: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          day: string
+          event_type: string
+          id: number
+          placement: string
+          user_id: string
+          viewer_tribe_id: string | null
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          day?: string
+          event_type: string
+          id?: never
+          placement: string
+          user_id: string
+          viewer_tribe_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          day?: string
+          event_type?: string
+          id?: never
+          placement?: string
+          user_id?: string
+          viewer_tribe_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_events_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_products: {
+        Row: {
+          capacity: number | null
+          category: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          duration_days: number | null
+          eligibility: string | null
+          id: string
+          is_active: boolean
+          name: string
+          partner_only: boolean
+          price: number | null
+          pricing_mode: string
+          product_type: string
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number | null
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          duration_days?: number | null
+          eligibility?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          partner_only?: boolean
+          price?: number | null
+          pricing_mode?: string
+          product_type: string
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number | null
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          duration_days?: number | null
+          eligibility?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          partner_only?: boolean
+          price?: number | null
+          pricing_mode?: string
+          product_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_action_logs: {
         Row: {
           action: string
@@ -163,56 +258,396 @@ export type Database = {
         }
         Relationships: []
       }
+      brand_business_details: {
+        Row: {
+          address: string | null
+          brand_id: string
+          business_email: string | null
+          contact_name: string | null
+          created_at: string
+          legal_name: string | null
+          phone: string | null
+          registration_number: string | null
+          social_links: Json
+          submitted_for_review_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          brand_id: string
+          business_email?: string | null
+          contact_name?: string | null
+          created_at?: string
+          legal_name?: string | null
+          phone?: string | null
+          registration_number?: string | null
+          social_links?: Json
+          submitted_for_review_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          brand_id?: string
+          business_email?: string | null
+          contact_name?: string | null
+          created_at?: string
+          legal_name?: string | null
+          phone?: string | null
+          registration_number?: string | null
+          social_links?: Json
+          submitted_for_review_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_business_details_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: true
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brands: {
         Row: {
           brand_description: string | null
           brand_logo_url: string | null
           brand_name: string
+          business_status: Database["public"]["Enums"]["business_status"]
           created_at: string
           id: string
+          industry: string | null
           is_active: boolean
           is_verified: boolean
           logo_url: string | null
           member_limit: number | null
           required_email_domain: string | null
           status: string | null
+          status_reason: string | null
           updated_at: string
           user_id: string
+          verified_at: string | null
           website_url: string | null
         }
         Insert: {
           brand_description?: string | null
           brand_logo_url?: string | null
           brand_name: string
+          business_status?: Database["public"]["Enums"]["business_status"]
           created_at?: string
           id?: string
+          industry?: string | null
           is_active?: boolean
           is_verified?: boolean
           logo_url?: string | null
           member_limit?: number | null
           required_email_domain?: string | null
           status?: string | null
+          status_reason?: string | null
           updated_at?: string
           user_id: string
+          verified_at?: string | null
           website_url?: string | null
         }
         Update: {
           brand_description?: string | null
           brand_logo_url?: string | null
           brand_name?: string
+          business_status?: Database["public"]["Enums"]["business_status"]
           created_at?: string
           id?: string
+          industry?: string | null
           is_active?: boolean
           is_verified?: boolean
           logo_url?: string | null
           member_limit?: number | null
           required_email_domain?: string | null
           status?: string | null
+          status_reason?: string | null
           updated_at?: string
           user_id?: string
+          verified_at?: string | null
           website_url?: string | null
         }
         Relationships: []
+      }
+      campaign_materials: {
+        Row: {
+          brand_id: string
+          campaign_id: string
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          uploaded_by: string
+        }
+        Insert: {
+          brand_id: string
+          campaign_id: string
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          uploaded_by?: string
+        }
+        Update: {
+          brand_id?: string
+          campaign_id?: string
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_materials_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_materials_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_reward_allocations: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          created_by: string | null
+          gross_revenue: number
+          id: string
+          mijedu_revenue: number
+          operating_cost: number
+          policy_id: string
+          student_pool: number
+        }
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          created_by?: string | null
+          gross_revenue: number
+          id?: string
+          mijedu_revenue: number
+          operating_cost: number
+          policy_id: string
+          student_pool: number
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          created_by?: string | null
+          gross_revenue?: number
+          id?: string
+          mijedu_revenue?: number
+          operating_cost?: number
+          policy_id?: string
+          student_pool?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_reward_allocations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_reward_allocations_policy_id_fkey"
+            columns: ["policy_id"]
+            isOneToOne: false
+            referencedRelation: "revenue_share_policies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaigns: {
+        Row: {
+          ad_product_id: string | null
+          admin_notes: string | null
+          approved_at: string | null
+          approved_by: string | null
+          brand_id: string
+          budget: number | null
+          created_at: string
+          created_by: string
+          currency: string
+          description: string | null
+          desired_outcomes: string | null
+          end_date: string | null
+          formats: string[]
+          id: string
+          name: string
+          objectives: string | null
+          promoted_item: string | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["campaign_status"]
+          target_audience: string | null
+          target_tribe_ids: string[]
+          updated_at: string
+        }
+        Insert: {
+          ad_product_id?: string | null
+          admin_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_id: string
+          budget?: number | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string | null
+          desired_outcomes?: string | null
+          end_date?: string | null
+          formats?: string[]
+          id?: string
+          name: string
+          objectives?: string | null
+          promoted_item?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          target_audience?: string | null
+          target_tribe_ids?: string[]
+          updated_at?: string
+        }
+        Update: {
+          ad_product_id?: string | null
+          admin_notes?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_id?: string
+          budget?: number | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          description?: string | null
+          desired_outcomes?: string | null
+          end_date?: string | null
+          formats?: string[]
+          id?: string
+          name?: string
+          objectives?: string | null
+          promoted_item?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["campaign_status"]
+          target_audience?: string | null
+          target_tribe_ids?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaigns_ad_product_id_fkey"
+            columns: ["ad_product_id"]
+            isOneToOne: false
+            referencedRelation: "ad_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campus_event_requests: {
+        Row: {
+          admin_notes: string | null
+          brand_id: string
+          branding_requirements: string | null
+          budget: number | null
+          created_at: string
+          created_by: string
+          currency: string
+          estimated_attendance: number | null
+          event_type: string
+          id: string
+          notes: string | null
+          preferred_dates: string | null
+          scheduled_date: string | null
+          sponsorship_requirements: string | null
+          status: Database["public"]["Enums"]["event_status"]
+          title: string
+          tribe_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          brand_id: string
+          branding_requirements?: string | null
+          budget?: number | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          estimated_attendance?: number | null
+          event_type: string
+          id?: string
+          notes?: string | null
+          preferred_dates?: string | null
+          scheduled_date?: string | null
+          sponsorship_requirements?: string | null
+          status?: Database["public"]["Enums"]["event_status"]
+          title: string
+          tribe_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          brand_id?: string
+          branding_requirements?: string | null
+          budget?: number | null
+          created_at?: string
+          created_by?: string
+          currency?: string
+          estimated_attendance?: number | null
+          event_type?: string
+          id?: string
+          notes?: string | null
+          preferred_dates?: string | null
+          scheduled_date?: string | null
+          sponsorship_requirements?: string | null
+          status?: Database["public"]["Enums"]["event_status"]
+          title?: string
+          tribe_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campus_event_requests_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_event_requests_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_event_requests_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campus_event_requests_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {
@@ -357,6 +792,71 @@ export type Database = {
           },
         ]
       }
+      contracts: {
+        Row: {
+          brand_id: string
+          business_signatory_name: string | null
+          business_signatory_title: string | null
+          contract_type: string
+          created_at: string
+          created_by: string | null
+          document_path: string | null
+          ends_at: string | null
+          id: string
+          mijedu_signatory_name: string | null
+          notes: string | null
+          signed_document_path: string | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["contract_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          brand_id: string
+          business_signatory_name?: string | null
+          business_signatory_title?: string | null
+          contract_type: string
+          created_at?: string
+          created_by?: string | null
+          document_path?: string | null
+          ends_at?: string | null
+          id?: string
+          mijedu_signatory_name?: string | null
+          notes?: string | null
+          signed_document_path?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          brand_id?: string
+          business_signatory_name?: string | null
+          business_signatory_title?: string | null
+          contract_type?: string
+          created_at?: string
+          created_by?: string | null
+          document_path?: string | null
+          ends_at?: string | null
+          id?: string
+          mijedu_signatory_name?: string | null
+          notes?: string | null
+          signed_document_path?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       course_documents: {
         Row: {
           course_name: string | null
@@ -389,6 +889,107 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      creator_earnings: {
+        Row: {
+          allocation_id: string | null
+          amount: number
+          campaign_id: string | null
+          created_at: string
+          currency: string
+          flagged: boolean
+          id: string
+          reason: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allocation_id?: string | null
+          amount: number
+          campaign_id?: string | null
+          created_at?: string
+          currency?: string
+          flagged?: boolean
+          id?: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allocation_id?: string | null
+          amount?: number
+          campaign_id?: string | null
+          created_at?: string
+          currency?: string
+          flagged?: boolean
+          id?: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_earnings_allocation_id_fkey"
+            columns: ["allocation_id"]
+            isOneToOne: false
+            referencedRelation: "campaign_reward_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_earnings_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      earnings_adjustments: {
+        Row: {
+          adjusted_by: string | null
+          created_at: string
+          earning_id: string
+          id: string
+          new_amount: number | null
+          new_status: string | null
+          old_amount: number | null
+          old_status: string | null
+          reason: string | null
+        }
+        Insert: {
+          adjusted_by?: string | null
+          created_at?: string
+          earning_id: string
+          id?: string
+          new_amount?: number | null
+          new_status?: string | null
+          old_amount?: number | null
+          old_status?: string | null
+          reason?: string | null
+        }
+        Update: {
+          adjusted_by?: string | null
+          created_at?: string
+          earning_id?: string
+          id?: string
+          new_amount?: number | null
+          new_status?: string | null
+          old_amount?: number | null
+          old_status?: string | null
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "earnings_adjustments_earning_id_fkey"
+            columns: ["earning_id"]
+            isOneToOne: false
+            referencedRelation: "creator_earnings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       entity_follows: {
         Row: {
@@ -516,6 +1117,87 @@ export type Database = {
         }
         Relationships: []
       }
+      exclusivity_agreements: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          brand_id: string
+          category: string
+          contract_id: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          notes: string | null
+          scope_tribe_id: string | null
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_id: string
+          category: string
+          contract_id?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          notes?: string | null
+          scope_tribe_id?: string | null
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          brand_id?: string
+          category?: string
+          contract_id?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          notes?: string | null
+          scope_tribe_id?: string | null
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exclusivity_agreements_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusivity_agreements_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusivity_agreements_scope_tribe_id_fkey"
+            columns: ["scope_tribe_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusivity_agreements_scope_tribe_id_fkey"
+            columns: ["scope_tribe_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exclusivity_agreements_scope_tribe_id_fkey"
+            columns: ["scope_tribe_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           category: string
@@ -571,6 +1253,62 @@ export type Database = {
             columns: ["hub_id"]
             isOneToOne: false
             referencedRelation: "library_courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          amount: number
+          brand_id: string
+          created_at: string
+          currency: string
+          description: string
+          due_date: string | null
+          id: string
+          invoice_number: string
+          issued_by: string | null
+          source_id: string | null
+          source_type: string
+          status: Database["public"]["Enums"]["invoice_status"]
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          brand_id: string
+          created_at?: string
+          currency?: string
+          description: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          issued_by?: string | null
+          source_id?: string | null
+          source_type: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          brand_id?: string
+          created_at?: string
+          currency?: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          invoice_number?: string
+          issued_by?: string | null
+          source_id?: string | null
+          source_type?: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
             referencedColumns: ["id"]
           },
         ]
@@ -859,6 +1597,198 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      partnership_plans: {
+        Row: {
+          advertising_privileges: string | null
+          billing_period: string
+          campaign_benefits: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          discount_percent: number
+          duration_months: number
+          id: string
+          is_active: boolean
+          joining_fee: number
+          name: string
+          recurring_fee: number
+          renewal_conditions: string | null
+          sort_order: number
+          sponsorship_opportunities: string | null
+          tier: string
+          updated_at: string
+        }
+        Insert: {
+          advertising_privileges?: string | null
+          billing_period?: string
+          campaign_benefits?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          discount_percent?: number
+          duration_months?: number
+          id?: string
+          is_active?: boolean
+          joining_fee?: number
+          name: string
+          recurring_fee?: number
+          renewal_conditions?: string | null
+          sort_order?: number
+          sponsorship_opportunities?: string | null
+          tier?: string
+          updated_at?: string
+        }
+        Update: {
+          advertising_privileges?: string | null
+          billing_period?: string
+          campaign_benefits?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          discount_percent?: number
+          duration_months?: number
+          id?: string
+          is_active?: boolean
+          joining_fee?: number
+          name?: string
+          recurring_fee?: number
+          renewal_conditions?: string | null
+          sort_order?: number
+          sponsorship_opportunities?: string | null
+          tier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partnerships: {
+        Row: {
+          admin_notes: string | null
+          applicant_notes: string | null
+          brand_id: string
+          created_at: string
+          created_by: string
+          decided_at: string | null
+          decided_by: string | null
+          ends_at: string | null
+          id: string
+          plan_id: string
+          starts_at: string | null
+          status: Database["public"]["Enums"]["partnership_status"]
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          applicant_notes?: string | null
+          brand_id: string
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          ends_at?: string | null
+          id?: string
+          plan_id: string
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["partnership_status"]
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          applicant_notes?: string | null
+          brand_id?: string
+          created_at?: string
+          created_by?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          ends_at?: string | null
+          id?: string
+          plan_id?: string
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["partnership_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partnerships_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partnerships_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "partnership_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          brand_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          currency: string
+          id: string
+          invoice_id: string
+          method: string
+          notes: string | null
+          paid_on: string | null
+          recorded_by: string
+          reference: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          brand_id: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_id: string
+          method: string
+          notes?: string | null
+          paid_on?: string | null
+          recorded_by?: string
+          reference?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          brand_id?: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_id?: string
+          method?: string
+          notes?: string | null
+          paid_on?: string | null
+          recorded_by?: string
+          reference?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       points_history: {
         Row: {
@@ -1505,6 +2435,118 @@ export type Database = {
           is_active?: boolean
           target_link?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      quotations: {
+        Row: {
+          brand_id: string
+          campaign_id: string | null
+          created_at: string
+          currency: string
+          event_id: string | null
+          id: string
+          issued_by: string | null
+          line_items: Json
+          notes: string | null
+          responded_at: string | null
+          status: string
+          title: string
+          total: number
+          valid_until: string | null
+        }
+        Insert: {
+          brand_id: string
+          campaign_id?: string | null
+          created_at?: string
+          currency?: string
+          event_id?: string | null
+          id?: string
+          issued_by?: string | null
+          line_items?: Json
+          notes?: string | null
+          responded_at?: string | null
+          status?: string
+          title: string
+          total: number
+          valid_until?: string | null
+        }
+        Update: {
+          brand_id?: string
+          campaign_id?: string | null
+          created_at?: string
+          currency?: string
+          event_id?: string | null
+          id?: string
+          issued_by?: string | null
+          line_items?: Json
+          notes?: string | null
+          responded_at?: string | null
+          status?: string
+          title?: string
+          total?: number
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "campus_event_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      revenue_share_policies: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          effective_from: string | null
+          eligibility_rules: string | null
+          id: string
+          is_enabled: boolean
+          name: string
+          operating_cost_pct: number
+          student_pool_pct: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string | null
+          eligibility_rules?: string | null
+          id?: string
+          is_enabled?: boolean
+          name: string
+          operating_cost_pct?: number
+          student_pool_pct?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string | null
+          eligibility_rules?: string | null
+          id?: string
+          is_enabled?: boolean
+          name?: string
+          operating_cost_pct?: number
+          student_pool_pct?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -2220,8 +3262,16 @@ export type Database = {
         Args: { p_token: string; p_user_id?: string }
         Returns: Json
       }
+      admin_allocate_campaign_revenue: {
+        Args: { _campaign_id: string; _gross: number; _policy_id: string }
+        Returns: string
+      }
       admin_clear_student_id: {
         Args: { admin_tribe?: string; profile_id: string }
+        Returns: undefined
+      }
+      admin_decide_partnership: {
+        Args: { _approve: boolean; _notes?: string; _partnership_id: string }
         Returns: undefined
       }
       admin_get_student_id: { Args: { _user_id: string }; Returns: string }
@@ -2240,6 +3290,19 @@ export type Database = {
         }[]
       }
       admin_get_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      admin_issue_quotation: {
+        Args: {
+          _brand_id: string
+          _campaign_id?: string
+          _event_id?: string
+          _line_items: Json
+          _notes?: string
+          _title: string
+          _total: number
+          _valid_until?: string
+        }
+        Returns: string
+      }
       admin_lookup_student_id: {
         Args: { _student_id: string }
         Returns: {
@@ -2255,6 +3318,18 @@ export type Database = {
           user_id: string
           year_of_study: number
         }[]
+      }
+      admin_review_payment: {
+        Args: { _confirm: boolean; _notes?: string; _payment_id: string }
+        Returns: undefined
+      }
+      admin_set_business_status: {
+        Args: {
+          _brand_id: string
+          _reason?: string
+          _status: Database["public"]["Enums"]["business_status"]
+        }
+        Returns: undefined
       }
       admin_set_entity_verified: {
         Args: { row_id: string; table_name: string; value: boolean }
@@ -2280,6 +3355,24 @@ export type Database = {
         Args: { _points: number; _reason: string; _user_id: string }
         Returns: undefined
       }
+      brand_campaign_stats: {
+        Args: { _brand_id: string; _campaign_id?: string }
+        Returns: Json
+      }
+      brand_is_commercial: { Args: { _brand_id: string }; Returns: boolean }
+      business_apply_partnership: {
+        Args: { _brand_id: string; _notes?: string; _plan_id: string }
+        Returns: string
+      }
+      business_respond_quotation: {
+        Args: { _accept: boolean; _quotation_id: string }
+        Returns: undefined
+      }
+      business_submit_for_verification: {
+        Args: { _brand_id: string }
+        Returns: undefined
+      }
+      can_access_brand_folder: { Args: { _folder: string }; Returns: boolean }
       can_access_room: {
         Args: { _room_id: string; _uid: string }
         Returns: boolean
@@ -2364,6 +3457,8 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_brand_manager: { Args: { _brand_id: string }; Returns: boolean }
+      is_brand_member: { Args: { _brand_id: string }; Returns: boolean }
       is_campus_admin_for: {
         Args: { _tribe_id: string; _uid: string }
         Returns: boolean
@@ -2390,6 +3485,10 @@ export type Database = {
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       is_tribe_admin_of: { Args: { _tribe_id: string }; Returns: boolean }
       is_verified: { Args: { _user_id: string }; Returns: boolean }
+      log_admin_action: {
+        Args: { _action: string; _details: Json }
+        Returns: undefined
+      }
       match_library_chunks: {
         Args: {
           p_course_id: string
@@ -2413,6 +3512,10 @@ export type Database = {
         Returns: Json
       }
       promote_queue: { Args: { _tribe_id: string }; Returns: number }
+      record_ad_event: {
+        Args: { _campaign_id: string; _event_type: string; _placement: string }
+        Returns: boolean
+      }
       tribe_id_by_name: { Args: { _name: string }; Returns: string }
       update_last_active: { Args: never; Returns: undefined }
       user_tribe_id: { Args: { _uid: string }; Returns: string }
@@ -2448,9 +3551,54 @@ export type Database = {
         | "super_admin"
         | "vip_brand"
         | "media_house"
+      business_status:
+        | "pending_verification"
+        | "verified"
+        | "partnership_pending"
+        | "active_partner"
+        | "suspended"
+        | "rejected"
+      campaign_status:
+        | "draft"
+        | "submitted"
+        | "under_review"
+        | "quotation_pending"
+        | "awaiting_payment"
+        | "approved"
+        | "scheduled"
+        | "active"
+        | "paused"
+        | "completed"
+        | "rejected"
+        | "cancelled"
       chat_sender: "user" | "ai"
       chat_type: "general" | "librarian"
+      contract_status:
+        | "draft"
+        | "sent"
+        | "signed"
+        | "active"
+        | "expired"
+        | "terminated"
       entity_type: "brand" | "page" | "tribe"
+      event_status:
+        | "submitted"
+        | "under_review"
+        | "quotation_pending"
+        | "awaiting_payment"
+        | "approved"
+        | "scheduled"
+        | "completed"
+        | "rejected"
+        | "cancelled"
+      invoice_status: "issued" | "partially_paid" | "paid" | "void" | "overdue"
+      partnership_status:
+        | "applied"
+        | "approved"
+        | "active"
+        | "expired"
+        | "rejected"
+        | "cancelled"
       team_role: "owner" | "admin" | "editor" | "viewer"
     }
     CompositeTypes: {
@@ -2586,9 +3734,59 @@ export const Constants = {
         "vip_brand",
         "media_house",
       ],
+      business_status: [
+        "pending_verification",
+        "verified",
+        "partnership_pending",
+        "active_partner",
+        "suspended",
+        "rejected",
+      ],
+      campaign_status: [
+        "draft",
+        "submitted",
+        "under_review",
+        "quotation_pending",
+        "awaiting_payment",
+        "approved",
+        "scheduled",
+        "active",
+        "paused",
+        "completed",
+        "rejected",
+        "cancelled",
+      ],
       chat_sender: ["user", "ai"],
       chat_type: ["general", "librarian"],
+      contract_status: [
+        "draft",
+        "sent",
+        "signed",
+        "active",
+        "expired",
+        "terminated",
+      ],
       entity_type: ["brand", "page", "tribe"],
+      event_status: [
+        "submitted",
+        "under_review",
+        "quotation_pending",
+        "awaiting_payment",
+        "approved",
+        "scheduled",
+        "completed",
+        "rejected",
+        "cancelled",
+      ],
+      invoice_status: ["issued", "partially_paid", "paid", "void", "overdue"],
+      partnership_status: [
+        "applied",
+        "approved",
+        "active",
+        "expired",
+        "rejected",
+        "cancelled",
+      ],
       team_role: ["owner", "admin", "editor", "viewer"],
     },
   },
