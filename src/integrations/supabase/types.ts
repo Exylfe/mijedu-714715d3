@@ -228,6 +228,7 @@ export type Database = {
       banners: {
         Row: {
           brand_user_id: string | null
+          campaign_id: string | null
           created_at: string
           expires_at: string | null
           id: string
@@ -238,6 +239,7 @@ export type Database = {
         }
         Insert: {
           brand_user_id?: string | null
+          campaign_id?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -248,6 +250,7 @@ export type Database = {
         }
         Update: {
           brand_user_id?: string | null
+          campaign_id?: string | null
           created_at?: string
           expires_at?: string | null
           id?: string
@@ -256,7 +259,15 @@ export type Database = {
           link_url?: string | null
           status?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "banners_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       brand_business_details: {
         Row: {
@@ -2413,6 +2424,7 @@ export type Database = {
       }
       promoted_posts: {
         Row: {
+          campaign_id: string | null
           content: string
           created_at: string
           id: string
@@ -2421,6 +2433,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          campaign_id?: string | null
           content: string
           created_at?: string
           id?: string
@@ -2429,6 +2442,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          campaign_id?: string | null
           content?: string
           created_at?: string
           id?: string
@@ -2436,7 +2450,15 @@ export type Database = {
           target_link?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "promoted_posts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       quotations: {
         Row: {
