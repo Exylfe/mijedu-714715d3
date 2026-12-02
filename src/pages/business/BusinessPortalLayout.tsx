@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BusinessContext, type BrandRow } from '@/components/business/BrandContext';
 import { StatusBadge, LoadingRows, EmptyState } from '@/components/business/ui';
 import { cn } from '@/lib/utils';
+import BusinessAccountEntry from '@/components/business/BusinessAccountEntry';
 
 const NAV = [
   { to: '/business', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -42,7 +43,7 @@ const NavList = ({ onNavigate }: { onNavigate?: () => void }) => {
           end={end}
           onClick={onNavigate}
           className={({ isActive }) => cn(
-            'flex items-center gap-2.5 rounded-md px-3 min-h-[40px] text-sm transition-colors',
+            'flex items-center gap-2.5 rounded-md px-3 min-h-[44px] text-sm transition-colors',
             isActive ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
           )}
         >
@@ -63,15 +64,17 @@ const BusinessPortalLayout = () => {
     queryKey: ['business-brands', user?.id, isSuperAdmin],
     enabled: !!user,
     queryFn: async () => {
+      if (!user) throw new Error('Sign in first');
       const [owned, memberships] = await Promise.all([
-        supabase.from('brands').select('*').eq('user_id', user!.id),
-        supabase.from('entity_members').select('entity_id, team_role').eq('entity_type', 'brand').eq('user_id', user!.id),
+        supabase.from('brands').select('*').eq('user_id', user.id),
+        supabase.from('entity_members').select('entity_id, entity_type, team_role').in('entity_type', ['brand','page']).eq('user_id', user.id),
       ]);
       if (owned.error) throw owned.error;
+      if (memberships.error) throw memberships.error;
       const memberIds = (memberships.data ?? []).map((m) => m.entity_id).filter((id) => !(owned.data ?? []).some((b) => b.id === id));
       let memberBrands: BrandRow[] = [];
       if (memberIds.length) {
-        const { data: mb } = await supabase.from('brands').select('*').in('id', memberIds);
+        const { data: mb } = await supabase.from('brands').select('*').or(`id.in.(${memberIds.join(',')}),media_page_id.in.(${memberIds.join(',')})`);
         memberBrands = mb ?? [];
       }
       let all = [...(owned.data ?? []), ...memberBrands];
@@ -96,8 +99,9 @@ const BusinessPortalLayout = () => {
     return (
       <div className="min-h-screen bg-background p-6 flex items-center">
         <div className="max-w-md mx-auto w-full">
+          <BusinessAccountEntry />
           <EmptyState
-            title="No business account yet"
+            title="Business partnerships"
             description="The Business Portal is for approved brands and organisations. Apply for a business account, and once MIJEDU approves it you can manage partnerships and campaigns here."
             action={<Button asChild><Link to="/portal">Apply for a business account</Link></Button>}
           />
@@ -107,15 +111,15 @@ const BusinessPortalLayout = () => {
     );
   }
 
-  const role = data!.roles.get(brand.id);
-  const canManage = isSuperAdmin || data!.ownedIds.has(brand.id) || role === 'owner' || role === 'admin' || role === 'editor';
+  const role = data?.roles.get(brand.media_page_id ?? brand.id);
+  const canManage = isSuperAdmin || data?.ownedIds.has(brand.id) || role === 'owner' || role === 'admin' || role === 'editor';
   const selectBrand = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('brand', id); return n; });
 
   const brandHeader = (
     <div className="px-3 pb-4 mb-3 border-b border-border">
       <div className="flex items-center gap-2.5">
         {brand.logo_url || brand.brand_logo_url ? (
-          <img src={brand.logo_url || brand.brand_logo_url!} alt="" className="h-9 w-9 rounded-md object-cover border border-border" />
+          <img src={brand.logo_url || brand.brand_logo_url ?? ''} alt="" className="h-9 w-9 rounded-md object-cover border border-border" />
         ) : (
           <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">{brand.brand_name.slice(0, 1)}</div>
         )}
@@ -124,18 +128,18 @@ const BusinessPortalLayout = () => {
           <StatusBadge status={brand.business_status} className="mt-0.5" />
         </div>
       </div>
-      {data!.brands.length > 1 && (
+      {(data?.brands ?? []).length > 1 && (
         <Select value={brand.id} onValueChange={selectBrand}>
           <SelectTrigger className="mt-3 h-9 text-xs" aria-label="Switch business"><SelectValue /></SelectTrigger>
-          <SelectContent>{data!.brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.brand_name}</SelectItem>)}</SelectContent>
+          <SelectContent>{(data?.brands ?? []).map((b) => <SelectItem key={b.id} value={b.id}>{b.brand_name}</SelectItem>)}</SelectContent>
         </Select>
       )}
     </div>
   );
 
   return (
-    <BusinessContext.Provider value={{ brand, brands: data!.brands, canManage, isSuperAdmin, selectBrand }}>
-      <div className="min-h-screen bg-background flex" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <BusinessContext.Provider value={{ brand, brands: (data?.brands ?? []), canManage, isSuperAdmin, selectBrand }}>
+      <div className="min-h-screen bg-background flex pt-[env(safe-area-inset-top)]">
         <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-border bg-card py-5 px-2 sticky top-0 h-screen overflow-y-auto">
           <Link to="/feed" className="flex items-center gap-1.5 px-3 mb-4 text-xs text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-3.5 w-3.5" /> Back to MIJEDU

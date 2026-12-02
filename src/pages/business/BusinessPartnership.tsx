@@ -22,7 +22,8 @@ const BusinessPartnership = () => {
 
   const apply = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc('business_apply_partnership', { _brand_id: brand.id, _plan_id: applyTo!, _notes: notes || null });
+      if (!applyTo) throw new Error('Select a plan first');
+      const { error } = await supabase.rpc('business_apply_partnership', { _brand_id: brand.id, _plan_id: applyTo, _notes: notes || null });
       if (error) throw error;
     },
     onSuccess: () => {

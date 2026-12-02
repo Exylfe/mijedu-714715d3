@@ -56,6 +56,75 @@ export type Database = {
           },
         ]
       }
+      ad_inventory_slots: {
+        Row: {
+          ad_product_id: string
+          capacity: number
+          created_at: string
+          ends_at: string
+          id: string
+          is_active: boolean
+          name: string
+          starts_at: string
+          tribe_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_product_id: string
+          capacity: number
+          created_at?: string
+          ends_at: string
+          id?: string
+          is_active?: boolean
+          name: string
+          starts_at: string
+          tribe_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ad_product_id?: string
+          capacity?: number
+          created_at?: string
+          ends_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          starts_at?: string
+          tribe_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_inventory_slots_ad_product_id_fkey"
+            columns: ["ad_product_id"]
+            isOneToOne: false
+            referencedRelation: "ad_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_inventory_slots_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "active_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_inventory_slots_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "trending_tribes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_inventory_slots_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_products: {
         Row: {
           capacity: number | null
@@ -339,6 +408,7 @@ export type Database = {
           is_active: boolean
           is_verified: boolean
           logo_url: string | null
+          media_page_id: string | null
           member_limit: number | null
           required_email_domain: string | null
           status: string | null
@@ -360,6 +430,7 @@ export type Database = {
           is_active?: boolean
           is_verified?: boolean
           logo_url?: string | null
+          media_page_id?: string | null
           member_limit?: number | null
           required_email_domain?: string | null
           status?: string | null
@@ -380,6 +451,7 @@ export type Database = {
           is_active?: boolean
           is_verified?: boolean
           logo_url?: string | null
+          media_page_id?: string | null
           member_limit?: number | null
           required_email_domain?: string | null
           status?: string | null
@@ -389,7 +461,15 @@ export type Database = {
           verified_at?: string | null
           website_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brands_media_page_id_fkey"
+            columns: ["media_page_id"]
+            isOneToOne: true
+            referencedRelation: "pages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       campaign_materials: {
         Row: {
@@ -505,6 +585,7 @@ export type Database = {
           end_date: string | null
           formats: string[]
           id: string
+          inventory_slot_id: string | null
           name: string
           objectives: string | null
           promoted_item: string | null
@@ -530,6 +611,7 @@ export type Database = {
           end_date?: string | null
           formats?: string[]
           id?: string
+          inventory_slot_id?: string | null
           name: string
           objectives?: string | null
           promoted_item?: string | null
@@ -554,6 +636,7 @@ export type Database = {
           end_date?: string | null
           formats?: string[]
           id?: string
+          inventory_slot_id?: string | null
           name?: string
           objectives?: string | null
           promoted_item?: string | null
@@ -576,6 +659,13 @@ export type Database = {
             columns: ["brand_id"]
             isOneToOne: false
             referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_inventory_slot_id_fkey"
+            columns: ["inventory_slot_id"]
+            isOneToOne: false
+            referencedRelation: "ad_inventory_slots"
             referencedColumns: ["id"]
           },
         ]
@@ -3457,6 +3547,7 @@ export type Database = {
         Args: { _brand_id: string; _notes?: string; _plan_id: string }
         Returns: string
       }
+      business_open_account: { Args: { _page_id?: string }; Returns: string }
       business_respond_quotation: {
         Args: { _accept: boolean; _quotation_id: string }
         Returns: undefined
@@ -3482,6 +3573,7 @@ export type Database = {
         Args: { p_created_by: string; p_post_id: string }
         Returns: boolean
       }
+      can_manage_brand_folder: { Args: { _folder: string }; Returns: boolean }
       can_read_post: {
         Args: { _post_id: string; _uid: string }
         Returns: boolean
