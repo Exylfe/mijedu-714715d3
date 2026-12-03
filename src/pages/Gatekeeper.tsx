@@ -30,6 +30,7 @@ import StudentIdLookup from '@/components/gatekeeper/StudentIdLookup';
 import TribeReferralSection from '@/components/gatekeeper/TribeReferralSection';
 import ApplicationsSection from '@/components/gatekeeper/ApplicationsSection';
 import AdminRosterSection from '@/components/gatekeeper/AdminRosterSection';
+import CommercialAdmin from '@/components/gatekeeper/business/CommercialAdmin';
 
 interface Member {
   id: string;
@@ -373,6 +374,8 @@ const Gatekeeper = () => {
         return <StudentIdLookup />;
       case 'brand-centre':
         return isSuperAdmin ? <BrandCentreSection /> : null;
+      case 'business':
+        return <CommercialAdmin />;
       case 'ads':
         return isSuperAdmin ? <BannersSection /> : null;
       case 'activity':

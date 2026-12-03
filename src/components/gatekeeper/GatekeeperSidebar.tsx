@@ -131,6 +131,7 @@ const GatekeeperSidebar = ({
   // Commerce — super admin only
   const commerceItems: NavItem[] = [
     { id: 'applications', label: 'Applications', icon: ClipboardList },
+    ...(isSuperAdmin ? [{ id: 'business', label: 'Business Portal', icon: TrendingUp }] : []),
     { id: 'brand-centre', label: 'Brand Centre', icon: TrendingUp },
     { id: 'student-shops', label: 'Student Shops', icon: Store },
     { id: 'ads', label: 'Banners & Ads', icon: Sparkles },

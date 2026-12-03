@@ -46,7 +46,21 @@ const TribeFeed = lazy(() => import("./pages/TribeFeed"));
 const Rooms = lazy(() => import("./pages/Rooms"));
 const Reels = lazy(() => import("./pages/Reels"));
 const RoomChat = lazy(() => import("./pages/RoomChat"));
-const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard"));
+const BusinessPortalLayout = lazy(() => import("./pages/business/BusinessPortalLayout"));
+const BusinessOverview = lazy(() => import("./pages/business/BusinessOverview"));
+const BusinessProfile = lazy(() => import("./pages/business/BusinessProfile"));
+const BusinessPartnership = lazy(() => import("./pages/business/BusinessPartnership"));
+const BusinessMarketplace = lazy(() => import("./pages/business/BusinessMarketplace"));
+const BusinessCampaigns = lazy(() => import("./pages/business/BusinessCampaigns"));
+const CampaignEditor = lazy(() => import("./pages/business/BusinessCampaigns").then(m => ({ default: m.CampaignEditor })));
+const CampaignDetail = lazy(() => import("./pages/business/BusinessCampaigns").then(m => ({ default: m.CampaignDetail })));
+const BusinessSponsorships = lazy(() => import("./pages/business/BusinessSponsorships"));
+const BusinessEvents = lazy(() => import("./pages/business/BusinessEvents"));
+const BusinessAnalytics = lazy(() => import("./pages/business/BusinessAnalytics"));
+const BusinessBilling = lazy(() => import("./pages/business/BusinessBilling"));
+const BusinessContracts = lazy(() => import("./pages/business/BusinessContracts"));
+const BusinessProducts = lazy(() => import("./pages/business/BusinessProducts"));
+const BusinessNotifications = lazy(() => import("./pages/business/BusinessNotifications"));
 const Explore = lazy(() => import("./pages/Explore"));
 const TribePage = lazy(() => import("./pages/TribePage"));
 const BrandPage = lazy(() => import("./pages/BrandPage"));
@@ -296,7 +310,23 @@ const AppRoutes = () => {
       <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
       <Route path="/reels" element={<ProtectedRoute><Reels /></ProtectedRoute>} />
       <Route path="/room/:roomId" element={<ProtectedRoute><RoomChat /></ProtectedRoute>} />
-      <Route path="/business" element={<ProtectedRoute><BusinessDashboard /></ProtectedRoute>} />
+      <Route path="/business" element={<ProtectedRoute><BusinessPortalLayout /></ProtectedRoute>}>
+        <Route index element={<BusinessOverview />} />
+        <Route path="profile" element={<BusinessProfile />} />
+        <Route path="partnership" element={<BusinessPartnership />} />
+        <Route path="marketplace" element={<BusinessMarketplace />} />
+        <Route path="campaigns" element={<BusinessCampaigns />} />
+        <Route path="campaigns/new" element={<CampaignEditor />} />
+        <Route path="campaigns/:id" element={<CampaignDetail />} />
+        <Route path="campaigns/:id/edit" element={<CampaignEditor />} />
+        <Route path="sponsorships" element={<BusinessSponsorships />} />
+        <Route path="events" element={<BusinessEvents />} />
+        <Route path="analytics" element={<BusinessAnalytics />} />
+        <Route path="billing" element={<BusinessBilling />} />
+        <Route path="contracts" element={<BusinessContracts />} />
+        <Route path="products" element={<BusinessProducts />} />
+        <Route path="notifications" element={<BusinessNotifications />} />
+      </Route>
       <Route path="/tribe/:id" element={<ProtectedRoute><TribePage /></ProtectedRoute>} />
       <Route path="/brand/:id" element={<ProtectedRoute><BrandPage /></ProtectedRoute>} />
       <Route path="/about" element={<ProtectedRoute><About /></ProtectedRoute>} />
