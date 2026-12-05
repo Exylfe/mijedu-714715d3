@@ -119,7 +119,7 @@ const BusinessPortalLayout = () => {
     <div className="px-3 pb-4 mb-3 border-b border-border">
       <div className="flex items-center gap-2.5">
         {brand.logo_url || brand.brand_logo_url ? (
-          <img src={brand.logo_url || brand.brand_logo_url ?? ''} alt="" className="h-9 w-9 rounded-md object-cover border border-border" />
+          <img src={brand.logo_url || (brand.brand_logo_url ?? '')} alt="" className="h-9 w-9 rounded-md object-cover border border-border" />
         ) : (
           <div className="h-9 w-9 rounded-md bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">{brand.brand_name.slice(0, 1)}</div>
         )}
