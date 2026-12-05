@@ -6,4 +6,5 @@
 - [x] Partnership, quotations, manual billing and contracts
 - [x] Inventory, sponsorships and analytics
 - [x] Admin controls and disabled revenue-sharing preparation
-- [ ] Security tests, signed-in flows, documentation and commits
+- [x] Security tests and documentation
+- [ ] Signed-in click-through of portal screens (needs a test business login)
