@@ -9,6 +9,7 @@ interface Banner {
   image_url: string;
   link_url: string | null;
   expires_at: string | null;
+  campaign_id: string | null;
 }
 
 const BannerCarousel = () => {
@@ -19,7 +20,7 @@ const BannerCarousel = () => {
   const fetchBanners = async () => {
     const { data, error } = await supabase
       .from('banners')
-      .select('id, image_url, link_url, expires_at')
+      .select('id, image_url, link_url, expires_at, campaign_id')
       .eq('is_active', true)
       .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
       .order('created_at', { ascending: false });
@@ -53,6 +54,12 @@ const BannerCarousel = () => {
       safeRemoveChannel(channel);
     };
   }, []);
+
+  // One deduplicated impression per signed-in viewer, campaign and day (enforced server-side).
+  useEffect(() => {
+    const b = banners[currentIndex];
+    if (b?.campaign_id) void supabase.rpc('record_ad_event', { _campaign_id: b.campaign_id, _placement: 'home_banner', _event_type: 'impression' });
+  }, [banners, currentIndex]);
 
   // Auto-play every 5 seconds (disabled for users who prefer reduced motion)
   useEffect(() => {
@@ -97,7 +104,7 @@ const BannerCarousel = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -50 }}
               transition={{ duration: 0.3 }}
-              onClick={() => handleBannerClick(banners[currentIndex]?.link_url)}
+              onClick={() => { const b = banners[currentIndex]; if (b?.campaign_id) void supabase.rpc('record_ad_event', { _campaign_id: b.campaign_id, _placement: 'home_banner', _event_type: 'click' }); handleBannerClick(b?.link_url); }}
               className="absolute inset-0 w-full h-full cursor-pointer group"
               disabled={!banners[currentIndex]?.link_url}
             >
