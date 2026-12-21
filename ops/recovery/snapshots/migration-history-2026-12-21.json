@@ -1,0 +1,645 @@
+{
+  "catalog_generated_at": "2026-12-21T21:01:38.242941+00:00",
+  "format": "mijedu-migration-history-v1",
+  "live_migrations": [
+    {
+      "name": "",
+      "version": "20260321015505"
+    },
+    {
+      "name": "",
+      "version": "20260321015656"
+    },
+    {
+      "name": "",
+      "version": "20260321015713"
+    },
+    {
+      "name": "",
+      "version": "20260321015937"
+    },
+    {
+      "name": "",
+      "version": "20260322201916"
+    },
+    {
+      "name": "",
+      "version": "20260322203240"
+    },
+    {
+      "name": "",
+      "version": "20260322223158"
+    },
+    {
+      "name": "",
+      "version": "20260323051824"
+    },
+    {
+      "name": "",
+      "version": "20260412091820"
+    },
+    {
+      "name": "",
+      "version": "20260426071429"
+    },
+    {
+      "name": "",
+      "version": "20260426071953"
+    },
+    {
+      "name": "",
+      "version": "20260427132732"
+    },
+    {
+      "name": "",
+      "version": "20260501221211"
+    },
+    {
+      "name": "",
+      "version": "20260502043359"
+    },
+    {
+      "name": "",
+      "version": "20260504063325"
+    },
+    {
+      "name": "",
+      "version": "20260505004045"
+    },
+    {
+      "name": "",
+      "version": "20260508093653"
+    },
+    {
+      "name": "",
+      "version": "20260512121256"
+    },
+    {
+      "name": "",
+      "version": "20260514104039"
+    },
+    {
+      "name": "",
+      "version": "20260515180144"
+    },
+    {
+      "name": "",
+      "version": "20260516082745"
+    },
+    {
+      "name": "",
+      "version": "20260517233525"
+    },
+    {
+      "name": "",
+      "version": "20260518222003"
+    },
+    {
+      "name": "",
+      "version": "20260519212847"
+    },
+    {
+      "name": "",
+      "version": "20260629073941"
+    },
+    {
+      "name": "",
+      "version": "20260702213725"
+    },
+    {
+      "name": "",
+      "version": "20260702213938"
+    },
+    {
+      "name": "a0fb91e3-51ca-40dd-925b-e559ec5b40a2",
+      "version": "20260730000821"
+    },
+    {
+      "name": "20260731163000_security_hardening",
+      "version": "20260801131932"
+    },
+    {
+      "name": "20260731190000_storage_hardening",
+      "version": "20260801131950"
+    },
+    {
+      "name": "20260731200000_profiles_column_grants",
+      "version": "20260801132016"
+    },
+    {
+      "name": "20260731210000_unverified_write_block",
+      "version": "20260801132030"
+    },
+    {
+      "name": "20260731220000_verify_admin_rpcs",
+      "version": "20260801132043"
+    },
+    {
+      "name": "20260801140000_profiles_live_column_grants",
+      "version": "20260801132909"
+    },
+    {
+      "name": "rls_overpermissive_policies",
+      "version": "20260801151331"
+    },
+    {
+      "name": "fix_p0001_storage_allowlists",
+      "version": "20260803204423"
+    },
+    {
+      "name": "accept_students_immediately",
+      "version": "20260803230931"
+    },
+    {
+      "name": "roles_teams_schema",
+      "version": "20260808144928"
+    },
+    {
+      "name": "roles_teams_functions",
+      "version": "20260808144954"
+    },
+    {
+      "name": "admin_user_email_lookup",
+      "version": "20260808150251"
+    },
+    {
+      "name": "profiles_column_grants_fix",
+      "version": "20260808175359"
+    },
+    {
+      "name": "drop_corporate_whitelist",
+      "version": "20260809192251"
+    },
+    {
+      "name": "94d9708e-01dc-471b-accf-edfd397f2841",
+      "version": "20260820205401"
+    },
+    {
+      "name": "67b4495f-79b5-41fc-ad3c-ac6dd4d652ad",
+      "version": "20260830183635"
+    },
+    {
+      "name": "3f261212-0886-44a9-a0c3-2937ceffb620",
+      "version": "20260830183737"
+    },
+    {
+      "name": "e13e04a8-f710-4b79-8931-0bcde8b8c7f9",
+      "version": "20260901205348"
+    },
+    {
+      "name": "192aaccb-bff4-42ba-8634-42e3087c41ff",
+      "version": "20260901211545"
+    },
+    {
+      "name": "47f4443e-cd4a-4008-a5ec-7414284ff76d",
+      "version": "20260904175019"
+    },
+    {
+      "name": "8a80570f-4e6a-43fb-b3b8-87018a9200e7",
+      "version": "20260904182048"
+    },
+    {
+      "name": "d65f74e3-8a17-40a2-b00a-0a290e12e053",
+      "version": "20260905114401"
+    },
+    {
+      "name": "8e5e22d4-fb7b-4e4a-9467-756ac08fcd0b",
+      "version": "20261127081518"
+    },
+    {
+      "name": "888d4640-6614-4664-8e3b-325a7717fbfa",
+      "version": "20261127190215"
+    },
+    {
+      "name": "270b9a82-9c9f-4f43-8ca9-35a43b30c496",
+      "version": "20261130172340"
+    },
+    {
+      "name": "5cb3d85c-989d-4926-b815-107e83becea4",
+      "version": "20261130172509"
+    },
+    {
+      "name": "79b96328-8b47-4fee-b8a6-915ef8ec439f",
+      "version": "20261130172539"
+    },
+    {
+      "name": "ef297118-117d-4145-94ae-52de5e00d5d3",
+      "version": "20261202081629"
+    }
+  ],
+  "live_only_versions": [
+    "20260321015505",
+    "20260321015713",
+    "20260322201916",
+    "20260322203240",
+    "20260322223158",
+    "20260323051824",
+    "20260412091820",
+    "20260426071429",
+    "20260426071953",
+    "20260427132732",
+    "20260501221211",
+    "20260502043359",
+    "20260504063325",
+    "20260505004045",
+    "20260508093653",
+    "20260512121256",
+    "20260514104039",
+    "20260515180144",
+    "20260516082745",
+    "20260517233525",
+    "20260518222003",
+    "20260519212847",
+    "20260629073941",
+    "20260702213725",
+    "20260702213938",
+    "20260801131932",
+    "20260801131950",
+    "20260801132016",
+    "20260801132030",
+    "20260801132043",
+    "20260801132909",
+    "20260801151331",
+    "20260803204423",
+    "20260803230931",
+    "20260808175359",
+    "20260809192251"
+  ],
+  "note": "Version comparison only. No migration SQL statements, table data, or credentials are included.",
+  "repository_migrations": [
+    {
+      "name": "3c0533e7-e7c4-47f9-ac3a-58c5b2be3875",
+      "path": "supabase/migrations/20260321015506_3c0533e7-e7c4-47f9-ac3a-58c5b2be3875.sql",
+      "sha256": "1f32a09722907cdbd6b338e31d9eb4d3b77996e5274149acaf78cf23200bb723",
+      "version": "20260321015506"
+    },
+    {
+      "name": "21e9ca92-b783-4c14-85cc-6717eb59ea8d",
+      "path": "supabase/migrations/20260321015656_21e9ca92-b783-4c14-85cc-6717eb59ea8d.sql",
+      "sha256": "979c5ea073e5ae99cb9b314f8284967f2169742dc017e5c5b94af5e2cbbd5524",
+      "version": "20260321015656"
+    },
+    {
+      "name": "8320ea4b-ac7d-4f16-bea2-fe02605bb3f4",
+      "path": "supabase/migrations/20260321015714_8320ea4b-ac7d-4f16-bea2-fe02605bb3f4.sql",
+      "sha256": "2cb12f7788837408f7e5a9a5fdcb9fa544332b4e7d0feec66e54df349456217c",
+      "version": "20260321015714"
+    },
+    {
+      "name": "5fe9fd5e-fcf6-4eba-8365-be1a0884a246",
+      "path": "supabase/migrations/20260321015937_5fe9fd5e-fcf6-4eba-8365-be1a0884a246.sql",
+      "sha256": "3cc3610fb265620fe6d08ce17f87fd966fb395ff644f283d527e78678d8af48b",
+      "version": "20260321015937"
+    },
+    {
+      "name": "518353e6-4b9c-4171-b8d7-a4967c406ae9",
+      "path": "supabase/migrations/20260322201917_518353e6-4b9c-4171-b8d7-a4967c406ae9.sql",
+      "sha256": "94499f2f88e6635b2357a92b2061e975b3e38a2bde7f04846d77b6193fdb2344",
+      "version": "20260322201917"
+    },
+    {
+      "name": "e14cc68b-6a89-47d3-bc80-dafb69b24d2c",
+      "path": "supabase/migrations/20260322203241_e14cc68b-6a89-47d3-bc80-dafb69b24d2c.sql",
+      "sha256": "55f4222308204ded6eec5a5a389fda201597c2d982ef3e4b4fc104785c3b352d",
+      "version": "20260322203241"
+    },
+    {
+      "name": "041de8fc-a2c6-436d-b883-cc9f5238728f",
+      "path": "supabase/migrations/20260322223159_041de8fc-a2c6-436d-b883-cc9f5238728f.sql",
+      "sha256": "fecd2a42eaa7ff20dadef64432a5dbf7dabc2b0af2db71ed98fedc75e8e45a53",
+      "version": "20260322223159"
+    },
+    {
+      "name": "f175ec69-c3fb-40dd-b5cc-3b0ab23bbde3",
+      "path": "supabase/migrations/20260323051825_f175ec69-c3fb-40dd-b5cc-3b0ab23bbde3.sql",
+      "sha256": "1baa6763c8bd1655293c37da824c6958eb40a61239a5e45fd88d38555d8163ab",
+      "version": "20260323051825"
+    },
+    {
+      "name": "d2359cea-7483-40cd-9e79-e8abd2ce2e2c",
+      "path": "supabase/migrations/20260412091821_d2359cea-7483-40cd-9e79-e8abd2ce2e2c.sql",
+      "sha256": "dfba6bca7f6b5bb87e698481c22cedab9ddeba0a1d40c25463de38ff57eefe1f",
+      "version": "20260412091821"
+    },
+    {
+      "name": "2ca038c9-3b7a-4888-9fde-bfdf61abf352",
+      "path": "supabase/migrations/20260426071430_2ca038c9-3b7a-4888-9fde-bfdf61abf352.sql",
+      "sha256": "d20d4baabed4ad7e2270f32a54bb109f46ec62d6f68a54c58f3a582229d48828",
+      "version": "20260426071430"
+    },
+    {
+      "name": "9e6a5bb4-ea65-4892-a81b-6ca27f399845",
+      "path": "supabase/migrations/20260426071954_9e6a5bb4-ea65-4892-a81b-6ca27f399845.sql",
+      "sha256": "2749950029d2d86a5919dda9e26b2c789c74185152af0fdffdcc78a177091fcf",
+      "version": "20260426071954"
+    },
+    {
+      "name": "44232bc0-d030-43a0-a456-163e8ad20d89",
+      "path": "supabase/migrations/20260427132736_44232bc0-d030-43a0-a456-163e8ad20d89.sql",
+      "sha256": "c509861cce5cc94f5f79d82ff1bc1b3edb37f7d8961219f8024a2744fb598337",
+      "version": "20260427132736"
+    },
+    {
+      "name": "0ee2c861-d9ee-4c17-abaf-f067f3283728",
+      "path": "supabase/migrations/20260501221212_0ee2c861-d9ee-4c17-abaf-f067f3283728.sql",
+      "sha256": "a5eeda6e2cab4a5d934e0ac9921b4f385d76cf7d510bd4d43e26d0a585b1b0ae",
+      "version": "20260501221212"
+    },
+    {
+      "name": "829a309b-a1e5-44af-9cfd-823072fc57e5",
+      "path": "supabase/migrations/20260502043401_829a309b-a1e5-44af-9cfd-823072fc57e5.sql",
+      "sha256": "1272653600289b8c53b810205de2ede3f5196119cd89136608ec7b678068070a",
+      "version": "20260502043401"
+    },
+    {
+      "name": "889dec6b-e0b4-44d7-9954-ca0b768fb080",
+      "path": "supabase/migrations/20260504063327_889dec6b-e0b4-44d7-9954-ca0b768fb080.sql",
+      "sha256": "2ef027b4f301df73e02138d02f5cd2c419dc82e9475adc5e29084e382dac0dd9",
+      "version": "20260504063327"
+    },
+    {
+      "name": "0cd1f83f-5537-438e-b8c1-d946016d28a1",
+      "path": "supabase/migrations/20260505004046_0cd1f83f-5537-438e-b8c1-d946016d28a1.sql",
+      "sha256": "69e06aceccdd4290d2f1db89b2c62a7d08a3343e205597b8183fbf1a9d351294",
+      "version": "20260505004046"
+    },
+    {
+      "name": "a2fe6e60-3eab-4e96-a4a1-877c15230fc8",
+      "path": "supabase/migrations/20260508093700_a2fe6e60-3eab-4e96-a4a1-877c15230fc8.sql",
+      "sha256": "4ecba5f14048c95a25270ad2eb08b590877e0211d1388b033a9088480c4764a6",
+      "version": "20260508093700"
+    },
+    {
+      "name": "b59106c6-6c91-4400-af5a-99e2244f209b",
+      "path": "supabase/migrations/20260512121258_b59106c6-6c91-4400-af5a-99e2244f209b.sql",
+      "sha256": "84c106fc162c4ea64963e7e8253f9ad67d25faf7c85ee61911fb7246de1da35c",
+      "version": "20260512121258"
+    },
+    {
+      "name": "61f24476-6671-4a5c-bac3-7da24725ab20",
+      "path": "supabase/migrations/20260514104042_61f24476-6671-4a5c-bac3-7da24725ab20.sql",
+      "sha256": "0916523e9ad771e325c51efd6a114a4188d7f322783d63537b170bbda2f341fc",
+      "version": "20260514104042"
+    },
+    {
+      "name": "c782a2b5-6406-4354-b17f-f5bf0803ea7a",
+      "path": "supabase/migrations/20260515180147_c782a2b5-6406-4354-b17f-f5bf0803ea7a.sql",
+      "sha256": "f170ed8c0510d5a5bb4c5a5c17d8192238e16cd88fde10f0e428ba3844beaa04",
+      "version": "20260515180147"
+    },
+    {
+      "name": "2a46025e-4a0b-4a4a-b9e5-60eff24b3922",
+      "path": "supabase/migrations/20260516082747_2a46025e-4a0b-4a4a-b9e5-60eff24b3922.sql",
+      "sha256": "23f5eeb58a51237ae4a7043cef5312f1a7e80c5cb254514c611c1d63128bdbe4",
+      "version": "20260516082747"
+    },
+    {
+      "name": "77463c27-0b85-473b-8669-9b21749ce17d",
+      "path": "supabase/migrations/20260517233527_77463c27-0b85-473b-8669-9b21749ce17d.sql",
+      "sha256": "6b049a020ee76b85f8e5ff94bd4f05e5bae6b82b95e6cb48d6bc946a43856838",
+      "version": "20260517233527"
+    },
+    {
+      "name": "9e422d8f-0fd4-469c-8833-5ce555f286c4",
+      "path": "supabase/migrations/20260518222009_9e422d8f-0fd4-469c-8833-5ce555f286c4.sql",
+      "sha256": "cab6fb076433e01fc9e1511600a839c7654b5652e8befba50b849e1fe4de52fc",
+      "version": "20260518222009"
+    },
+    {
+      "name": "8b281bb8-b13a-4078-a588-cc04cd7642c9",
+      "path": "supabase/migrations/20260519212848_8b281bb8-b13a-4078-a588-cc04cd7642c9.sql",
+      "sha256": "f1c6a49ccf182f2e9d39e4fd5c81d7f3a05babfbf3d720d116e726ac5de20d41",
+      "version": "20260519212848"
+    },
+    {
+      "name": "c82961fe-9a27-4d40-9252-5bfc77a350d2",
+      "path": "supabase/migrations/20260629073942_c82961fe-9a27-4d40-9252-5bfc77a350d2.sql",
+      "sha256": "c7e592e2f859026af0e56e022afb3d6c5236a0f2c93a2e81fe8b157b3ddda3a5",
+      "version": "20260629073942"
+    },
+    {
+      "name": "308a9b78-d468-41fe-8668-2f5a5c21ecd7",
+      "path": "supabase/migrations/20260702213726_308a9b78-d468-41fe-8668-2f5a5c21ecd7.sql",
+      "sha256": "86c5344cb56dea23eb724989192c202e6976e0bbc4be473fd01da235f5d952d2",
+      "version": "20260702213726"
+    },
+    {
+      "name": "afff7243-0fa4-425b-8162-7f6ff541a271",
+      "path": "supabase/migrations/20260702213939_afff7243-0fa4-425b-8162-7f6ff541a271.sql",
+      "sha256": "9ef3a7c4cbe4687c05e5e7580073ca736b8979ba13a62da1ab0cb2b54247980e",
+      "version": "20260702213939"
+    },
+    {
+      "name": "a0fb91e3-51ca-40dd-925b-e559ec5b40a2",
+      "path": "supabase/migrations/20260730000821_a0fb91e3-51ca-40dd-925b-e559ec5b40a2.sql",
+      "sha256": "d6c3d581e632acc563f11067be8f5c9967e0856dc42c54476940b291efee0c26",
+      "version": "20260730000821"
+    },
+    {
+      "name": "security_hardening",
+      "path": "supabase/migrations/20260731163000_security_hardening.sql",
+      "sha256": "d8e86962e13483ec3b64e61c93a0b866c3095c4d7a062ef766f6383555c0cc21",
+      "version": "20260731163000"
+    },
+    {
+      "name": "storage_hardening",
+      "path": "supabase/migrations/20260731190000_storage_hardening.sql",
+      "sha256": "0ad7f619c31e384c1805f63c743b73b52ca171b98b1e5d3bbfde8303ecc65a91",
+      "version": "20260731190000"
+    },
+    {
+      "name": "profiles_column_grants",
+      "path": "supabase/migrations/20260731200000_profiles_column_grants.sql",
+      "sha256": "1557e842908af2cbb21a8dc737e7dac49661ced623571695444cd4c3ded9cc13",
+      "version": "20260731200000"
+    },
+    {
+      "name": "unverified_write_block",
+      "path": "supabase/migrations/20260731210000_unverified_write_block.sql",
+      "sha256": "0a966c18d83cce16eec9f72aab9e8f8b7750333509311af451661467ff75679f",
+      "version": "20260731210000"
+    },
+    {
+      "name": "verify_admin_rpcs",
+      "path": "supabase/migrations/20260731220000_verify_admin_rpcs.sql",
+      "sha256": "7fbd2cbd044d506f969ccc1ea363b29d53cbe7bd8c5bea8e9c803e926398c880",
+      "version": "20260731220000"
+    },
+    {
+      "name": "profiles_live_column_grants",
+      "path": "supabase/migrations/20260801140000_profiles_live_column_grants.sql",
+      "sha256": "5646a4f902821b6a557b1ccf00752ec72108bbb0b142c6b06f18a545f2151d39",
+      "version": "20260801140000"
+    },
+    {
+      "name": "rls_overpermissive_policies",
+      "path": "supabase/migrations/20260801150000_rls_overpermissive_policies.sql",
+      "sha256": "59317a2f3b0806124e08799d6d0749b7fcdd0195bcbda1dafbfe31376653da70",
+      "version": "20260801150000"
+    },
+    {
+      "name": "fix_p0001_storage_allowlists",
+      "path": "supabase/migrations/20260803120000_fix_p0001_storage_allowlists.sql",
+      "sha256": "af21c4a78f7005023248ac33dcff0ba19676a39cb5b8ed893ddac58d6894dd8a",
+      "version": "20260803120000"
+    },
+    {
+      "name": "accept_students_immediately",
+      "path": "supabase/migrations/20260803130000_accept_students_immediately.sql",
+      "sha256": "64e5cd7b396f5665d7f1d29afdd58d4e779bb3cc5cca9b3bd0d49afd3643d16a",
+      "version": "20260803130000"
+    },
+    {
+      "name": "roles_teams_schema",
+      "path": "supabase/migrations/20260808144928_roles_teams_schema.sql",
+      "sha256": "5862fbd1063e6555eebeb3d0883528121385770f17fa71c52586d8a5fbd1dc6f",
+      "version": "20260808144928"
+    },
+    {
+      "name": "roles_teams_functions",
+      "path": "supabase/migrations/20260808144954_roles_teams_functions.sql",
+      "sha256": "0e737e0fecc86644eb2430f64b3b31eaf363cf563c279d6d8d02765e63c145d0",
+      "version": "20260808144954"
+    },
+    {
+      "name": "admin_user_email_lookup",
+      "path": "supabase/migrations/20260808150251_admin_user_email_lookup.sql",
+      "sha256": "0917a1fb410755b9dd689e12e8a38476b7c749f0aad0ffef7da2464855b8bf87",
+      "version": "20260808150251"
+    },
+    {
+      "name": "profiles_column_grants_fix",
+      "path": "supabase/migrations/20260808200000_profiles_column_grants_fix.sql",
+      "sha256": "43e8866c89bd1a9d12df2a558afba6891a4b210e510f8047004716d3972ea373",
+      "version": "20260808200000"
+    },
+    {
+      "name": "drop_corporate_whitelist",
+      "path": "supabase/migrations/20260809190000_drop_corporate_whitelist.sql",
+      "sha256": "322e3967a4c7060854d76dc18b6aaf14a8f7b72e818f8ea58bc011fe148e82fc",
+      "version": "20260809190000"
+    },
+    {
+      "name": "94d9708e-01dc-471b-accf-edfd397f2841",
+      "path": "supabase/migrations/20260820205401_94d9708e-01dc-471b-accf-edfd397f2841.sql",
+      "sha256": "827e55b64625868cb04e599eee9c766e295fb79b214c2a3486022486b3c52303",
+      "version": "20260820205401"
+    },
+    {
+      "name": "67b4495f-79b5-41fc-ad3c-ac6dd4d652ad",
+      "path": "supabase/migrations/20260830183635_67b4495f-79b5-41fc-ad3c-ac6dd4d652ad.sql",
+      "sha256": "0cc88e6cfc8bf215960440990f4a6f179f63f800953aa4e9ba5a59bbba3fd2c7",
+      "version": "20260830183635"
+    },
+    {
+      "name": "3f261212-0886-44a9-a0c3-2937ceffb620",
+      "path": "supabase/migrations/20260830183737_3f261212-0886-44a9-a0c3-2937ceffb620.sql",
+      "sha256": "2d664deb0a5e9d6813b5966d4e097d145b251bce44cca603d5601a92ca34146c",
+      "version": "20260830183737"
+    },
+    {
+      "name": "e13e04a8-f710-4b79-8931-0bcde8b8c7f9",
+      "path": "supabase/migrations/20260901205348_e13e04a8-f710-4b79-8931-0bcde8b8c7f9.sql",
+      "sha256": "8f6ea41a1301f8f16095e233059c27ed735d1b567967ebd90cc1ae1b5267c68a",
+      "version": "20260901205348"
+    },
+    {
+      "name": "192aaccb-bff4-42ba-8634-42e3087c41ff",
+      "path": "supabase/migrations/20260901211545_192aaccb-bff4-42ba-8634-42e3087c41ff.sql",
+      "sha256": "67a31d80a1e8d61ef11f7626e1de839c32e2e039d312514ae693dfeaaeb62fb3",
+      "version": "20260901211545"
+    },
+    {
+      "name": "47f4443e-cd4a-4008-a5ec-7414284ff76d",
+      "path": "supabase/migrations/20260904175019_47f4443e-cd4a-4008-a5ec-7414284ff76d.sql",
+      "sha256": "20b4b59f06692059e6bb9512b61e19d3cfe3ebabab9a0df28feb917f31315cd3",
+      "version": "20260904175019"
+    },
+    {
+      "name": "8a80570f-4e6a-43fb-b3b8-87018a9200e7",
+      "path": "supabase/migrations/20260904182048_8a80570f-4e6a-43fb-b3b8-87018a9200e7.sql",
+      "sha256": "a8c1c66dca1be11137bd53e61f8007c4aba0598ff1515cd2d3bda44c1925589b",
+      "version": "20260904182048"
+    },
+    {
+      "name": "d65f74e3-8a17-40a2-b00a-0a290e12e053",
+      "path": "supabase/migrations/20260905114401_d65f74e3-8a17-40a2-b00a-0a290e12e053.sql",
+      "sha256": "6ea5efdb16a2d3eb1b01d1c015037a66aec670f1f5d8947fc9e7418c284baf1e",
+      "version": "20260905114401"
+    },
+    {
+      "name": "8e5e22d4-fb7b-4e4a-9467-756ac08fcd0b",
+      "path": "supabase/migrations/20261127081518_8e5e22d4-fb7b-4e4a-9467-756ac08fcd0b.sql",
+      "sha256": "fbc653bc62c6835c9a0d2794476bf017da98c4d731846448087578581d1c31f9",
+      "version": "20261127081518"
+    },
+    {
+      "name": "888d4640-6614-4664-8e3b-325a7717fbfa",
+      "path": "supabase/migrations/20261127190215_888d4640-6614-4664-8e3b-325a7717fbfa.sql",
+      "sha256": "67fae803fd7e0d4f56ee7fca652fb91fd6e08d215bf6ecb0a78a628e10e3db7a",
+      "version": "20261127190215"
+    },
+    {
+      "name": "270b9a82-9c9f-4f43-8ca9-35a43b30c496",
+      "path": "supabase/migrations/20261130172340_270b9a82-9c9f-4f43-8ca9-35a43b30c496.sql",
+      "sha256": "4c9782ba899854bdb39540b4cc4b4132b43832bc27a00a79ebd85ad5ae656731",
+      "version": "20261130172340"
+    },
+    {
+      "name": "5cb3d85c-989d-4926-b815-107e83becea4",
+      "path": "supabase/migrations/20261130172509_5cb3d85c-989d-4926-b815-107e83becea4.sql",
+      "sha256": "13c098b5b5c442eadf9762c1074f30c4ca0b0962c9ed36daa8db69dd213c2cad",
+      "version": "20261130172509"
+    },
+    {
+      "name": "79b96328-8b47-4fee-b8a6-915ef8ec439f",
+      "path": "supabase/migrations/20261130172539_79b96328-8b47-4fee-b8a6-915ef8ec439f.sql",
+      "sha256": "f8509b9e9f7401e8f46ebafdb7bd3f372ebfd5dff601507bbf9204890fd54093",
+      "version": "20261130172539"
+    },
+    {
+      "name": "ef297118-117d-4145-94ae-52de5e00d5d3",
+      "path": "supabase/migrations/20261202081629_ef297118-117d-4145-94ae-52de5e00d5d3.sql",
+      "sha256": "75d8234288e399f1e18af91bf8f64b77f0ae06823b79eea38256066aa611a25f",
+      "version": "20261202081629"
+    }
+  ],
+  "repository_only_versions": [
+    "20260321015506",
+    "20260321015714",
+    "20260322201917",
+    "20260322203241",
+    "20260322223159",
+    "20260323051825",
+    "20260412091821",
+    "20260426071430",
+    "20260426071954",
+    "20260427132736",
+    "20260501221212",
+    "20260502043401",
+    "20260504063327",
+    "20260505004046",
+    "20260508093700",
+    "20260512121258",
+    "20260514104042",
+    "20260515180147",
+    "20260516082747",
+    "20260517233527",
+    "20260518222009",
+    "20260519212848",
+    "20260629073942",
+    "20260702213726",
+    "20260702213939",
+    "20260731163000",
+    "20260731190000",
+    "20260731200000",
+    "20260731210000",
+    "20260731220000",
+    "20260801140000",
+    "20260801150000",
+    "20260803120000",
+    "20260803130000",
+    "20260808200000",
+    "20260809190000"
+  ]
+}

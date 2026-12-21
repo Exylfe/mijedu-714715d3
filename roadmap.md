@@ -8,3 +8,11 @@
 - [x] Admin controls and disabled revenue-sharing preparation
 - [x] Security tests and documentation
 - [ ] Signed-in click-through of portal screens (needs a test business login)
+
+# Recovery Package
+- [x] Inventory the live schema and repository migration history read-only
+- [x] Add safe catalog exports, export/verify scripts, and owner recovery instructions
+- [x] Generate and checksum a schema-only catalog snapshot without personal data
+- [x] Confirm no encrypted external data destination is configured and scripts refuse in-repository exports
+- [ ] Owner adds the supplied dump/credential exclusions to the platform-managed root ignore rules
+- [x] Validate the package and commit the safe repository materials

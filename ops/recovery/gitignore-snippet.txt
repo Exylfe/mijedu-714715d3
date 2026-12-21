@@ -1,0 +1,24 @@
+# The platform manages the root .gitignore, so these rules could not be added automatically.
+# Add them before placing any recovery export near the repository. The supplied scripts
+# already refuse to write data exports inside the repository.
+
+/backups/
+/recovery-exports/
+/ops/recovery/exports/
+/ops/recovery/data/
+*.dump
+*.dump.enc
+*.pgdump
+*.pgdump.enc
+*.backup
+*.backup.enc
+*.sql.gz
+*.sql.gpg
+*.sql.enc
+*.data.sql
+*-data-dump.sql
+*.pem
+*.key
+*.p12
+*.pfx
+*passphrase*
